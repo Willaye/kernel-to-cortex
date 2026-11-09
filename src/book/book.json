@@ -1,0 +1,21 @@
+{
+  "series": "The Willaye Haider Engineering Handbook",
+  "title": "Kernel to Cortex",
+  "subtitle": "Full-Stack & AI Engineering from First Principles: foundations, frontend, mobile, backend, databases, DevOps and AI, from zero to professional",
+  "author": "Syeda Willaye Haider",
+  "year": 2026,
+  "chapters": [
+    "00-preface.md",
+    "p1-00-part.md",
+    "p1-01-how-a-computer-works.md",
+    "p1-02-internet-and-the-web.md",
+    "p1-03-terminal-and-linux.md",
+    "p1-04-programming-fundamentals.md",
+    "p1-05-object-oriented-programming.md",
+    "p1-06-data-structures.md",
+    "p1-07-algorithms-and-complexity.md",
+    "p1-08-anatomy-of-a-project.md",
+    "p1-09-full-stack-architecture.md",
+    "p1-10-professional-practices.md"
+  ]
+}
