@@ -45,8 +45,12 @@
     "p6-00-part.md",
     "p6-32-git-and-github.md",
     "p6-33-docker.md",
+    "p6-34-ci-cd-github-actions.md",
     "p6-35-deployment-and-cloud.md",
     "p7-00-part.md",
-    "p7-36-ai-landscape-and-maths.md"
+    "p7-36-ai-landscape-and-maths.md",
+    "p7-37-machine-learning-fundamentals.md",
+    "p7-38-deep-learning.md",
+    "p7-43-fine-tuning-evaluation-and-deployment.md"
   ]
 }

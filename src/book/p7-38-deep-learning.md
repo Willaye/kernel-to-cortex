@@ -2538,3 +2538,591 @@ Also record the exact library versions (`uv pip freeze > requirements.txt`), the
 > **Remember:** Look at the data, beat a baseline, overfit one batch, then scale up. Change one thing at a time and write down every run.
 
 > **In one line:** Most training bugs are silent, so you debug a network by checking the data, the starting loss, the output/loss/label match and the ability to overfit one batch before you train for real.
+
+## 38.23 Putting it all together: a scam-message network for ScamShield AI
+
+In this section you train a small neural network that reads the raw text of an SMS or WhatsApp message and returns the probability that it is a scam. You then serve it from FastAPI so the ScamShield AI Flutter app can call it. Every piece comes from an earlier section: the tokens become embeddings (38.18), the batches are padded by a custom `collate_fn` (38.13), the loop is the five-line loop (38.14), early stopping and checkpoints follow 38.15, mixed precision follows 38.20, and the checks follow 38.22.
+
+The model does not replace the LLM. It is the cheap first filter from Chapter 36 (section 36.17): it answers confidently on most messages in a few milliseconds on a CPU, and only the unclear ones go to the OpenAI API (Chapter 40).
+
+### The plan
+
+```text
+ data/messages.csv  (text, label)
+        │
+        ▼  tokenize: lowercase, URLs -> <url>, numbers -> <num>
+ ["your", "account", "is", "blocked", "click", "<url>"]
+        │
+        ▼  vocab (built from the training split only)
+ [12, 45, 7, 98, 31, 3]
+        │
+        ▼  collate_batch: pad every message to the longest in the batch
+ (B, T) LongTensor of token IDs, 0 = padding
+        │
+        ▼  ScamTextNet
+ nn.Embedding ─► masked mean + max pooling ─► MLP ─► 1 logit
+        │
+        ▼  BCEWithLogitsLoss (pos_weight for the rare scam class)
+ train / validate / early stop / save best checkpoint
+        │
+        ▼  serve.py (FastAPI)
+ POST /predict  {"text": "..."}  ->  {"scam_probability": 0.97, ...}
+```
+
+### Project structure
+
+```text
+scamshield-dl/
+├── .venv/                  virtual environment (not committed)
+├── data/
+│   └── messages.csv        labelled messages: text,label (not committed)
+├── checkpoints/
+│   └── scam_textnet.pt     best checkpoint, written by train.py (not committed)
+├── scam_model.py           shared code: tokenizer, Dataset, collate, model
+├── train.py                training script
+├── serve.py                FastAPI inference server
+├── requirements.txt        torch, pandas, scikit-learn, fastapi[standard]
+└── .gitignore              .venv/, data/, checkpoints/
+```
+
+The data file has one message per row. Roman Urdu, Urdu script and English are mixed, as in real ScamShield traffic:
+
+```text
+text,label
+"Your HBL account is blocked. Verify now at http://hbl-verify.xyz",1
+"Mubarak ho! Aap ne 50000 ka inaam jeeta hai, abhi call karein 03001234567",1
+"Ammi, I will be late today, dinner mat banana",0
+"Your OTP for Daraz is 4821. Do not share it with anyone.",0
+```
+
+> **Key idea:** Put the tokenizer, the vocabulary handling and the model class in one shared module (`scam_model.py`) that both `train.py` and `serve.py` import. The model only works if serving turns text into IDs in exactly the same way that training did.
+
+### Shared code: `scam_model.py`
+
+```python
+"""Shared by train.py and serve.py: tokenizer, dataset, batching and model."""
+import random
+import re
+from collections import Counter
+from typing import Iterable
+
+import numpy as np
+import torch
+import torch.nn as nn
+from torch.nn.utils.rnn import pad_sequence
+from torch.utils.data import Dataset
+
+PAD, UNK = 0, 1                                    # reserved token IDs
+URL_RE = re.compile(r"https?://\S+|www\.\S+")
+NUM_RE = re.compile(r"\d+")
+TOKEN_RE = re.compile(r"<url>|<num>|[a-z\u0600-\u06ff]+")   # Latin letters + Urdu script
+
+
+def tokenize(text: str) -> list[str]:
+    """Lowercase, replace links and numbers with placeholders, split into words."""
+    text = URL_RE.sub(" <url> ", text.lower())     # every link looks the same to the model
+    text = NUM_RE.sub(" <num> ", text)             # phone numbers, amounts, OTPs
+    return TOKEN_RE.findall(text)
+
+
+def build_vocab(texts: Iterable[str], min_freq: int = 2, max_size: int = 20_000) -> dict:
+    """Map each frequent word to an integer ID. Rare words become <unk>."""
+    counts = Counter(tok for t in texts for tok in tokenize(t))
+    vocab = {"<pad>": PAD, "<unk>": UNK}
+    for tok, c in counts.most_common(max_size):
+        if c < min_freq:
+            break                                  # most_common is sorted, so stop here
+        vocab[tok] = len(vocab)
+    return vocab
+
+
+def encode(text: str, vocab: dict, max_len: int) -> list[int]:
+    ids = [vocab.get(tok, UNK) for tok in tokenize(text)][:max_len]
+    return ids or [UNK]                            # never return an empty sequence
+
+
+class ScamTextDataset(Dataset):
+    def __init__(self, texts: list[str], labels: list[int], vocab: dict, max_len: int):
+        self.items = [torch.tensor(encode(t, vocab, max_len)) for t in texts]   # int64
+        self.labels = torch.tensor(labels, dtype=torch.float32)
+
+    def __len__(self) -> int:
+        return len(self.labels)
+
+    def __getitem__(self, i: int):
+        return self.items[i], self.labels[i]       # (T_i,) IDs and a scalar label
+
+
+def collate_batch(batch):
+    """Messages have different lengths, so pad them into one (B, T_max) tensor."""
+    ids, labels = zip(*batch)
+    padded = pad_sequence(list(ids), batch_first=True, padding_value=PAD)  # (B, T_max)
+    return padded, torch.stack(labels).unsqueeze(1)                        # (B, 1)
+
+
+class ScamTextNet(nn.Module):
+    """Embeddings -> masked mean and max pooling -> small MLP -> one scam logit."""
+
+    def __init__(self, vocab_size: int, embed_dim: int = 64, hidden: int = 64,
+                 dropout: float = 0.3):
+        super().__init__()
+        self.embed = nn.Embedding(vocab_size, embed_dim, padding_idx=PAD)
+        self.head = nn.Sequential(
+            nn.Linear(2 * embed_dim, hidden),
+            nn.ReLU(),
+            nn.Dropout(dropout),
+            nn.Linear(hidden, 1),                  # a logit: no sigmoid here (38.5)
+        )
+
+    def forward(self, ids: torch.Tensor) -> torch.Tensor:
+        mask = (ids != PAD).unsqueeze(-1)                          # (B, T, 1) True = real
+        e = self.embed(ids)                                        # (B, T, D)
+        mean = (e * mask).sum(dim=1) / mask.sum(dim=1).clamp(min=1)          # (B, D)
+        maxp = e.masked_fill(~mask, float("-inf")).max(dim=1).values         # (B, D)
+        return self.head(torch.cat([mean, maxp], dim=1))           # (B, 1)
+
+
+def set_seed(seed: int = 42) -> None:
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+```
+
+The model is deliberately small. Mean pooling gives the overall "feel" of the message, and max pooling picks up the single strongest signal, such as one `<url>` or the word "inaam" (prize). The mask makes sure padding never takes part in either. Because `encode` never returns an empty list, every row has at least one real token, so the max is never `-inf`.
+
+```text
+ batch before collate_batch          after (B=3, T_max=4), 0 = <pad>
+ [12, 45, 7, 98]                     [[12, 45,  7, 98],
+ [31, 2, 3]                    ──►    [31,  2,  3,  0],
+ [88]                                 [88,  0,  0,  0]]
+ mask = ids != 0                     [[T, T, T, T], [T, T, T, F], [T, F, F, F]]
+```
+
+> **Difference:** **padding to the longest message in the batch vs padding to a fixed length.** Padding every message to a fixed `max_len` (say 64) is simple, but a batch of short "ok, see you" messages then spends most of its compute on padding. Padding inside `collate_fn` to the longest message in each batch keeps tensors as small as possible. Both need a mask so that padding does not change the result, and both still need `max_len` as an upper limit so one very long message cannot use all the memory.
+
+> **Common mistake:** Building the vocabulary from the whole data set before splitting it. Words that appear only in the validation or test messages then get their own IDs, and the scores look better than they will be on real traffic. This is the same leakage problem as fitting a scaler on all the data (Chapter 37). Build the vocabulary from the training split only.
+
+### The training script: `train.py`
+
+```python
+"""Train ScamTextNet and save the checkpoint with the best validation loss."""
+from pathlib import Path
+
+import pandas as pd
+import torch
+import torch.nn as nn
+from sklearn.model_selection import train_test_split
+from torch.utils.data import DataLoader
+
+from scam_model import ScamTextDataset, ScamTextNet, build_vocab, collate_batch, set_seed
+
+CONFIG = {
+    "csv": "data/messages.csv",
+    "checkpoint": "checkpoints/scam_textnet.pt",
+    "max_len": 64,
+    "batch_size": 64,
+    "lr": 1e-3,
+    "weight_decay": 1e-2,
+    "epochs": 30,
+    "patience": 4,                     # early stopping: epochs without improvement
+    "model": {"embed_dim": 64, "hidden": 64, "dropout": 0.3},
+}
+
+
+@torch.no_grad()
+def evaluate(model, loader, loss_fn, device, threshold: float = 0.5) -> dict:
+    model.eval()                                   # dropout off (38.9)
+    total, n, tp, fp, fn = 0.0, 0, 0, 0, 0
+    for ids, y in loader:
+        ids, y = ids.to(device), y.to(device)
+        logits = model(ids)
+        total += loss_fn(logits, y).item() * ids.size(0)
+        n += ids.size(0)
+        pred = (torch.sigmoid(logits) >= threshold).float()
+        tp += ((pred == 1) & (y == 1)).sum().item()
+        fp += ((pred == 1) & (y == 0)).sum().item()
+        fn += ((pred == 0) & (y == 1)).sum().item()
+    precision = tp / max(tp + fp, 1)
+    recall = tp / max(tp + fn, 1)
+    f1 = 2 * precision * recall / max(precision + recall, 1e-9)
+    return {"loss": total / n, "precision": precision, "recall": recall, "f1": f1}
+
+
+def main() -> None:
+    set_seed(42)
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    use_amp = device == "cuda" and torch.cuda.is_bf16_supported()   # bfloat16 (38.20)
+    amp_device = "cuda" if device == "cuda" else "cpu"
+
+    # 1. Data: stratified 80/10/10 split keeps the scam ratio equal in every part
+    df = pd.read_csv(CONFIG["csv"]).dropna(subset=["text", "label"])
+    train_df, rest = train_test_split(
+        df, test_size=0.2, stratify=df["label"], random_state=42)
+    val_df, test_df = train_test_split(
+        rest, test_size=0.5, stratify=rest["label"], random_state=42)
+
+    vocab = build_vocab(train_df["text"])          # training split only
+    print(f"train {len(train_df)} | val {len(val_df)} | test {len(test_df)} "
+          f"| vocab {len(vocab)}")
+
+    def make_loader(part: pd.DataFrame, shuffle: bool) -> DataLoader:
+        ds = ScamTextDataset(part["text"].tolist(), part["label"].tolist(),
+                             vocab, CONFIG["max_len"])
+        return DataLoader(ds, batch_size=CONFIG["batch_size"], shuffle=shuffle,
+                          collate_fn=collate_batch, pin_memory=(device == "cuda"))
+
+    train_loader = make_loader(train_df, shuffle=True)
+    val_loader = make_loader(val_df, shuffle=False)
+    test_loader = make_loader(test_df, shuffle=False)
+
+    # 2. Model, loss, optimiser, schedule
+    model_config = {"vocab_size": len(vocab), **CONFIG["model"]}
+    model = ScamTextNet(**model_config).to(device)
+
+    n_pos = int(train_df["label"].sum())
+    n_neg = len(train_df) - n_pos
+    pos_weight = torch.tensor([n_neg / max(n_pos, 1)], device=device)  # rare class (38.22)
+    loss_fn = nn.BCEWithLogitsLoss(pos_weight=pos_weight)
+
+    optimizer = torch.optim.AdamW(model.parameters(), lr=CONFIG["lr"],
+                                  weight_decay=CONFIG["weight_decay"])
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=CONFIG["epochs"])
+
+    # 3. Train with early stopping on validation loss
+    ckpt_path = Path(CONFIG["checkpoint"])
+    ckpt_path.parent.mkdir(parents=True, exist_ok=True)
+    best_val, bad_epochs = float("inf"), 0
+
+    for epoch in range(1, CONFIG["epochs"] + 1):
+        model.train()
+        total, n = 0.0, 0
+        for ids, y in train_loader:
+            ids = ids.to(device, non_blocking=True)
+            y = y.to(device, non_blocking=True)
+            optimizer.zero_grad()                                   # 1
+            with torch.autocast(device_type=amp_device, dtype=torch.bfloat16,
+                                enabled=use_amp):
+                loss = loss_fn(model(ids), y)                       # 2 and 3
+            loss.backward()                                         # 4
+            torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
+            optimizer.step()                                        # 5
+            total += loss.item() * ids.size(0)
+            n += ids.size(0)
+        scheduler.step()                                            # once per epoch
+
+        val = evaluate(model, val_loader, loss_fn, device)
+        print(f"epoch {epoch:2d} | train {total / n:.4f} | val {val['loss']:.4f} "
+              f"| P {val['precision']:.3f} R {val['recall']:.3f} F1 {val['f1']:.3f}")
+
+        if val["loss"] < best_val:
+            best_val, bad_epochs = val["loss"], 0
+            torch.save({                       # everything serve.py needs, nothing more
+                "model": model.state_dict(),
+                "model_config": model_config,
+                "vocab": vocab,
+                "max_len": CONFIG["max_len"],
+                "epoch": epoch,
+                "val_loss": best_val,
+            }, ckpt_path)
+        else:
+            bad_epochs += 1
+            if bad_epochs >= CONFIG["patience"]:
+                print(f"early stopping at epoch {epoch}")
+                break
+
+    # 4. Test once, with the best checkpoint, never during training
+    ckpt = torch.load(ckpt_path, map_location=device, weights_only=True)
+    model.load_state_dict(ckpt["model"])
+    test = evaluate(model, test_loader, loss_fn, device)
+    print(f"best epoch {ckpt['epoch']} | test P {test['precision']:.3f} "
+          f"R {test['recall']:.3f} F1 {test['f1']:.3f}")
+
+
+if __name__ == "__main__":             # required if you later set num_workers > 0 (38.13)
+    main()
+```
+
+```bash
+uv pip install torch pandas scikit-learn "fastapi[standard]"
+python train.py
+```
+
+A run on a few thousand labelled messages looks something like this (illustrative values; yours depend on the data):
+
+```text
+train 3200 | val 400 | test 400 | vocab 4180
+epoch  1 | train 0.8721 | val 0.6390 | P 0.612 R 0.905 F1 0.730
+epoch  5 | train 0.2904 | val 0.3011 | P 0.861 R 0.924 F1 0.891
+epoch 10 | train 0.1307 | val 0.2588 | P 0.902 R 0.933 F1 0.917
+epoch 14 | train 0.0815 | val 0.2795 | P 0.910 R 0.919 F1 0.914
+early stopping at epoch 14
+best epoch 10 | test P 0.894 R 0.927 F1 0.910
+```
+
+Read it with the table from section 38.15. Training loss keeps falling, but validation loss is lowest at epoch 10 and then rises: the model has started to memorise. Early stopping keeps the epoch 10 weights. Recall is a little higher than precision because `pos_weight` makes a missed scam cost more than a false alarm, which is the right trade-off for a scam detector.
+
+> **Tip:** Before the first full run, call `overfit_one_batch(model, train_loader, loss_fn, device)` from section 38.22. The loss should fall close to zero within a few hundred steps. If it does not, fix that first; a longer training run will not fix a broken pipeline.
+
+> **Difference:** **the training checkpoint vs the serving checkpoint.** The resumable checkpoint from section 38.14 also stores the optimiser and scheduler state so training can continue. The file saved here holds only what inference needs: the weights, the model configuration, the vocabulary and `max_len`. It is smaller, and serving code cannot accidentally depend on training-only state. Save both kinds when training runs are long.
+
+### Serving it with FastAPI: `serve.py`
+
+The server loads the checkpoint once at start-up in FastAPI's `lifespan` handler (Chapter 26), keeps the model in memory and answers each request with one forward pass in `torch.inference_mode()`.
+
+```python
+"""FastAPI server for the ScamShield text model. Run: fastapi dev serve.py"""
+from contextlib import asynccontextmanager
+
+import torch
+from fastapi import FastAPI
+from pydantic import BaseModel, Field
+
+from scam_model import ScamTextNet, encode
+
+CHECKPOINT = "checkpoints/scam_textnet.pt"
+SAFE_BELOW, SCAM_ABOVE = 0.2, 0.9          # thresholds chosen on the validation set
+state: dict = {}
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # weights_only=True: load tensors and plain Python types only, never run code
+    ckpt = torch.load(CHECKPOINT, map_location="cpu", weights_only=True)
+    model = ScamTextNet(**ckpt["model_config"])
+    model.load_state_dict(ckpt["model"])
+    model.eval()                           # dropout off, or predictions turn random
+    state.update(model=model, vocab=ckpt["vocab"], max_len=ckpt["max_len"])
+    yield
+    state.clear()
+
+
+app = FastAPI(title="ScamShield text model", lifespan=lifespan)
+
+
+class Message(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
+
+
+class Prediction(BaseModel):
+    scam_probability: float
+    verdict: str                           # "safe", "scam" or "check_with_llm"
+
+
+@app.post("/predict", response_model=Prediction)
+def predict(msg: Message) -> Prediction:   # plain def: FastAPI runs it in a thread pool
+    ids = torch.tensor([encode(msg.text, state["vocab"], state["max_len"])])   # (1, T)
+    with torch.inference_mode():
+        prob = torch.sigmoid(state["model"](ids)).item()
+    if prob < SAFE_BELOW:
+        verdict = "safe"
+    elif prob > SCAM_ABOVE:
+        verdict = "scam"
+    else:
+        verdict = "check_with_llm"         # hand over to the OpenAI step (Chapter 40)
+    return Prediction(scam_probability=round(prob, 4), verdict=verdict)
+```
+
+```bash
+fastapi dev serve.py                       # development server on http://127.0.0.1:8000
+
+curl -X POST http://127.0.0.1:8000/predict \
+  -H "Content-Type: application/json" \
+  -d '{"text": "Aap ka account band ho gaya hai, verify karein http://bit.ly/x1"}'
+# {"scam_probability":0.9731,"verdict":"scam"}
+```
+
+`predict` is a plain `def`, not `async def`, on purpose. A forward pass is CPU work that blocks while it runs. FastAPI runs plain `def` endpoints in a thread pool, so one slow request does not freeze the event loop for everyone else.
+
+```text
+ Flutter app ──POST /predict──► FastAPI (serve.py)
+                                   │  encode() with the saved vocab
+                                   │  ScamTextNet in inference_mode
+                                   ▼
+                           probability < 0.2  ──► "safe"     (no API cost)
+                           probability > 0.9  ──► "scam"     (no API cost)
+                           otherwise          ──► "check_with_llm"
+                                                    │
+                                                    ▼
+                                        OpenAI call with an explanation
+```
+
+> **Warning:** A `.pt` file is a pickle. Load checkpoints only with `weights_only=True` (the default since PyTorch 2.6), and never load model files from strangers with `weights_only=False`, because that can run arbitrary code on your server. That is why the checkpoint here stores only tensors, dicts, strings and numbers. If a checkpoint fails to load with `weights_only=True`, change what you save rather than switching the safety off.
+
+> **Common mistake:** Copying the tokenizer into the server and "improving" it there, for example by stripping Urdu characters or no longer replacing numbers with `<num>`. The server then produces IDs the model never saw in training, and accuracy drops with no error message. This is the same problem as different image preprocessing in section 38.19. Import `encode` from the shared module and save the vocabulary inside the checkpoint.
+
+> **Real-world example:** In **ScamShield AI**, the Flutter app sends every message the user pastes to `/predict`. If the small network confidently says "safe" or "scam" for, say, 70% of messages, only the remaining 30% trigger an OpenAI call that writes a detailed explanation in Urdu or English. The network takes about a millisecond per message on the existing CPU server, so the API bill falls without slowing the app down. Messages that users report as wrongly classified are saved, labelled and added to `messages.csv` for the next training run.
+
+> **Note:** This network only knows words that appear at least twice in your training data, and it cannot understand word order beyond what pooling captures. When you need more accuracy, the next step is to fine-tune a small pre-trained multilingual transformer (sections 38.19 and Chapter 43) with exactly the same split, metrics, early stopping and serving pattern. Only the model and the tokenizer change.
+
+> **In one line:** A real project is shared preprocessing code, a padded `DataLoader`, a small model with the right loss, a training loop with validation, early stopping and a safe checkpoint, and a FastAPI endpoint that loads that checkpoint once and predicts in `inference_mode`.
+
+## Deep learning cheat sheet
+
+| Task | Code or rule |
+|---|---|
+| Pick a device | `"cuda" if torch.cuda.is_available() else "cpu"` (`"mps"` on Apple Silicon) |
+| Move model and data | `model.to(device)` once; `x.to(device)` for every batch |
+| Hidden activation | `nn.ReLU()` (MLPs, CNNs), `nn.GELU()` (transformers) |
+| Binary classification | `Linear(..., 1)` logits + `nn.BCEWithLogitsLoss()`, float labels `(B, 1)` |
+| Multi-class | `Linear(..., C)` logits + `nn.CrossEntropyLoss()`, long labels `(B,)` |
+| Regression | `Linear(..., 1)`, no activation + `nn.MSELoss()` |
+| Rare positive class | `BCEWithLogitsLoss(pos_weight=torch.tensor([n_neg / n_pos]))` |
+| Default optimiser | `torch.optim.AdamW(model.parameters(), lr=1e-3, weight_decay=1e-2)` |
+| Fine-tuning learning rate | `1e-5` to `5e-5` for transformers; train a new head first |
+| Training step | `zero_grad()` → `model(x)` → `loss_fn` → `backward()` → `step()` |
+| Evaluation | `model.eval()` + `with torch.no_grad():` |
+| Serving | `model.eval()` + `with torch.inference_mode():` |
+| Variable-length text | `collate_fn` with `pad_sequence(..., batch_first=True)` and a mask |
+| Gradient clipping | `torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)` after `backward()` |
+| Mixed precision | `with torch.autocast(device_type="cuda", dtype=torch.bfloat16):` |
+| float16 scaling | `torch.amp.GradScaler("cuda")`: `scale(loss).backward()`, `step`, `update` |
+| Big batch, small GPU | Divide the loss by `k`, call `step()` every `k` batches |
+| Save weights | `torch.save(model.state_dict(), "model.pt")` |
+| Load weights | `model.load_state_dict(torch.load(path, map_location="cpu", weights_only=True))` |
+| Count parameters | `sum(p.numel() for p in model.parameters())` |
+| Starting loss check | Cross-entropy ≈ `ln(C)`: 0.69 for 2 classes, 2.30 for 10 |
+| First debugging step | Overfit one batch; loss should go close to 0 |
+| Conv output size | `(input + 2*padding - kernel) / stride + 1` |
+| Training memory with Adam | About 16 bytes per parameter in float32, plus activations |
+| Reproducibility | Seed `random`, NumPy and `torch.manual_seed`; record versions |
+
+## Chapter summary
+
+- **Deep learning** stacks many layers of simple **neurons** so the model learns its own features from raw data. It wins on images, audio and text; gradient boosting often wins on small tables.
+- A **neuron** computes a weighted sum plus a **bias** and applies an **activation function**. One neuron draws only a straight boundary, so it cannot learn **XOR**; **hidden layers** with non-linear activations can.
+- Without activations, stacked linear layers collapse into one. **ReLU** and **GELU** are the hidden-layer defaults; **sigmoid** and **softmax** turn **logits** into probabilities. Saturating sigmoid and tanh cause **vanishing gradients**.
+- A layer is a matrix multiplication; the **forward pass** runs a batch through the chain of layers. Most bugs are shape bugs, so write shapes next to your code.
+- The **loss function** scores how wrong the model is with one differentiable number: **MSE** for numbers, **binary cross-entropy** for yes/no, **cross-entropy** for one-of-many. PyTorch losses take logits, not probabilities.
+- **Backpropagation** uses the **chain rule** to compute the gradient of the loss for every weight in one backward pass; the **optimiser** then uses those gradients to update the weights.
+- **SGD** takes plain steps, **momentum** adds velocity and **Adam/AdamW** give each weight an adaptive step. AdamW with `1e-3` is a strong default; fine-tuning needs much smaller rates.
+- The **learning rate** is the most important hyperparameter. **Schedules** (warm-up, cosine, one-cycle) change it during training. A **batch** is the data for one **step**; an **epoch** is one pass over the training set.
+- **He/Xavier initialisation** keeps signals at a healthy size. **Batch norm** normalises across the batch (CNNs), **layer norm** across features (transformers). **Dropout**, weight decay, augmentation and **early stopping** fight overfitting.
+- **PyTorch** tensors are NumPy-like arrays that run on GPUs and track gradients. **Autograd** records the forward pass and `backward()` fills `.grad`. Gradients accumulate, so call `zero_grad()` every step.
+- Models subclass **`nn.Module`**; a **`Dataset`** returns one example and a **`DataLoader`** batches, shuffles and loads in parallel. Every training step is zero_grad, forward, loss, backward, step.
+- Evaluate with `model.eval()` and `torch.no_grad()`, serve with `torch.inference_mode()`, save **state dicts**, and load them with `weights_only=True`.
+- **CNNs** slide small shared filters over images; **pooling** shrinks feature maps; **residual connections** make very deep networks trainable. **RNNs/LSTMs** read sequences step by step with a memory, and **transformers** replaced them because attention connects every position in parallel.
+- **Embeddings** turn IDs into short learned vectors where similar items sit close together. **Transfer learning** reuses a pre-trained model and is the default for images and text.
+- **GPUs** do the same maths on thousands of numbers at once; **VRAM** is usually the limit. **Mixed precision** with `torch.autocast` and **bfloat16** roughly halves memory and speeds training.
+- PyTorch, Keras and JAX share the same ideas; PyTorch is the default for research and Hugging Face.
+- Networks fail silently. Look at the data, beat a baseline, check the starting loss, overfit one batch, match the output, loss and labels, and change one thing at a time.
+- A real project shares preprocessing between training and serving, saves only what inference needs, and serves the model from FastAPI as a cheap filter in front of an LLM.
+
+## Key terms
+
+| Term | Simple meaning |
+|---|---|
+| Neural network | A function built from many layers of simple connected units |
+| Deep learning | Training neural networks with many layers |
+| Neuron | Weighted sum of inputs plus a bias, passed through an activation |
+| Perceptron | One neuron with a step activation and a simple learning rule |
+| Weight | A learned number that says how much one input matters |
+| Bias | A learned number added to shift a neuron's threshold |
+| Activation function | A non-linear function applied after a layer (ReLU, GELU, sigmoid) |
+| ReLU | `max(0, z)`: the default hidden-layer activation |
+| GELU | A smooth ReLU-like activation used in transformers |
+| Softmax | Turns a vector of logits into probabilities that sum to 1 |
+| Logit | A raw, unbounded output score before sigmoid or softmax |
+| Hidden layer | A layer between the input and the output |
+| Multilayer perceptron (MLP) | A stack of fully connected layers with activations |
+| Forward pass | Running inputs through the network to get predictions |
+| Loss function | One number that says how wrong the model is |
+| Cross-entropy | Loss equal to minus the log-probability of the correct class |
+| Backpropagation | Using the chain rule to get the gradient for every weight |
+| Vanishing gradient | Gradients shrinking to almost zero in early layers |
+| Optimiser | The algorithm that turns gradients into weight updates |
+| SGD | Gradient descent on small random batches |
+| Momentum | Keeping a running direction so updates build speed |
+| Adam / AdamW | Optimisers with an adaptive step per weight; AdamW decays weights correctly |
+| Weight decay | Pulling weights slightly towards zero to reduce overfitting |
+| Learning rate schedule | A plan for changing the learning rate during training |
+| Warm-up | Starting with a tiny learning rate and raising it gradually |
+| Batch | The group of examples used for one update |
+| Step | One forward pass, backward pass and update |
+| Epoch | One full pass over the training data |
+| Initialisation | How weights are set before training (He, Xavier) |
+| Batch normalisation | Normalising each feature across the batch |
+| Layer normalisation | Normalising across the features of each example |
+| Dropout | Randomly zeroing neurons during training to reduce overfitting |
+| Early stopping | Stopping when validation loss stops improving and keeping the best weights |
+| Tensor | A multi-dimensional array that can live on a GPU and track gradients |
+| Autograd | PyTorch's automatic gradient engine |
+| `nn.Module` | The PyTorch base class for layers and models |
+| State dict | A dictionary of a model's parameter names and tensors |
+| `Dataset` | Returns one example by index |
+| `DataLoader` | Serves a dataset in shuffled, batched, parallel-loaded form |
+| `collate_fn` | The function that combines single examples into one batch |
+| Padding | Filler tokens that make sequences in a batch the same length |
+| Mask | A True/False tensor marking which positions are real data |
+| Checkpoint | A saved file of weights (and optionally training state) |
+| Convolution | Sliding a small learned filter over a grid such as an image |
+| Kernel / filter | The small weight grid used in a convolution |
+| Feature map | The output grid that shows where a filter's pattern appears |
+| Pooling | Shrinking a feature map by summarising small windows |
+| Residual connection | Adding a block's input to its output: `x + F(x)` |
+| Data augmentation | Making varied copies of training examples |
+| RNN | A network that reads a sequence one step at a time with a hidden state |
+| LSTM / GRU | RNNs with gates that help them remember longer |
+| Attention | Letting each position look directly at every other position |
+| Embedding | A short learned vector that represents an item such as a word |
+| Transfer learning | Adapting a model pre-trained on a large data set to your task |
+| Catastrophic forgetting | Destroying pre-trained knowledge by fine-tuning too aggressively |
+| VRAM | The GPU's own memory |
+| Mixed precision | Doing most maths in 16 bits while keeping weights in 32 bits |
+| bfloat16 | A 16-bit format with float32's range and less precision |
+| Gradient clipping | Capping the gradient norm before an update |
+| Gradient accumulation | Adding gradients from several small batches before one step |
+
+## Exercises
+
+1. Change the perceptron in section 38.2 to learn the OR gate, then XOR. Record how many epochs OR needs and explain in two sentences why XOR never reaches zero errors.
+2. In the NumPy XOR network (section 38.6), replace `tanh` with ReLU in the hidden layer, including the derivative in the backward pass. Compare the final loss after 5,000 epochs with 2, 4 and 16 hidden neurons.
+3. Write the parameter count of `nn.Sequential(nn.Linear(784, 256), nn.ReLU(), nn.Linear(256, 10))` by hand, then check it with `sum(p.numel() for p in model.parameters())`.
+4. For the single-neuron example in section 38.6, compute one more gradient descent step by hand with the updated `w` and `b`. Then check every number with PyTorch autograd as in section 38.11.
+5. Run the optimiser comparison in section 38.7 with learning rates 0.05, 0.15 and 0.19 for SGD. Describe what happens to the loss and explain why the steep direction limits the rate.
+6. Train the FashionMNIST MLP from section 38.15 three times with learning rates `1e-4`, `1e-3` and `1e-2`. Plot training and validation loss per epoch for each with Matplotlib and say which one you would keep.
+7. Replace the MLP with the `SmallCNN` from section 38.16, add `v2.RandomHorizontalFlip()` to the training transform only, and report the test accuracy of both models in a small table.
+8. Take any working training script and break it on purpose: remove `optimizer.zero_grad()`, then add a softmax before `CrossEntropyLoss`, then forget `model.eval()`. Write down the symptom of each bug, as you would see it in the training log.
+9. Build the ScamShield project from section 38.23 with at least 300 labelled messages (include Roman Urdu and Urdu script). Run `overfit_one_batch` first, then a full training run, and report test precision, recall and F1.
+10. Extend `evaluate` in `train.py` to try thresholds from 0.05 to 0.95 on the validation set. Choose `SAFE_BELOW` and `SCAM_ABOVE` so that at least 98% of scams are not marked "safe", and report what fraction of messages would still go to the LLM.
+11. Replace the pooling in `ScamTextNet` with a bidirectional `nn.GRU` (`batch_first=True`) and use the final hidden states of both directions as the input to the head. Compare F1 and training time with the pooling model.
+12. Add mixed precision to the FashionMNIST script on a Colab GPU using `torch.autocast` with bfloat16. Measure the time per epoch and the peak memory from `torch.cuda.max_memory_allocated()` with and without it.
+13. Add a `/health` endpoint to `serve.py` that returns the checkpoint's `epoch` and `val_loss`, write a `pytest` test for `/predict` using FastAPI's `TestClient`, and call `/predict` from a small Flutter screen with Dio (Chapter 20).
+14. Write a script that saves a full resumable checkpoint (model, optimiser, scheduler, epoch) every epoch, kill training halfway with Ctrl+C, and resume it so the final log matches an uninterrupted run as closely as possible. Explain any small differences.
+
+## Interview questions
+
+> **Interview:** Why does a neural network need non-linear activation functions?
+
+A linear layer computes a matrix multiplication plus a bias, and the composition of linear functions is still linear: two stacked layers `W2(W1x)` equal one layer with weight `W2W1`. Without activations, a network of any depth can only draw straight decision boundaries, which is no more powerful than logistic regression and cannot even solve XOR. A non-linear activation such as ReLU or GELU after each hidden layer bends the function, so stacked layers can represent complex boundaries and build features on top of features. The output layer is different: regression usually has no activation, and classification outputs logits that the loss turns into probabilities with sigmoid or softmax internally.
+
+> **Interview:** Walk me through one training step in PyTorch and what each line does.
+
+First `optimizer.zero_grad()` clears the gradients from the previous step, because PyTorch accumulates gradients in `.grad` by default. Then `model(x)` runs the forward pass, and autograd records every operation in a computational graph. The loss function compares the outputs (logits) with the labels and returns a scalar. `loss.backward()` walks the graph in reverse with the chain rule and fills `.grad` for every parameter. Finally `optimizer.step()` updates each parameter using its gradient and the optimiser's rule, for example AdamW's adaptive step and weight decay. Around this, I call `model.train()` before training, move every batch to the model's device, often clip gradient norms before `step()`, and use autocast for mixed precision on a GPU.
+
+> **Interview:** What is the vanishing gradient problem, and how do modern networks avoid it?
+
+During backpropagation the gradient for an early layer is a product of many local derivatives, one per layer. If those factors are smaller than one, as with saturating sigmoid or tanh activations whose slope is at most 0.25 or 1, the product shrinks towards zero and early layers barely learn. RNNs suffer the same problem across time steps. Modern networks fight it in several ways at once: ReLU-style activations with slope 1 for positive inputs; He or Xavier initialisation to keep activations and gradients at a stable scale; batch or layer normalisation; residual connections, which give gradients a direct path through `x + F(x)`; and gated designs such as LSTMs for sequences. The opposite problem, exploding gradients, is handled with gradient clipping and a sensible learning rate.
+
+> **Interview:** Compare SGD, SGD with momentum, Adam and AdamW. Which would you pick?
+
+SGD moves every weight by the learning rate times its gradient on a mini-batch, which is simple but slow on badly scaled loss surfaces. Momentum keeps a running average of gradients, so oscillations cancel and consistent directions speed up; with a good schedule it is still strong for long CNN training runs. Adam keeps running averages of both the gradient and the squared gradient for each weight and divides one by the square root of the other, which gives each weight its own adaptive step and works well with little tuning. AdamW is Adam with weight decay applied directly to the weights instead of mixed into the gradient, which regularises correctly. I would start with AdamW, a learning rate around `1e-3` when training from scratch or `2e-5` to `5e-5` when fine-tuning a transformer, plus warm-up and cosine decay, and only change it with evidence.
+
+> **Interview:** What is the difference between batch normalisation and layer normalisation, and why do transformers use layer norm?
+
+Both normalise activations to zero mean and unit variance and then apply a learned scale and shift. Batch norm computes the statistics for each feature across the examples in the batch, so it depends on the batch size and behaves differently in training (batch statistics) and evaluation (running averages). Layer norm computes the statistics across the features of each single example, so it is independent of batch size and identical in training and inference. Transformers process variable-length sequences, often with small batches or one token at a time during generation, where batch statistics would be noisy or meaningless, so layer norm (or its simpler variant RMSNorm) fits much better. Batch norm remains common in CNNs trained with reasonably large batches.
+
+> **Interview:** How do you detect overfitting in a neural network, and what do you do about it?
+
+I plot training and validation loss per epoch. If training loss keeps falling while validation loss flattens and then rises, the model is memorising the training set; a large gap between training and validation metrics shows the same thing. Before treating it as overfitting I check for leakage, such as duplicates across splits or a vocabulary built on all the data. The fixes, roughly in order: more or more varied data, including augmentation that keeps labels true; early stopping with the best checkpoint saved; weight decay and dropout; a smaller model; and transfer learning from a pre-trained model so fewer weights must be learned from scratch. The test set is used only once at the end, so that the final number is honest.
+
+> **Interview:** What is the difference between `model.eval()`, `torch.no_grad()` and `torch.inference_mode()`?
+
+`model.eval()` changes the behaviour of certain layers: dropout stops dropping units and batch norm uses its stored running statistics instead of the current batch. It does not affect gradient tracking. `torch.no_grad()` is a context manager that stops autograd from recording operations, which saves memory and time during evaluation. `torch.inference_mode()` does the same with extra optimisations, but tensors created inside it can never be used in autograd later, so it suits pure serving code. For validation I use `model.eval()` with `no_grad()`, and for a FastAPI endpoint I use `model.eval()` once at start-up and `inference_mode()` around each forward pass. Forgetting `eval()` is a classic cause of noisy, worse-than-validation predictions in production.
+
+> **Interview:** Your training loss suddenly becomes NaN. How do you debug it?
+
+First I find the step where it happened by checking `torch.isfinite(loss)` every step and logging the gradient norm, which often spikes just before. The common causes are a learning rate that is too high, exploding gradients, bad input data such as NaN values or huge unscaled features, a custom loss that takes `log(0)` or divides by zero, and float16 overflow. The fixes follow from the cause: lower the learning rate or add warm-up, clip gradient norms to about 1.0, check and normalise the inputs, use built-in fused losses such as `BCEWithLogitsLoss` instead of a sigmoid plus log, and use bfloat16 or a `GradScaler` with float16. For a hard case, `torch.autograd.set_detect_anomaly(True)` reports the operation that produced the NaN, at the cost of much slower training. Then I restart from the last good checkpoint rather than continuing with corrupted weights.
+
+> **Interview:** When would you train a small custom neural network instead of calling an LLM API?
+
+I would train a small model when the task is narrow and well defined, such as classifying messages as scam or safe, when I have or can collect a few thousand labelled examples, and when latency, cost, privacy or offline use matter. A small network or a fine-tuned small transformer can answer in milliseconds on a CPU for almost no cost per request and can run on-device or inside our own infrastructure without sending user data to a third party. An LLM API is better when the task is open-ended, needs reasoning or generated explanations, changes often, or has little labelled data. In practice the strongest design often combines them, as in ScamShield AI: the small model handles confident cases and routes uncertain ones to the LLM, with thresholds chosen on a validation set and both paths measured against the same labelled test set.

@@ -5,3 +5,6 @@ src/book/cover.html
 # Old PDF from before the rename
 Willaye_Haider_Full_Stack_and_AI_Engineering.pdf
 .DS_Store
+
+# Local chapter backups
+backups/

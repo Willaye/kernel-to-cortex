@@ -1830,3 +1830,1672 @@ If you prefer plain pip, replace the uv steps with `actions/setup-python@v7` (`p
 > **Real-world example:** ScamShield AI's prompt and Urdu/English examples live in the repository. A scheduled workflow runs every Monday: it sends 50 labelled messages from a fixed evaluation set to the real model, compares the verdicts with the labels, writes precision and recall to the step summary, and fails if recall drops below the agreed threshold. Normal pull request CI never touches the API.
 
 > **In one line:** For FastAPI, install with `uv sync` from the frozen lock file, run ruff, mypy and pytest with reports, and replace the OpenAI client with a fake so CI is fast, free and deterministic.
+
+## 34.20 Building and pushing Docker images to GHCR
+
+Chapter 33 (section 33.20) showed the basic Docker workflow: log in to GitHub Container Registry (GHCR), test inside the `test` stage, compute tags with `docker/metadata-action` and push the `runtime` stage. This section turns it into the **package** stage of a real pipeline: one image per commit, tagged so humans and servers can find it, signed with provenance, and handed to the deploy jobs by its **digest**.
+
+> **The problem it solved:** Before registries and CI built images, teams deployed by copying source code to a server and running `npm install` and `npm run build` there. Every server could end up with slightly different packages, a failed build took the live site down, and nobody could say exactly which code was running. Building one immutable image in CI and pushing it to a registry means production runs exactly the bytes that passed the tests, and rolling back means starting the previous image.
+
+### The tag strategy
+
+One image usually carries several tags. `docker/metadata-action` computes them from the event:
+
+| Rule in `tags:` | Event | Tag produced |
+|---|---|---|
+| `type=sha` | Any push | `sha-3f9c2ab` (short commit SHA) |
+| `type=ref,event=branch` | Push to `main` | `main` |
+| `type=ref,event=pr` | Pull request #42 | `pr-42` |
+| `type=semver,pattern={{version}}` | Tag `v1.4.0` | `1.4.0` |
+| `type=semver,pattern={{major}}.{{minor}}` | Tag `v1.4.0` | `1.4` |
+| `type=raw,value=latest,enable={{is_default_branch}}` | Push to the default branch | `latest` |
+
+The SHA tag is the one deploys use. `main` and `latest` are convenient for humans but move with every merge, so a server that runs `latest` cannot tell you which code it has (Chapter 33).
+
+### The workflow
+
+```yaml
+# .github/workflows/image.yml
+name: API image
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/nox-api   # must be lowercase
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write          # push to ghcr.io
+      id-token: write          # needed to sign the attestation
+      attestations: write      # store the attestation
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+      tag: ${{ steps.meta.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Run lint and tests inside the test stage
+        uses: docker/build-push-action@v7
+        with:
+          context: apps/api
+          target: test
+          cache-from: type=gha,scope=nox-api
+          cache-to: type=gha,scope=nox-api,mode=max
+
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=sha
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+
+      - name: Build and push the runtime image
+        id: push
+        uses: docker/build-push-action@v7
+        with:
+          context: apps/api
+          target: runtime
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=nox-api
+          build-args: |
+            GIT_SHA=${{ github.sha }}
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+
+      - name: Summary
+        run: |
+          echo "### Image pushed" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Tags: ${{ steps.meta.outputs.tags }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Digest: \`${{ steps.push.outputs.digest }}\`" >> "$GITHUB_STEP_SUMMARY"
+```
+
+New pieces compared with Chapter 33:
+
+- **`scope=nox-api`** on the `gha` cache keeps the API image's layers separate from other images built in the same repository. Without a scope, two images overwrite each other's cache.
+- The second build has `cache-from` but no `cache-to`: the test stage already exported every shared layer, so exporting again only costs time.
+- **`build-args: GIT_SHA=...`** lets the Dockerfile bake the commit into the image (`ARG GIT_SHA` then `ENV GIT_SHA=$GIT_SHA`), so the `/health` endpoint can report which commit is running.
+- **`steps.push.outputs.digest`** is the `sha256:...` content hash of the pushed image. Deploy jobs that use the digest run exactly this image, even if someone pushes a new image under the same tag.
+- **`attest-build-provenance`** creates a signed statement: "this image digest was built by this workflow, from this commit, in this repository". Anyone can check it.
+
+```bash
+# Check that an image really came from your workflow
+gh attestation verify oci://ghcr.io/willaye/nox-api:sha-3f9c2ab --owner willaye
+
+# See what the tags point to
+docker buildx imagetools inspect ghcr.io/willaye/nox-api:main
+```
+
+> **Difference:** **tag vs digest when deploying.** A **tag** (`sha-3f9c2ab`, `1.4.0`) is a readable name that can be moved to another image by a later push. A **digest** (`sha256:9b1e...`) is the hash of the image content and can never point to anything else. SHA tags are fine for most deploys because nobody re-pushes them; the digest is the strict choice for production and the value attestations are tied to.
+
+> **Common mistake:** Building the image name from `${{ github.repository }}` when the owner or repository has capital letters (`Willaye/NOX`). Registry names must be lowercase, so the push fails with "repository name must be lowercase". Use a lowercase name you type yourself, or lowercase it in a step (`echo "IMAGE=${IMAGE,,}" >> "$GITHUB_ENV"` in Bash).
+
+> **Note:** A package pushed to GHCR from a personal account starts **private**. Change its visibility, and link it to the repository, under the package's **Package settings**. The `org.opencontainers.image.source` label that `metadata-action` adds links it automatically, so the repository's workflows keep access to it.
+
+> **Real-world example:** **Pillpoint** builds two images from one repository, `pillpoint-api` (NestJS) and `pillpoint-web` (Next.js standalone output from Chapter 33). A matrix with `include` entries (`name`, `context`) builds both in parallel, each with its own cache `scope`. Pull requests build both images without pushing (`push: false`), so a broken Dockerfile is caught before the merge.
+
+> **In one line:** Build once per commit, run the tests inside the image, push with a SHA tag plus readable tags, attest the digest, and give deploy jobs the digest so they run exactly what was tested.
+
+## 34.21 Deploying to Vercel, and preview deployments
+
+### Two ways to deploy to Vercel
+
+The portfolio and the Pillpoint web app run on **Vercel**, the company behind Next.js. Vercel offers two deployment paths:
+
+| Path | How it works | Choose it when |
+|---|---|---|
+| **Git integration** | Vercel watches the repository. Every push builds on Vercel; pushes to `main` go to production, other branches get a **preview URL** | Small projects; you are happy to let Vercel build and deploy |
+| **Vercel CLI from Actions** | Your workflow builds with `vercel build` and uploads with `vercel deploy --prebuilt` | You want the deploy to wait for your tests, to use the build that CI made, or to deploy in the same pipeline as the API |
+
+With the Git integration, add Vercel's check to the required checks (section 34.26) and you are done. The rest of this section shows the CLI path, because it gives you full control.
+
+### One-time setup
+
+```bash
+npm i -g vercel
+vercel login
+vercel link                      # creates .vercel/project.json with orgId and projectId
+cat .vercel/project.json         # copy both IDs into GitHub variables
+gh variable set VERCEL_ORG_ID --body "team_xxxxxxxx"
+gh variable set VERCEL_PROJECT_ID --body "prj_xxxxxxxx"
+gh secret set VERCEL_TOKEN       # create the token in Vercel → Account Settings → Tokens
+```
+
+To stop Vercel building the same commit a second time, turn off its automatic Git deployments:
+
+```json
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": { "deploymentEnabled": false }
+}
+```
+
+### The deploy workflow
+
+```yaml
+# .github/workflows/web-deploy.yml
+name: Web deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+env:
+  VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+  VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+
+jobs:
+  deploy:
+    # Fork PRs have no secrets: skip them instead of failing
+    if: >-
+      github.event_name == 'push' ||
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write                 # to comment the preview URL
+    environment:
+      name: ${{ github.event_name == 'push' && 'production' || 'preview' }}
+      url: ${{ steps.deploy.outputs.url }}
+    concurrency:
+      group: vercel-${{ github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false     # privileged job: no shared cache
+      - run: npm i -g vercel
+
+      - name: Pull Vercel settings and environment variables
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          TARGET: ${{ github.event_name == 'push' && 'production' || 'preview' }}
+        run: vercel pull --yes --environment="$TARGET" --token="$VERCEL_TOKEN"
+
+      - name: Build
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          PROD_FLAG: ${{ github.event_name == 'push' && '--prod' || '' }}
+        run: vercel build $PROD_FLAG --token="$VERCEL_TOKEN"
+
+      - name: Deploy the prebuilt output
+        id: deploy
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          PROD_FLAG: ${{ github.event_name == 'push' && '--prod' || '' }}
+        run: |
+          url="$(vercel deploy --prebuilt $PROD_FLAG --token="$VERCEL_TOKEN")"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Comment the preview URL on the pull request
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          URL: ${{ steps.deploy.outputs.url }}
+          PR: ${{ github.event.pull_request.number }}
+        # "| " block: a plain value containing ": " would break the YAML mapping
+        run: |
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "Preview: $URL"
+```
+
+How the three commands fit together:
+
+```text
+vercel pull     downloads project settings + env vars for the target
+                into .vercel/ (never commit this folder)
+     │
+     ▼
+vercel build    runs next build in Vercel's format, output in
+                .vercel/output/
+     │
+     ▼
+vercel deploy   uploads .vercel/output/ (no rebuild on Vercel's side)
+--prebuilt      and prints the deployment URL on stdout
+```
+
+`$PROD_FLAG` is deliberately unquoted: when it is empty, Bash passes no argument at all, while `"$PROD_FLAG"` would pass an empty string.
+
+### Preview deployments
+
+A **preview deployment** is a temporary copy of the app built from a pull request, at its own URL. Reviewers click the link and test the change on a real phone instead of reading the diff and imagining it.
+
+> **The problem it solved:** Teams used to share one "staging" server. Two pull requests deployed to it in turn, overwrote each other, and nobody knew which version they were testing. Netlify and Vercel popularised a preview URL for every branch in the late 2010s, and the idea spread to back-end platforms as "PR environments".
+
+Previews for the front end are easy; previews for the **back end** need three decisions:
+
+| Question | Simple answer | Better answer |
+|---|---|---|
+| Which API does the preview call? | The shared staging API | A per-PR API (Railway PR environments, or a container on a preview server) |
+| Which database? | The staging database (never production) | A per-PR database: a branch on a provider that supports database branching, or a fresh container seeded with test data |
+| How is it cleaned up? | Expire after N days | A workflow on `pull_request: types: [closed]` that deletes it |
+
+```yaml
+# .github/workflows/preview-cleanup.yml
+name: Preview cleanup
+on:
+  pull_request:
+    types: [closed]
+permissions:
+  contents: read
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          PR: ${{ github.event.pull_request.number }}
+        run: echo "Delete preview resources for pr-$PR here (API container, database branch)"
+```
+
+> **Difference:** **preview vs staging vs production.** A **preview** belongs to one pull request, lives for days and is thrown away. **Staging** is a long-lived copy of production that receives every merge to `main`, with realistic but fake data; it is the last check before release. **Production** serves real users and real data. Previews answer "does this change look right?", staging answers "does `main` work as a whole?".
+
+> **Warning:** A preview must never use production secrets or the production database. Preview URLs are public by default and the code in them has not been reviewed yet. Give the `preview` environment its own, low-privilege secrets, and turn on Vercel's deployment protection if previews should not be visible to the public.
+
+> **Common mistake:** Running the deploy job for pull requests from forks. Forks get no secrets, so `vercel pull` fails with "No existing credentials found" and the PR shows a red cross that the contributor cannot fix. Skip the job with the `head.repo.full_name == github.repository` condition shown above.
+
+> **In one line:** Use Vercel's Git integration for simple projects, or `vercel pull`, `vercel build` and `vercel deploy --prebuilt` from Actions to deploy only after CI passes, and give every same-repository pull request its own preview URL with its own low-privilege data.
+
+## 34.22 Deploying to Railway and to a VPS over SSH
+
+### Railway
+
+**Railway** runs containers and databases for you: you connect a repository or push an image, and it handles servers, TLS and logs (Chapter 35). Like Vercel, it has two paths:
+
+- **Git integration.** Railway builds and deploys on every push to the connected branch. Turn on the service's option to wait for GitHub checks to pass before deploying, so a red CI run never reaches users.
+- **Railway CLI from Actions.** The workflow uploads the code and Railway builds and deploys it.
+
+```yaml
+# .github/workflows/railway.yml (job excerpt)
+  deploy-railway:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: railway-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: npm i -g @railway/cli
+      - name: Deploy the API service
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}   # a project token for one environment
+        run: railway up --service api --detach
+```
+
+`RAILWAY_TOKEN` holds a **project token**, created in the Railway project's settings and limited to one project and environment. `--detach` returns as soon as the upload is accepted instead of streaming the build logs; drop it if you want the job to wait and fail when Railway's build fails.
+
+### A VPS over SSH
+
+NOX runs on a **VPS** (a rented virtual server) with Docker Compose (Chapter 33). The pipeline pushes the image to GHCR, then logs in to the server over SSH and tells it to pull and restart.
+
+```text
+ GitHub runner                           VPS (nox-prod)
+ ┌──────────────────────┐   SSH key    ┌───────────────────────────┐
+ │ image pushed to GHCR │ ───────────► │ /srv/nox/deploy.sh <tag>  │
+ │ ssh deploy@nox-prod  │              │  docker compose pull api  │
+ │   "deploy sha-3f9c"  │              │  migrate, up -d --wait    │
+ └──────────────────────┘              └─────────────┬─────────────┘
+                                                     │ pulls
+                                       ghcr.io/willaye/nox-api:sha-3f9c
+```
+
+#### Prepare the server once
+
+```bash
+# On your laptop: a key pair used ONLY by CI for this server
+ssh-keygen -t ed25519 -C "github-actions-nox" -f ~/.ssh/nox_deploy -N ""
+
+# On the server: a deploy user that can run docker but cannot sudo
+sudo adduser --disabled-password --gecos "" deploy
+sudo usermod -aG docker deploy
+sudo mkdir -p /home/deploy/.ssh
+sudo nano /home/deploy/.ssh/authorized_keys      # paste the line below
+
+# Record the server's host key for CI (run from a trusted network)
+ssh-keyscan -t ed25519 nox-prod.example.pk > nox_known_hosts
+```
+
+The `authorized_keys` line restricts the key to one command, and `restrict` turns off port forwarding, agent forwarding and terminals for it:
+
+```text
+command="/srv/nox/deploy.sh",restrict ssh-ed25519 AAAA... github-actions-nox
+```
+
+With `command=`, whatever the client asks to run, the server runs `/srv/nox/deploy.sh` and puts the requested text into the variable `SSH_ORIGINAL_COMMAND`. A stolen CI key can then only deploy an image, not open a shell.
+
+```bash
+#!/usr/bin/env bash
+# /srv/nox/deploy.sh: the only thing the CI key may run
+set -euo pipefail
+
+TAG="${SSH_ORIGINAL_COMMAND:-}"
+# Accept only tags like sha-3f9c2ab (7 to 40 hex characters): no shell tricks
+if [[ ! "$TAG" =~ ^sha-[0-9a-f]{7,40}$ ]]; then
+  echo "refusing tag: '$TAG'" >&2
+  exit 64
+fi
+
+cd /srv/nox
+cp .env .env.previous                       # remember the old tag for rollback
+sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$TAG/" .env
+
+docker compose pull api
+docker compose run --rm api npx prisma migrate deploy   # see section 34.23
+docker compose up -d --wait api             # waits for the health check to pass
+docker image prune -f                       # remove old, unused images
+echo "deployed $TAG"
+```
+
+The server's `compose.yaml` reads the tag from `.env`:
+
+```yaml
+# /srv/nox/compose.yaml (excerpt)
+services:
+  api:
+    image: ghcr.io/willaye/nox-api:${IMAGE_TAG}
+    env_file: api.env                       # real secrets live on the server
+    healthcheck:
+      test: ['CMD', 'node', 'dist/health-check.js']
+      interval: 10s
+      retries: 5
+```
+
+For a private image, log the server in to GHCR once with a personal access token that has only `read:packages` (Chapter 33).
+
+#### The deploy job
+
+```yaml
+  deploy-vps:
+    needs: image
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://api.nox.example.pk
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - name: Configure SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Deploy
+        env:
+          HOST: ${{ vars.DEPLOY_HOST }}
+          TAG: sha-${{ github.sha }}
+        run: ssh "deploy@$HOST" "$TAG"
+
+      - name: Smoke test
+        run: >
+          curl --fail --silent --show-error
+          --retry 10 --retry-delay 6 --retry-all-errors
+          https://api.nox.example.pk/health
+
+      - name: Remove the key
+        if: always()
+        run: rm -f ~/.ssh/id_ed25519
+```
+
+The tag here must match a tag the image job pushed. `type=sha` produces the short SHA by default, so either add `type=sha,format=long` to the metadata rules (which produces `sha-<full 40-character SHA>`) or pass the short tag as a job output. The regular expression in `deploy.sh` accepts both lengths.
+
+> **Difference:** **push-based vs pull-based deploys.** In a **push-based** deploy (this section), CI connects to the server and tells it what to run; it is simple, but CI needs a key that can reach production. In a **pull-based** deploy, a program on the server (or in a Kubernetes cluster, the GitOps tools of Chapter 35) watches the registry or a Git repository and updates itself; CI never touches the server. Push-based is the right start for one or two VPSs.
+
+> **Warning:** Never disable host key checking (`StrictHostKeyChecking=no`) to make the SSH error go away. Without a known host key, an attacker who redirects the connection receives your deploy command and can serve you a fake server. Store the output of `ssh-keyscan` from a trusted network as a secret and update it when the server is rebuilt.
+
+> **Common mistake:** Deploying with a key that belongs to `root` or to your personal account. If the CI secret leaks, the attacker owns the server. Use a dedicated deploy user, a dedicated key, a `command=` restriction, and keep the key in the protected `production` environment so only approved `main` deploys can read it.
+
+> **Real-world example:** When a NOX release broke alert delivery, rollback was one command on the server: `cp .env.previous .env && docker compose up -d --wait api`. The previous image was still in the registry under its SHA tag, so nothing had to be rebuilt, and the rollback took under a minute. Later the team added a `workflow_dispatch` input `tag` to the deploy workflow, so a rollback is just "Run workflow" with the old SHA.
+
+> **In one line:** Deploy to Railway with its Git integration or `railway up`, and to a VPS by pushing an image and running one restricted, input-checked deploy script over SSH with a pinned host key.
+
+## 34.23 Database migrations in pipelines, safely
+
+Code deploys are easy to undo: start the previous image. Database migrations are not. A dropped column is gone, and a migration that locks a big table can stop the whole app. So migrations get their own rules in a pipeline.
+
+> **The problem it solved:** Early web teams changed production databases by hand: someone opened a SQL console on release night and ran a script from an e-mail. Steps were forgotten, run twice or run in the wrong order. Rails Active Record migrations (mid-2000s) made schema changes versioned files that a tool applies in order and records in a table, and tools such as Flyway, Liquibase and Prisma Migrate brought the same idea to other stacks. CI/CD then made "apply pending migrations" an automatic step of every deploy.
+
+### When migrations run
+
+```text
+ 1. image built and tested      (migrations already applied to an
+                                 empty test database in CI, 34.17)
+ 2. backup / snapshot of the production database
+ 3. prisma migrate deploy        ONE runner, concurrency group
+ 4. start the new app version    old version still running until
+                                 the new one is healthy
+ 5. health check, smoke test
+```
+
+The rules behind this order:
+
+- **Run migrations once, from one place.** Not in the app's start command: with three replicas, three containers would race to migrate. Run it as one deploy step, inside the deploy concurrency group so two deploys cannot migrate at the same time.
+- **Migrate before the new code starts.** The new code expects the new schema.
+- **The old code must still work with the new schema,** because for a short time (and after a rollback) the old version runs against it. This is the reason for the expand and contract pattern below.
+- **Back up first.** Managed databases offer point-in-time recovery; on a VPS, run `pg_dump` before migrating (Chapter 29).
+- **Use `migrate deploy`, never `migrate dev` or `db push`,** outside your laptop. `migrate deploy` only applies committed migration files; it never generates SQL or resets data.
+
+### Expand and contract
+
+A breaking change, such as renaming `phone` to `phoneNumber` on the BloodBridge `Donor` table, is split into releases that are each safe to roll back:
+
+| Release | Migration | Code |
+|---|---|---|
+| 1. Expand | Add `phoneNumber` (nullable) | Write both columns, read the old one |
+| 2. Backfill | Copy `phone` into `phoneNumber` in batches | Same |
+| 3. Switch | Make `phoneNumber` `NOT NULL` | Read and write only the new column |
+| 4. Contract | Drop `phone` | Same |
+
+At every step, both the current and the previous version of the code work against the schema. Only the last migration destroys data, and it runs days later, when nobody needs to roll back to a version that reads `phone`.
+
+### A guard for dangerous migrations
+
+A pull request job can flag new migration files that contain destructive SQL, so a human looks at them on purpose:
+
+```yaml
+  migration-guard:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0                 # full history, to diff against the base
+          persist-credentials: false
+      - name: Look for destructive SQL in new migrations
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          files="$(git diff --name-only --diff-filter=A "$BASE" HEAD \
+            -- 'apps/api/prisma/migrations/*/migration.sql')"
+          [ -z "$files" ] && { echo "No new migrations"; exit 0; }
+          echo "New migrations:"; echo "$files"
+          if grep -n -i -E 'DROP (TABLE|COLUMN)|ALTER COLUMN .* TYPE|TRUNCATE' $files; then
+            echo "::error::Destructive migration. Add 'migration-reviewed' after review."
+            exit 1
+          fi
+```
+
+Combine it with a label check (`contains(github.event.pull_request.labels.*.name, 'migration-reviewed')` in the job's `if:`) and add `labeled` to the PR event types, so the job is re-run when the label is added.
+
+### Running `migrate deploy` in the pipeline
+
+The production database is usually **not** reachable from GitHub's runners, and it should not be. Two common setups:
+
+| Setup | Where `migrate deploy` runs | Notes |
+|---|---|---|
+| VPS with Compose | On the server, `docker compose run --rm api npx prisma migrate deploy` (section 34.22) | The database stays on a private network |
+| Managed platform | A pre-deploy command on the platform (Railway, Render and others offer one), or a job with the database URL from the protected environment | Allow the runner's access only if the provider supports IP rules or a private tunnel |
+
+Running it from the image needs the Prisma CLI, `prisma.config.ts` and the `prisma/migrations` folder inside that image. If your runtime stage removes development dependencies and `prisma` is one of them, add a small `migrate` stage to the Dockerfile with the CLI and the migrations, and run that target instead.
+
+> **Difference:** **`prisma migrate deploy` vs `prisma migrate dev` vs `prisma db push`.** `migrate deploy` applies committed migration files that have not run yet, and nothing else: it is the only one for CI, staging and production. `migrate dev` creates new migration files from schema changes, can ask to reset the database, and is for your laptop. `db push` changes the database to match the schema with **no migration files at all**, which is fine for prototypes and throwaway databases but leaves production without a history.
+
+> **Warning:** A migration that takes a strong lock on a large table (adding a column with a volatile default, creating an index without `CONCURRENTLY`, changing a column type) can block every query for minutes while it runs. Test big migrations on a copy of production-sized data, and use PostgreSQL's non-blocking forms where they exist (Chapter 29).
+
+> **Common mistake:** Putting `npx prisma migrate deploy && node dist/main.js` in the container's start command. Every restart and every replica tries to migrate, a failed migration puts the container into a restart loop, and two replicas can race. Run migrations as one explicit step of the deploy.
+
+> **Real-world example:** BloodBridge's switch from a free-text `city` column to a `cityId` foreign key used expand and contract over two weeks. The contract migration, `DROP COLUMN city`, was blocked by the migration guard until you added the `migration-reviewed` label, and the deploy job took a `pg_dump` before running it. Rolling the code back at any point during those two weeks would have been safe.
+
+> **In one line:** Apply migrations once per deploy with `migrate deploy`, after a backup and before the new code starts, keep every migration compatible with the previous code by using expand and contract, and make destructive SQL need a human.
+
+## 34.24 Reusable workflows and composite actions
+
+The NestJS, Next.js and NOX dashboard workflows all start with the same five steps. Copying them into every file means fixing every file when something changes. GitHub Actions has two ways to share them.
+
+### Composite actions: share steps
+
+A **composite action** is a folder with an `action.yml` that lists steps. A job uses it like any other action.
+
+```yaml
+# .github/actions/setup-project/action.yml
+name: Set up the project
+description: Install Node from .nvmrc and run npm ci in a folder
+inputs:
+  working-directory:
+    description: Folder that contains package.json
+    required: false
+    default: .
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version-file: ${{ inputs.working-directory }}/.nvmrc
+        cache: npm
+        cache-dependency-path: ${{ inputs.working-directory }}/package-lock.json
+    - run: npm ci
+      shell: bash                              # composite run steps must set a shell
+      working-directory: ${{ inputs.working-directory }}
+```
+
+```yaml
+# in any workflow of the same repository
+steps:
+  - uses: actions/checkout@v7                 # checkout first: the action is in the repo
+    with:
+      persist-credentials: false
+  - uses: ./.github/actions/setup-project
+    with:
+      working-directory: apps/api
+  - run: npm test
+    working-directory: apps/api
+```
+
+### Reusable workflows: share whole jobs
+
+A **reusable workflow** is a normal workflow file with `on: workflow_call`. Other workflows call it in place of a job, passing inputs and secrets.
+
+```yaml
+# .github/workflows/deploy-env.yml
+name: Deploy to an environment
+on:
+  workflow_call:
+    inputs:
+      environment:
+        type: string
+        required: true
+      tag:
+        type: string
+        required: true
+    secrets:
+      DEPLOY_SSH_KEY:
+        required: true
+      DEPLOY_KNOWN_HOSTS:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}    # protection rules apply here
+    concurrency:
+      group: deploy-${{ inputs.environment }}
+      cancel-in-progress: false
+    steps:
+      - run: echo "Deploying ${{ inputs.tag }} to ${{ inputs.environment }}"
+      # ... the SSH steps from section 34.22
+```
+
+```yaml
+# .github/workflows/deploy.yml (caller)
+jobs:
+  staging:
+    uses: ./.github/workflows/deploy-env.yml
+    with:
+      environment: staging
+      tag: sha-${{ github.sha }}
+    secrets: inherit                          # pass all secrets this caller can see
+```
+
+| | Composite action | Reusable workflow |
+|---|---|---|
+| Shares | Steps inside a job | One or more whole jobs |
+| Used with | `uses:` in a **step** | `uses:` in place of a **job** |
+| Own runner, services, environment | No, uses the caller's job | Yes |
+| Secrets | Passed as inputs | `secrets:` or `secrets: inherit` |
+| Logs | Grouped inside the caller's step | Separate jobs, named `caller / called` |
+
+> **Difference:** **composite action vs reusable workflow.** Reach for a **composite action** when several jobs repeat the same few steps (setup, install, log in). Reach for a **reusable workflow** when several workflows or repositories repeat whole jobs with their own runners and environments, such as "deploy to environment X". Both can live in a shared repository and be called as `org/repo/.github/workflows/file.yml@v1` or `org/repo/path@v1`.
+
+> **Common mistake:** Using `uses: ./.github/actions/setup-project` before `actions/checkout`. The local action is a file in the repository, so without checkout the runner fails with "Can't find 'action.yml'". Checkout is always first.
+
+> **In one line:** Composite actions share steps inside a job, reusable workflows share whole jobs with their own runners and environments, and both remove copy-and-paste from your pipelines.
+
+## 34.25 Release automation and versioning
+
+A **release** is a named, numbered version of your software: `v1.4.0` of the NOX API, `1.4.0+12` of the BloodBridge app. Releases let users, app stores and your own rollback scripts refer to "that exact version".
+
+### Semantic versioning
+
+Most projects use **semantic versioning** (SemVer): `MAJOR.MINOR.PATCH`.
+
+| Part | Increase when | Example |
+|---|---|---|
+| MAJOR | You break compatibility (a removed endpoint, a changed response shape) | `1.9.3` → `2.0.0` |
+| MINOR | You add a feature in a compatible way | `1.4.2` → `1.5.0` |
+| PATCH | You fix a bug in a compatible way | `1.4.2` → `1.4.3` |
+
+Versions before `1.0.0` are treated as unstable: anything may change. A Flutter version such as `1.4.0+12` adds a **build number** after `+`, which Android uses as `versionCode` and iOS as `CFBundleVersion`.
+
+### Conventional commits
+
+Release tools can work out the next version from commit messages if they follow **Conventional Commits** (Chapter 32):
+
+```text
+fix(alerts): retry SMS fallback on gateway timeout        → PATCH
+feat(devices): add remote lock schedule                   → MINOR
+feat(api)!: return distances in metres, not kilometres    → MAJOR (! = breaking)
+docs: explain the alert lifecycle                         → no release
+chore(deps): bump @nestjs/core                            → no release
+```
+
+With squash merges, the **pull request title** becomes the commit message, so check PR titles in CI rather than every commit.
+
+### release-please
+
+**release-please** (by Google) reads conventional commits on `main` and keeps one open **release pull request** that bumps the version in `package.json`, updates `CHANGELOG.md` and lists the changes. When you merge that PR, it tags the commit and creates a GitHub Release.
+
+```yaml
+# .github/workflows/release.yml
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write          # create tags and releases
+  pull-requests: write     # open and update the release PR
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    outputs:
+      created: ${{ steps.release.outputs.release_created }}
+      tag: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@v4
+        with:
+          release-type: node          # bumps package.json and writes CHANGELOG.md
+
+  publish:
+    needs: release-please
+    if: needs.release-please.outputs.created == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: echo "Build and deploy ${{ needs.release-please.outputs.tag }} here"
+```
+
+```text
+ feat/fix commits merged to main
+            │
+            ▼
+ release-please opens/updates "chore(main): release 1.5.0"
+            │  (you review the changelog, merge when ready)
+            ▼
+ merge → tag v1.5.0 + GitHub Release with notes
+            │  release_created == 'true' in the same run
+            ▼
+ publish job: build image 1.5.0, deploy
+```
+
+The `publish` job runs in the **same workflow** on purpose. The tag is created with `GITHUB_TOKEN`, and events made with that token do not start other workflows (section 34.13), so an `on: push: tags` workflow would never run.
+
+### Simpler: tag by hand, release with `gh`
+
+For a small project, a manual tag plus generated notes is enough:
+
+```bash
+npm version minor -m "chore: release %s"      # 1.4.2 → 1.5.0, commits and tags v1.5.0
+git push --follow-tags
+```
+
+```yaml
+# .github/workflows/tag-release.yml
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY"
+          --generate-notes --verify-tag
+```
+
+`--generate-notes` writes the release notes from the merged pull requests since the last release, and `--verify-tag` refuses to create a new tag if the one you named does not exist.
+
+> **Difference:** **Git tag vs GitHub Release.** A **tag** is a Git object: a name pointing to one commit, available to anyone who clones. A **GitHub Release** is a GitHub page built on a tag, with notes, attached files (an APK, a binary) and a "latest" marker. Every release has a tag; not every tag needs a release.
+
+> **Difference:** **release-please vs semantic-release vs Changesets.** **release-please** opens a release PR, so a human chooses when to release. **semantic-release** releases automatically on every qualifying merge, which suits libraries with continuous deployment. **Changesets** asks each PR to include a small file describing its change and version bump, which suits monorepos with many packages. For apps, release-please's review step is usually the most comfortable.
+
+> **Common mistake:** Keeping the version only in a Git tag while `package.json` still says `0.0.1`, or bumping `pubspec.yaml` by hand and forgetting the build number. Let one tool own the version, and let CI derive build numbers (`github.run_number`) so they always increase.
+
+> **In one line:** Number releases with semantic versioning, derive the next version from conventional commits with a tool such as release-please, and build and deploy the release in the same workflow that creates the tag.
+
+## 34.26 Branch protection and required checks
+
+A green tick is only useful if a red cross **stops** the merge. **Branch protection** makes GitHub enforce rules on a branch such as `main`.
+
+### Rulesets
+
+The modern way to protect branches is a **ruleset** (**Settings → Rules → Rulesets → New branch ruleset**). A ruleset targets branches by pattern (for example the default branch), can be switched between **Active** and **Evaluate** (report only), and can list roles or apps that may bypass it. Older repositories use **classic branch protection rules** under **Settings → Branches**; they offer much the same rules.
+
+The rules a team project should turn on for `main`:
+
+| Rule | Effect |
+|---|---|
+| **Require a pull request before merging** | No direct pushes; optionally 1 or more approvals, and "dismiss stale approvals when new commits are pushed" |
+| **Require status checks to pass** | Choose the checks by name, e.g. `Lint, unit, migrations, e2e` |
+| Require branches to be up to date | The PR must include the latest `main` before merging (or use a merge queue) |
+| **Block force pushes** | Nobody rewrites `main`'s history |
+| **Restrict deletions** | Nobody deletes `main` |
+| Require review from Code Owners | Changes to `.github/workflows/` need the owner listed in `CODEOWNERS` |
+| Require linear history | Only squash or rebase merges |
+| Require signed commits | Every commit must carry a verified signature |
+
+### Naming the required checks
+
+A required check is matched by **name**: the job's `name:` (or its id if it has no name). With a matrix, each combination is its own check (`Test (Node 26, ubuntu-latest)`), so changing a matrix value silently changes the check names. Two habits keep this manageable:
+
+```yaml
+# A single "gate" job that depends on everything: require only this one check
+  ci-ok:
+    name: CI passed
+    if: always()                       # report even when a dependency failed
+    needs: [quality, build, e2e]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail if any needed job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+      - run: echo "All required jobs passed or were skipped on purpose"
+```
+
+`needs.*.result` is the list of results of every needed job. Jobs skipped by their own `if:` count as `skipped`, which the gate accepts, so this also solves the monorepo `paths` problem from section 34.6: keep the workflow always running, skip jobs inside it, and require only `CI passed`.
+
+### Merge queues
+
+When many PRs merge each day, "require branches to be up to date" means every PR must be rebased and re-tested after each merge. A **merge queue** does this for you: approved PRs join a queue, GitHub tests each one combined with the PRs ahead of it, and merges them in order. Workflows that provide required checks must also listen to the queue's event:
+
+```yaml
+on:
+  pull_request:
+  merge_group:          # run required checks on the queued merge commit
+```
+
+> **Difference:** **required status checks vs required reviews.** A **required check** is a machine's verdict: the named job must succeed on the PR's latest commit. A **required review** is a person's verdict: someone with write access must approve. Checks catch broken code; reviews catch wrong code. Use both on `main`.
+
+> **Common mistake:** Requiring a check that only runs for some file paths. When a PR touches only `README.md`, the check never starts and the PR waits forever for "Expected — waiting for status to be reported". Require a gate job from a workflow that always runs.
+
+> **Real-world example:** The Pillpoint repository requires `CI passed`, one approval, and Code Owner review for `apps/api/prisma/` and `.github/`. A freelance contributor once opened a PR that also changed `deploy.yml` to print environment variables "for debugging". The PR could not be merged without your review as Code Owner of `.github/`, and you caught it.
+
+> **In one line:** Protect `main` with a ruleset that requires pull requests, approvals and named status checks, require a single always-running gate job, and add `merge_group` when you use a merge queue.
+
+## 34.27 Dependabot
+
+Your projects depend on hundreds of packages, and each one releases fixes and security patches. **Dependabot** is GitHub's built-in bot that opens pull requests to update them.
+
+> **The problem it solved:** Dependencies used to be updated "when someone remembers", which usually meant once a year, in one giant, frightening upgrade. Meanwhile known vulnerabilities sat in production. Dependabot started as an independent service and was acquired by GitHub in 2019. It turns updates into a steady stream of small pull requests that CI tests automatically.
+
+Dependabot has two parts:
+
+- **Dependabot alerts and security updates.** Turned on in **Settings → Code security**. GitHub compares your lock files with its **Advisory Database** and, for a vulnerable package, opens a PR to the fixed version.
+- **Version updates.** Configured in `.github/dependabot.yml`. Dependabot checks for new versions on a schedule, even when there is no vulnerability.
+
+```yaml
+# .github/dependabot.yml
+version: 2
+updates:
+  - package-ecosystem: github-actions        # keeps uses: ...@vN up to date
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']                      # one PR for all action updates
+
+  - package-ecosystem: npm
+    directory: /apps/api
+    schedule:
+      interval: weekly
+      day: monday
+      time: '09:00'
+      timezone: Asia/Karachi
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 3                        # ignore versions younger than 3 days
+    groups:
+      nestjs:
+        patterns: ['@nestjs/*']
+      dev-tools:
+        dependency-type: development
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: prisma              # major upgrades are planned by hand
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@prisma/*'
+        update-types: ['version-update:semver-major']
+    commit-message:
+      prefix: 'chore(deps)'
+
+  - package-ecosystem: pub
+    directory: /apps/mobile
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: uv
+    directory: /services/scamshield
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker
+    directory: /apps/api                     # bumps FROM node:26-slim and similar
+    schedule:
+      interval: monthly
+```
+
+| Field | Meaning |
+|---|---|
+| `package-ecosystem` | Which manager: `npm`, `pub`, `pip`, `uv`, `docker`, `github-actions` and others |
+| `directory` | Where the manifest lives (`/` for actions means `.github/workflows`) |
+| `schedule` | How often to check; `timezone` uses names such as `Asia/Karachi` |
+| `groups` | Combine related updates into one PR instead of twenty |
+| `ignore` | Skip packages or update types you upgrade by hand |
+| `cooldown` | Wait a few days after a release before proposing it, so a broken or malicious release is usually found by others first |
+| `open-pull-requests-limit` | At most this many open Dependabot PRs per ecosystem |
+
+### Auto-merging safe updates
+
+Patch updates that pass CI can merge themselves. Dependabot's PRs run with the Dependabot actor and only receive **Dependabot secrets**:
+
+```yaml
+# .github/workflows/dependabot-auto-merge.yml
+name: Dependabot auto-merge
+on: pull_request
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  auto-merge:
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - id: meta
+        uses: dependabot/fetch-metadata@v2
+      - name: Enable auto-merge for patch updates
+        if: steps.meta.outputs.update-type == 'version-update:semver-patch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge --auto --squash "$PR_URL"
+```
+
+`gh pr merge --auto` does not merge immediately: it turns on GitHub's **auto-merge**, which merges the PR once every required check and review rule in section 34.26 passes. Auto-merge must be enabled in the repository's settings.
+
+> **Difference:** **Dependabot security updates vs version updates.** **Security updates** react to a known vulnerability in a package you use and propose the smallest fixed version; they work even without a config file. **Version updates** follow `dependabot.yml` and propose new versions on a schedule, vulnerable or not. Turn on both: security updates for urgency, version updates so you never fall years behind.
+
+> **Common mistake:** Letting Dependabot PRs pile up unread until there are forty. Group related packages, set a weekly schedule, auto-merge passing patch updates, and spend ten minutes each Monday on the rest. A stale Dependabot PR is worse than none, because it trains everyone to ignore it.
+
+> **Tip:** Renovate is a popular alternative to Dependabot with more configuration options (for example, scheduling, regex-based managers and a dashboard issue). The ideas are the same: small grouped PRs, tested by CI, auto-merged when safe.
+
+> **In one line:** Dependabot opens grouped, scheduled pull requests for npm, pub, uv, Docker and GitHub Actions updates, plus urgent security fixes, and CI plus auto-merge turns safe ones into zero work.
+
+## 34.28 Security scanning: CodeQL, dependency review and secret scanning
+
+Tests check that the code does what you meant. **Security scanning** checks for what you did not mean: an SQL injection, a vulnerable package, an API key in a commit. GitHub offers three scanners that cover different risks.
+
+| Scanner | Looks at | Finds | When |
+|---|---|---|---|
+| **Code scanning (CodeQL)** | Your source code | Injection, unsafe deserialisation, path traversal, risky workflow patterns | PRs, pushes to `main`, weekly |
+| **Dependency review** | The dependency changes in a PR | Newly added packages with known vulnerabilities or disallowed licences | PRs |
+| **Secret scanning** | Every commit pushed, plus history | Tokens and keys from hundreds of providers | Continuously; push protection blocks the push |
+
+Code scanning and secret scanning are free for public repositories. For private repositories, they need **GitHub Advanced Security** products (GitHub Code Security and GitHub Secret Protection), which are paid; check your plan.
+
+### CodeQL
+
+**CodeQL** turns your code into a database of its structure and data flow, then runs queries such as "does any value from an HTTP request reach a raw SQL string without passing a sanitiser?". The simplest setup is **default setup** (**Settings → Code security → Code scanning → Set up → Default**), which needs no file. For control, use an **advanced setup** workflow:
+
+```yaml
+# .github/workflows/codeql.yml
+name: CodeQL
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 3 * * 1'                 # weekly: new queries find old bugs
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write            # upload results to the Security tab
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [javascript-typescript, python, actions]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          queries: security-extended    # more queries than the default suite
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:${{ matrix.language }}
+```
+
+JavaScript, TypeScript, Python and GitHub Actions workflows are analysed without building. Compiled languages such as Java, Kotlin and Swift need a build step between `init` and `analyze`, or the `build-mode` input. Results appear under **Security → Code scanning** and as comments on the PR lines that introduce them.
+
+### Dependency review
+
+```yaml
+# .github/workflows/dependency-review.yml
+name: Dependency review
+on: pull_request
+permissions:
+  contents: read
+  pull-requests: write                  # needed for comment-summary-in-pr
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@v5
+        with:
+          fail-on-severity: high          # block high and critical vulnerabilities
+          deny-licenses: AGPL-3.0, GPL-3.0
+          comment-summary-in-pr: on-failure
+```
+
+It compares the lock files of the PR with the base branch, so it reports only what **this PR adds**. Dependabot alerts cover what is already in `main`.
+
+### Secret scanning and push protection
+
+Turn on **Secret Protection** under **Settings → Code security**. GitHub then scans pushes for known token formats (OpenAI keys, AWS keys, Stripe keys, GitHub tokens, Google API keys and many more), and many providers are notified so they can revoke leaked keys. **Push protection** goes further: a `git push` that contains a recognised secret is **rejected** before it reaches GitHub, with a message naming the file and line.
+
+```text
+remote: error: GH013: Repository rule violations found for refs/heads/feat/sms.
+remote: - Push cannot contain secrets
+remote:   -- OpenAI API Key ------------------------
+remote:     locations:
+remote:       - commit: 8c1d2e4
+remote:         path: services/scamshield/app/config.py:12
+```
+
+> **Warning:** If a secret was ever pushed, **rotate it** (create a new key, revoke the old one) first, and only then think about cleaning history. Removing the commit does not help: forks, clones, caches and bots may already have the value, and scrapers find public keys within minutes.
+
+### Scanning the pipeline and the image
+
+Two more scanners close the gaps:
+
+- **Workflow linters.** `actionlint` (section 34.30) catches mistakes; CodeQL's `actions` language and the open-source tool **zizmor** catch security problems in workflows, such as script injection and `pull_request_target` misuse.
+- **Image scanners.** Tools such as Trivy, Grype and Docker Scout list vulnerable OS packages and libraries inside the built image (Chapter 33). Run one after the image build and fail on critical findings that have a fix available.
+
+> **Difference:** **SAST vs SCA vs secret scanning.** **SAST** (static application security testing, here CodeQL) analyses **your own code** for vulnerable patterns. **SCA** (software composition analysis, here Dependabot and dependency review) checks **other people's code** you depend on against databases of known vulnerabilities. **Secret scanning** looks for **credentials** in any file. Each one is blind to what the others see, so use all three.
+
+> **Common mistake:** Treating every scanner alert as either "must fix today" or "noise". Triage instead: fix real issues, dismiss false positives with a reason (the dismissal is recorded), and tune the query suite. A Security tab with 300 ignored alerts hides the one that matters.
+
+> **Real-world example:** ScamShield AI's CodeQL scan flagged a route that built a file path from the uploaded file name to store screenshots for review (`path.join(UPLOAD_DIR, file.filename)`), a path traversal: a name such as `../../app/main.py` could overwrite code. The fix generated a UUID file name and kept the original name only as metadata in PostgreSQL.
+
+> **In one line:** CodeQL scans your code, dependency review blocks vulnerable packages a PR adds, secret scanning with push protection stops keys before they land, and workflow and image scanners cover the pipeline itself.
+
+## 34.29 Speeding up pipelines
+
+A slow pipeline costs more than minutes: people stop waiting for it, merge without it, or batch changes into big risky PRs. Make it fast, in this order.
+
+### 1. Measure first
+
+Open a run and look at the job graph and each step's duration. `gh run view <run-id>` lists jobs with their times, and the **Actions → Performance metrics** view (on supported plans) shows averages per job. Fix the slowest step on the critical path first; speeding up a job that runs in parallel with a slower one changes nothing.
+
+### 2. Do less
+
+| Technique | How |
+|---|---|
+| Cancel stale runs | `concurrency` with `cancel-in-progress` on PRs (34.15) |
+| Skip unrelated work | `paths` filters, or `if:` on jobs with a gate job (34.26) |
+| Skip docs-only commits | `paths-ignore: ['**.md', 'docs/**']` |
+| Shallow clone | `actions/checkout` fetches one commit by default; only set `fetch-depth: 0` when you need history |
+| Fewer matrix combinations | Test apps on the one version they run in production (34.10) |
+| Install only what you use | `npx playwright install --with-deps chromium`, not all browsers |
+| Build once | Upload `dist/` or push the image once; later jobs download it (34.12, 34.20) |
+
+### 3. Reuse work
+
+- Cache package downloads (`cache: npm`, `pub-cache: true`, `enable-cache: true` for uv) and tool caches such as `.next/cache` (34.11).
+- Use Docker layer caching with `cache-from` and `cache-to: type=gha` and order the Dockerfile for the cache (Chapter 33).
+- In monorepos, tools such as Nx and Turborepo run tasks only for the packages a change affects, and can share a remote build cache.
+
+### 4. Run in parallel
+
+Split independent checks into jobs that start together, and split one long test suite into **shards**:
+
+```yaml
+  e2e:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-project
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npx playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+```
+
+`strategy.job-total` is the number of jobs in the matrix (here 4). Jest and Vitest have the same `--shard=1/4` option. Four shards make a 12-minute suite run in about 3 minutes plus setup, using roughly the same total minutes.
+
+### 5. Use bigger machines when it pays
+
+Standard runners are small. **Larger runners** (more CPU and memory, paid per minute) cut long builds such as Android and Docker multi-stage builds, and ARM runners (`ubuntu-24.04-arm`) build `linux/arm64` images natively instead of through slow emulation.
+
+```text
+ Before (sequential, 14 min)       After (parallel, ~5 min)
+ ───────────────────────────       ─────────────────────────
+ install       2:00                quality    1:30 ─┬─► build  2:00
+ lint+types    1:30                                 ├─► e2e 1/4 3:00
+ unit          1:00                                 ├─► e2e 2/4 3:00
+ build         2:00                                 ├─► e2e 3/4 3:00
+ e2e          7:30                                  └─► e2e 4/4 3:00
+```
+
+> **Difference:** **parallel jobs vs sharding vs matrix.** **Parallel jobs** run **different** work at the same time (lint and tests). **Sharding** splits **one** test suite into equal parts on several runners. A **matrix** runs the **same** work in different **configurations** (Node 24 and 26). Sharding is usually implemented with a matrix, but its purpose is speed, not coverage.
+
+> **Common mistake:** Chasing speed by caching `node_modules`, skipping `npm ci` or turning off tests on PRs. The pipeline becomes fast and untrustworthy. Remove waste and parallelise; never remove the checks that make a green tick mean something.
+
+> **In one line:** Measure the critical path, then cancel stale runs, skip unrelated work, cache downloads and Docker layers, parallelise and shard, and pay for bigger runners only where builds are genuinely heavy.
+
+## 34.30 Debugging failing workflows
+
+Every pipeline fails sometimes. The skill is finding out **why** in minutes, not hours.
+
+### A method
+
+```text
+1. Which job and step failed?         red step in the run, or
+                                      gh run view --log-failed
+2. Read the FIRST error, not the last  later errors are usually
+                                      consequences
+3. Can you reproduce it locally?      run the same command with the
+                                      same versions and CI=true
+4. Is it the code, the environment,   compare with the last green run:
+   or the pipeline?                    lock file, runner image, action
+                                      versions, secrets
+5. Is it flaky?                       re-run once; if it passes,
+                                      open an issue, do not ignore it
+```
+
+### Better logs
+
+Workflow commands, printed from any `run:` step, shape the log and the PR:
+
+```bash
+echo "::group::Installed versions"          # collapsible section in the log
+node --version; npm --version; npx prisma --version
+echo "::endgroup::"
+
+echo "::notice::Using cached build"
+echo "::warning file=apps/api/src/app.module.ts,line=12::Deprecated config option"
+echo "::error file=apps/api/prisma/schema.prisma,line=40::Missing @@index on donorId"
+```
+
+`::error` and `::warning` with `file` and `line` become **annotations** shown on the run's summary and on the matching line in the PR's "Files changed" tab.
+
+For more detail from the runner and from actions, turn on **debug logging**: click **Re-run jobs → Enable debug logging**, or set a repository variable or secret `ACTIONS_STEP_DEBUG` to `true` (step logs) and `ACTIONS_RUNNER_DEBUG` to `true` (runner diagnostic logs). Turn them off afterwards; debug logs are long.
+
+### Catch mistakes before pushing
+
+**actionlint** checks workflow files for YAML errors, unknown keys, wrong expression syntax, undefined `needs` and `steps` references, invalid cron strings, and runs **shellcheck** on `run:` scripts.
+
+```bash
+# macOS: brew install actionlint · or download a release binary
+actionlint                                    # checks .github/workflows/*.yml
+```
+
+```text
+.github/workflows/api.yml:58:24: property "unit" is not defined in object type
+{ver: {...}} [expression]
+   |
+58 |   if: steps.unit.outcome == 'failure'
+   |       ^~~~~~~~~~~~~~~~~~
+```
+
+Run it in CI too, so a broken workflow file is caught on the PR that introduces it (cache the binary as shown in section 34.11). The open-source tool **act** runs workflows locally in Docker containers; it is handy for quick iteration on shell steps, but its images differ from GitHub's runners, so treat a local pass as a hint, not proof.
+
+### Common failures and their fixes
+
+| Symptom | Usual cause | Fix |
+|---|---|---|
+| Workflow does not run at all | File not in `.github/workflows/`, YAML error, `paths`/`branches` filter, `[skip ci]` | Check the Actions tab for a red "invalid workflow" entry; run actionlint |
+| `npm ci` fails: lock file out of sync | `package.json` changed without `npm install` | Run `npm install` locally, commit `package-lock.json` |
+| Works locally, fails in CI | Different Node/Flutter/Python version, missing env var, case-sensitive file names on Linux | Read versions from `.nvmrc`/`pubspec.yaml`; print versions in a `::group::` |
+| `ECONNREFUSED` to a database | Service not healthy yet, or wrong port mapping | Health-check `options`; use the mapped port (`localhost:5433`) |
+| `Resource not accessible by integration` (HTTP 403) | `GITHUB_TOKEN` lacks a permission | Add the permission to the job's `permissions:` |
+| Secret is empty | Fork PR, Dependabot PR, wrong environment, typo in the name | Check the trigger, `environment:` and `gh secret list` |
+| Required check "waiting for status" | Workflow skipped by `paths`, or job renamed | Gate job (34.26); update the ruleset |
+| Job killed after a long time | Hung test or open handle; no `timeout-minutes` | Set timeouts; Jest `--detectOpenHandles` locally |
+| Passes on re-run | Flaky test: timing, shared state, test order, real network | Quarantine and fix; never keep "re-run until green" as a habit |
+| `exec format error` on the server | Image built for the wrong CPU architecture | Set `platforms: linux/amd64` (Chapter 33) |
+
+> **Difference:** **re-run failed jobs vs re-run all jobs.** **Re-run failed jobs** repeats only the red jobs and the jobs that depend on them, reusing the successful results: fast for a flaky step or a network blip. **Re-run all jobs** repeats everything from the same commit: use it after changing a secret or variable that earlier jobs used. Neither picks up new commits; for that, push again.
+
+> **Warning:** Be careful with actions that open an interactive SSH session into a runner for debugging, and never use them in workflows that hold secrets or run on public PRs. Anyone who connects can read the environment. If you must, limit access to your own GitHub account's keys and remove the step immediately after.
+
+> **Common mistake:** Adding `continue-on-error: true` or `|| true` to make a red step green. The pipeline turns green while the problem stays, and soon nobody trusts the tick. If a check is not useful, delete it; if it is useful, fix what it found.
+
+> **In one line:** Find the first error in the failing step, reproduce it locally with the same versions, use groups, annotations and debug logging to see more, run actionlint before pushing, and fix flaky tests instead of re-running them.
+
+## 34.31 Putting it all together: the NOX pipeline end to end
+
+NOX is a nationwide live monitoring app: a NestJS API with PostgreSQL, Redis and Socket.IO, a Next.js operator dashboard, and a Flutter app on every tracked device. This section walks through its complete pipeline, using every piece of the chapter.
+
+### The repository
+
+```text
+nox/
+├── apps/
+│   ├── api/                  # NestJS + Prisma 7 + Socket.IO, Dockerfile
+│   ├── dashboard/            # Next.js operator dashboard (Vercel)
+│   └── mobile/               # Flutter tracking app
+├── .github/
+│   ├── actions/setup-project/action.yml    # 34.24
+│   ├── workflows/
+│   │   ├── ci.yml            # PRs + main: all checks, gate job
+│   │   ├── deploy.yml        # main: image → staging → production
+│   │   ├── deploy-env.yml    # reusable: SSH deploy to one environment
+│   │   ├── release.yml       # release-please + mobile release build
+│   │   ├── codeql.yml        # 34.28
+│   │   ├── dependency-review.yml
+│   │   └── dependabot-auto-merge.yml
+│   ├── dependabot.yml
+│   └── CODEOWNERS
+└── .nvmrc
+```
+
+### The flow
+
+```text
+ developer pushes branch, opens PR
+        │
+        ▼
+ ci.yml ─────────────────────────────────────────────────────┐
+ │ changes ─► api checks (Postgres + Redis services, 34.17)   │
+ │         ─► dashboard checks + Vercel preview (34.16, 34.21)│
+ │         ─► mobile analyze/test + debug APK (34.18)         │
+ │         ─► migration guard (34.23)                         │
+ │ codeql, dependency review (34.28)                          │
+ │ ci-ok gate ◄── required check in the ruleset (34.26)       │
+ └───────────────────────────┬─────────────────────────────────┘
+                             │ approved + green → merge to main
+                             ▼
+ deploy.yml
+   image: test stage, push sha-<commit>, attest (34.20)
+        │
+        ▼
+   staging (reusable deploy-env.yml): backup, migrate, up --wait,
+   smoke test (34.22, 34.23)
+        │
+        ▼
+   production: waits for approval in the "production"
+   environment, then the same steps with production secrets
+        │
+        ▼
+ release.yml: release-please PR → tag v1.6.0 → GitHub Release
+```
+
+### `ci.yml`: one workflow, a gate, and path-aware jobs
+
+```yaml
+# .github/workflows/ci.yml
+name: CI
+
+on:
+  pull_request:
+  merge_group:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      api: ${{ steps.diff.outputs.api }}
+      dashboard: ${{ steps.diff.outputs.dashboard }}
+      mobile: ${{ steps.diff.outputs.mobile }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: diff
+        env:
+          # PRs compare with the base branch; other events check everything
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ -z "$BASE" ]; then
+            for app in api dashboard mobile; do echo "$app=true" >> "$GITHUB_OUTPUT"; done
+            exit 0
+          fi
+          changed="$(git diff --name-only "$BASE" HEAD)"
+          for app in api dashboard mobile; do
+            if grep -q -E "^(apps/$app/|\.github/)" <<< "$changed"; then
+              echo "$app=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "$app=false" >> "$GITHUB_OUTPUT"
+            fi
+          done
+
+  api:
+    name: API checks
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_USER: test, POSTGRES_PASSWORD: test, POSTGRES_DB: nox_test }
+        ports: ['5433:5432']
+        options: >-
+          --health-cmd "pg_isready -U test -d nox_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ['6380:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://test:test@localhost:5433/nox_test
+      REDIS_URL: redis://localhost:6380
+      NODE_ENV: test
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-project
+        with:
+          working-directory: apps/api
+      - working-directory: apps/api
+        run: |
+          npx prisma validate
+          npm run lint
+          npx tsc --noEmit
+          npm run test -- --ci
+          npx prisma migrate deploy
+          npm run test:e2e -- --ci
+          npm run build
+
+  dashboard:
+    name: Dashboard checks
+    needs: changes
+    if: needs.changes.outputs.dashboard == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-project
+        with:
+          working-directory: apps/dashboard
+      - working-directory: apps/dashboard
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+        run: npm run lint && npm run typecheck && npm test && npm run build
+
+  mobile:
+    name: Mobile checks
+    needs: changes
+    if: needs.changes.outputs.mobile == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: apps/mobile/pubspec.yaml
+          cache: true
+          pub-cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: dart format --output=none --set-exit-if-changed lib test
+      - run: flutter analyze
+      - run: flutter test
+
+  ci-ok:
+    name: CI passed
+    if: always()
+    needs: [changes, api, dashboard, mobile]
+    runs-on: ubuntu-latest
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+      - run: echo "All relevant checks passed"
+```
+
+The `changes` job decides which apps a PR touched; the gate `ci-ok` is the only required check, so a docs-only PR finishes in seconds and still merges. For `merge_group` and `push` events, `BASE` is empty and everything runs, so `main` is always fully tested.
+
+### `deploy.yml`: build once, promote the same image
+
+```yaml
+# .github/workflows/deploy.yml
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+    paths: ['apps/api/**']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing image tag to deploy (rollback), e.g. sha-<full sha>
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    if: github.event_name == 'push' || inputs.tag == ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/willaye/nox-api
+          tags: |
+            type=sha,format=long
+            type=ref,event=branch
+      - id: push
+        uses: docker/build-push-action@v7
+        with:
+          context: apps/api
+          target: runtime
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=nox-api
+          cache-to: type=gha,scope=nox-api,mode=max
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: ghcr.io/willaye/nox-api
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+
+  staging:
+    needs: image
+    # run after a successful build, or directly for a rollback (image skipped)
+    if: ${{ !cancelled() && needs.image.result != 'failure' }}
+    uses: ./.github/workflows/deploy-env.yml
+    with:
+      environment: staging
+      tag: ${{ inputs.tag || format('sha-{0}', github.sha) }}
+    secrets: inherit
+
+  production:
+    needs: staging
+    # a skipped "image" job would otherwise skip this job too
+    if: ${{ !cancelled() && needs.staging.result == 'success' }}
+    uses: ./.github/workflows/deploy-env.yml
+    with:
+      environment: production          # required reviewers: you and your co-founder
+      tag: ${{ inputs.tag || format('sha-{0}', github.sha) }}
+    secrets: inherit
+```
+
+`deploy-env.yml` is the reusable workflow from section 34.24 with the SSH steps of section 34.22 and a final smoke test. Its `deploy.sh` on each server takes a backup, runs `prisma migrate deploy` from the new image and starts it with `up -d --wait`. Both environments use the **same image**, so production runs exactly what staging tested.
+
+### What protects what
+
+| Risk | Protection in the NOX pipeline |
+|---|---|
+| Broken code reaches `main` | Ruleset: PR, one approval, required `CI passed` |
+| Schema change without migration | `migrate diff --exit-code` and `migrate deploy` in the API job (34.17) |
+| Destructive migration | Migration guard plus review label (34.23); backup before migrate |
+| Two deploys at once | `concurrency: deploy-<environment>`, `cancel-in-progress: false` |
+| Unreviewed change to production | `production` environment: required reviewers, `main` only |
+| Stolen CI key | Deploy user, `command=` restriction, tag validation, pinned host key |
+| Compromised action | Major tags for official actions, SHA pins or lockfile for others (34.9) |
+| Vulnerable dependency | Dependabot, dependency review, CodeQL (34.27, 34.28) |
+| Bad release | Rollback with `workflow_dispatch` and an old `sha-` tag in under a minute |
+
+> **Real-world example:** On a typical day, you open a PR adding "geofence exit" alerts to NOX. In four minutes, CI shows API and dashboard checks green, the mobile job skipped (no Flutter changes), and the dashboard preview URL as a PR comment. Your co-founder approves, the PR merges, the image is pushed as `sha-<commit>`, staging updates with the new migration, and the production job waits with a yellow "Review required" badge. After a quick check on staging, she approves, production updates in ninety seconds, and release-please adds "geofence exit alerts" to the next release PR.
+
+> **In one line:** A complete pipeline checks only what changed but always reports one gate, builds one attested image per commit, promotes that same image from staging to an approved production with safe migrations, and keeps rollback a single button press.
+
+## GitHub Actions cheat sheet
+
+| Task | Snippet or command |
+|---|---|
+| Run on PRs and pushes to `main` | `on: { pull_request: {}, push: { branches: [main] } }` |
+| Manual button with inputs | `on: workflow_dispatch: inputs: ...` · `gh workflow run x.yml -f k=v` |
+| Read-only token by default | `permissions: { contents: read }` |
+| Cancel stale PR runs | `concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: true }` |
+| Order jobs | `needs: [lint, test]` |
+| Only on `main` | `if: github.ref == 'refs/heads/main'` |
+| Node with npm cache | `actions/setup-node@v7` with `node-version-file: .nvmrc`, `cache: npm` |
+| Step output | `echo "k=v" >> "$GITHUB_OUTPUT"` → `steps.<id>.outputs.k` |
+| Job output | `outputs: { k: ${{ steps.x.outputs.k }} }` → `needs.<job>.outputs.k` |
+| Safe user input | `env: { TITLE: ${{ github.event.pull_request.title }} }` then `"$TITLE"` |
+| Upload a report even on failure | `if: ${{ !cancelled() }}` + `actions/upload-artifact@v7` |
+| PostgreSQL for tests | `services: postgres: image: postgres:17` + `--health-cmd` |
+| Push to GHCR | `packages: write` + `docker/login-action@v4` + `docker/build-push-action@v7` |
+| Protected deploy | `environment: production` + required reviewers |
+| Never cancel a deploy | `concurrency: { group: deploy-prod, cancel-in-progress: false }` |
+| Shard tests | `matrix: { shard: [1,2,3,4] }` + `--shard=${{ matrix.shard }}/4` |
+| Failed logs | `gh run view --log-failed` · `gh run rerun --failed` |
+| Lint workflows | `actionlint` |
+| Debug logging | Variable `ACTIONS_STEP_DEBUG=true`, or "Enable debug logging" on re-run |
+
+## Chapter summary
+
+- **CI/CD** solved integration hell. **Continuous integration** builds and tests every change; **continuous delivery** keeps every green change deployable with a human approving production; **continuous deployment** releases without the human.
+- A pipeline runs the project's own commands from cheapest to most expensive: checkout, setup, install, format, lint, type-check, unit tests, integration tests, build, package, deploy, verify. **Build once**, deploy the same artifact everywhere.
+- GitHub Actions runs **workflows** (YAML in `.github/workflows/`) when **events** happen. Each **job** runs on a fresh **runner**; **steps** inside a job run in order and are either `run:` commands or `uses:` **actions**.
+- YAML is indentation with spaces; quote versions, cron strings and anything with special characters; use `|` for scripts and `>` for long commands.
+- Triggers: `push`, `pull_request`, `workflow_dispatch`, `schedule`, `release`, `workflow_call`, `merge_group`. Avoid `pull_request_target` with untrusted code.
+- `${{ }}` expressions read contexts; steps share data through `$GITHUB_OUTPUT` and `$GITHUB_ENV`, jobs through `outputs` and `needs`. Pass user-controlled values through `env:` to prevent script injection.
+- Use official actions at current major versions, pin third-party actions to SHAs or use a **workflow lockfile**, and let Dependabot update them.
+- **Matrices** test several configurations, **caches** reuse downloads, **artifacts** carry results between jobs and to people.
+- **Secrets** are encrypted and masked, **variables** are plain settings, **environments** add per-target secrets and approvals, `GITHUB_TOKEN` is short-lived and limited by `permissions:`, and **OIDC** replaces stored cloud keys.
+- **Concurrency groups** cancel stale checks but queue deploys without cancelling them.
+- Complete workflows: Next.js (format, lint, types, tests, build, Playwright), NestJS with PostgreSQL and Redis **service containers** and Prisma 7 migration checks, Flutter (analyze, test, APK, signed AAB), FastAPI with uv and pytest and a mocked OpenAI client.
+- Docker images go to **GHCR** with SHA tags, layer caching and **build provenance**; deploys use the tag or digest that passed the tests.
+- Deploy to **Vercel** with `vercel pull`, `build` and `deploy --prebuilt`, to **Railway** with its Git integration or `railway up`, and to a **VPS** over SSH with a restricted deploy key and a pinned host key. **Preview deployments** give each PR its own URL and low-privilege data.
+- Run `prisma migrate deploy` once per deploy, after a backup and before the new code, and use **expand and contract** so every release can be rolled back.
+- **Composite actions** share steps; **reusable workflows** share jobs.
+- Version with **SemVer** and conventional commits; **release-please** opens release PRs and creates tags and GitHub Releases.
+- Protect `main` with a **ruleset**: pull requests, approvals, a required **gate** check, no force pushes; add `merge_group` for merge queues.
+- **Dependabot** proposes grouped, scheduled updates and security fixes; **CodeQL**, **dependency review** and **secret scanning with push protection** cover code, dependencies and credentials.
+- Speed up by measuring, cancelling and skipping, caching, parallelising and sharding. Debug by reading the first error, reproducing locally, using annotations and debug logs, and running **actionlint**.
+
+## Key terms
+
+| Term | Simple meaning |
+|---|---|
+| Continuous integration (CI) | Building and testing every change automatically, merging small changes often |
+| Continuous delivery | Every green change is deployable; a human approves production |
+| Continuous deployment | Every green change goes to production automatically |
+| Pipeline | The ordered automatic steps from commit to running app |
+| Workflow | One automated process, defined in a YAML file in `.github/workflows/` |
+| Event (trigger) | What starts a workflow: a push, a PR, a schedule, a button |
+| Job | A group of steps that runs on one runner |
+| Step | One command or action inside a job |
+| Runner | The machine that runs a job, GitHub-hosted or self-hosted |
+| Action | A packaged, reusable step used with `uses:` |
+| Expression | A `${{ ... }}` value evaluated by GitHub before a step runs |
+| Context | An object such as `github`, `secrets` or `needs` that expressions read |
+| Matrix | Running one job definition for many combinations of values |
+| Cache | Saved files reused by later runs to avoid downloads |
+| Artifact | Files a run uploads for later jobs or for download |
+| Secret | An encrypted, masked value such as a token or password |
+| Configuration variable | A plain, non-secret setting in GitHub (`vars.X`) |
+| Environment | A named deploy target with its own secrets and protection rules |
+| `GITHUB_TOKEN` | A short-lived token for the current repository, created per job |
+| OIDC | Short-lived identity tokens that replace stored cloud keys |
+| Concurrency group | A name that allows one running and one pending run at a time |
+| Service container | A container (such as PostgreSQL) started next to a job |
+| GHCR | GitHub Container Registry, `ghcr.io` |
+| Image digest | The `sha256:` hash that identifies exact image content |
+| Build provenance (attestation) | A signed record of how and where an artifact was built |
+| Preview deployment | A temporary deployment of one pull request at its own URL |
+| Expand and contract | Splitting a breaking schema change into backward-compatible steps |
+| Composite action | A reusable list of steps defined in an `action.yml` |
+| Reusable workflow | A workflow with `on: workflow_call` that other workflows run as a job |
+| Semantic versioning | `MAJOR.MINOR.PATCH` numbers that signal the kind of change |
+| Conventional Commits | Commit messages like `feat:` and `fix:` that tools can read |
+| Ruleset | A set of rules GitHub enforces on branches or tags |
+| Required status check | A named check that must pass before a PR can merge |
+| Merge queue | A queue that tests and merges approved PRs in order |
+| Dependabot | GitHub's bot that opens PRs to update dependencies |
+| CodeQL | GitHub's static analysis engine for security bugs |
+| Push protection | Rejects pushes that contain recognised secrets |
+| Sharding | Splitting one test suite across several parallel runners |
+| Flaky test | A test that passes and fails without any code change |
+| actionlint | A linter for GitHub Actions workflow files |
+
+## Exercises
+
+1. Add the workflow from section 34.5 to your portfolio repository with a `.nvmrc` file. Open a pull request, break a lint rule on purpose, and find the failing line using only `gh run view --log-failed`.
+2. Convert a workflow file to JSON with the Python one-liner from section 34.4. Then write `python-version: 3.10` without quotes, convert again, and explain the value you see.
+3. Add a `workflow_dispatch` trigger with a `choice` input called `environment` to any workflow. Run it from the GitHub CLI and print the input value in the step summary with `$GITHUB_STEP_SUMMARY`.
+4. Write a job that computes the version from `package.json` in one step, exposes it as a job output, and prints it in a second job that `needs` the first.
+5. Add `concurrency` with `cancel-in-progress` for pull requests to your CI workflow. Push three commits quickly and confirm in the Actions tab that the first two runs were cancelled.
+6. Write the NestJS workflow from section 34.17 for a small API with one Prisma model. Change `schema.prisma` without creating a migration, push, and confirm the `migrate diff --exit-code` step fails with your annotation.
+7. Add a Playwright e2e job that uploads its HTML report with `if: ${{ !cancelled() }}`. Make one test fail, download the report artifact and open the trace of the failed test.
+8. Build and push a Docker image of your API to GHCR with SHA and branch tags. Verify its provenance with `gh attestation verify`, and inspect its tags with `docker buildx imagetools inspect`.
+9. Set up a `staging` and a `production` environment. Add required reviewers to `production`, deploy a "hello" job to both, and show that a job on a feature branch cannot use the production environment.
+10. Prepare a test VPS (or a local VM) with a `deploy` user, a key restricted with `command=` and the `deploy.sh` script from section 34.22. Show that `ssh deploy@host "rm -rf /"` is refused and `ssh deploy@host sha-<hex>` deploys.
+11. Create a `.github/dependabot.yml` for npm and GitHub Actions with groups. When the first PRs arrive, set up the auto-merge workflow for patch updates and watch one merge itself after CI passes.
+12. Turn on CodeQL default setup and dependency review. Open a PR that adds an old version of a package with a known high-severity vulnerability and confirm the dependency review job blocks it.
+13. Create a ruleset for `main` requiring a single gate job called `CI passed`. Open a docs-only PR and a code PR, and show that both can merge only after the gate reports.
+14. Take your slowest workflow, record its duration, then apply three techniques from section 34.29 (for example caching, parallel jobs and sharding). Record the new duration and explain which change saved the most time and why.
+
+## Interview questions
+
+> **Interview:** What is the difference between continuous integration, continuous delivery and continuous deployment?
+
+Continuous integration means developers merge small changes into the main branch often, and every push and pull request is built and tested automatically, so integration problems appear within minutes instead of on a big merge day. Continuous delivery adds automatic packaging and deployment to staging, keeping every green commit on `main` releasable; a person still decides when production is updated, usually with an approval or a tag. Continuous deployment removes that last human step, so every change that passes the pipeline goes to production automatically. Continuous deployment needs strong automated tests, monitoring and fast rollback, so many teams practise continuous delivery and move towards continuous deployment as their confidence grows.
+
+> **Interview:** Explain workflows, jobs, steps, runners and actions in GitHub Actions.
+
+A workflow is one automated process, defined in a YAML file in `.github/workflows/`, and it starts when one of its events happens, such as a pull request or a schedule. A workflow contains jobs; each job runs on its own fresh runner, which is the virtual machine (GitHub-hosted or self-hosted) that executes it, so jobs run in parallel unless ordered with `needs` and share no files unless they use artifacts. Inside a job, steps run in order on the same machine and share its file system. Each step is either a shell command with `run:` or an action with `uses:`, and an action is a packaged, reusable step, such as `actions/checkout`, with typed inputs and outputs.
+
+> **Interview:** How do you keep secrets safe in a CI pipeline?
+
+I store them as GitHub secrets, never in YAML or code, and give each secret only to the step that needs it through `env:`, not to the whole workflow. Production secrets live in a protected environment that only `main` can use and that requires an approval. I set `permissions: contents: read` by default and add permissions per job, use `persist-credentials: false` on checkout, and prefer OIDC to long-lived cloud keys. I never run untrusted pull request code in a privileged context such as `pull_request_target`, I pass user-controlled values such as PR titles through environment variables to avoid script injection, and I pin third-party actions to commit SHAs or a lockfile, because any action in a job can read the secrets that job sees. Masking in logs is only a safety net.
+
+> **Interview:** What is the difference between a cache and an artifact?
+
+A cache speeds up future runs by saving and restoring files such as the npm or pub download folders, keyed by a hash of the lock file. It may be missing or evicted at any time, so the job must still work without it, and it is shared across runs according to branch scope. An artifact stores the results of one run, such as a `dist/` folder, a test report or an APK, so later jobs in the same run and people can download them until the retention period ends. In short, caches are an optimisation for inputs and artifacts are the outputs of the run.
+
+> **Interview:** How would you run database migrations safely in a deployment pipeline?
+
+First I make sure migrations are tested in CI: every pull request applies all migrations to an empty PostgreSQL service container and fails if the schema changed without a migration. In the deploy, migrations run once, from one place, with `prisma migrate deploy`, inside a concurrency group so two deploys cannot migrate at the same time, after a backup, and before the new code starts. I never run them in the container's start command, because replicas would race. Because the old code runs against the new schema for a while, and after any rollback, each migration must be backward compatible, so breaking changes such as renames use expand and contract across several releases, and destructive SQL needs an explicit human review.
+
+> **Interview:** A required check on a pull request says "Expected — waiting for status to be reported". What is happening and how do you fix it?
+
+The branch ruleset requires a check with a certain name, but no workflow run has reported a check with that name for the PR's latest commit. The usual causes are a `paths` filter that skipped the whole workflow because the PR only changed unrelated files, a job that was renamed or whose matrix values changed so its check name changed, or a workflow that does not listen to the right event, such as `merge_group` when a merge queue is used. The fix is to keep the workflow always running, skip individual jobs with `if:` conditions, and require a single gate job that runs with `if: always()` and fails only when a needed job failed or was cancelled.
+
+> **Interview:** How do you deploy a Docker image to a VPS from GitHub Actions securely?
+
+The workflow builds and tests the image once, pushes it to a registry such as GHCR with a commit SHA tag, and records the digest. A deploy job in a protected `production` environment then connects over SSH using a dedicated key for a non-root deploy user that is in the `docker` group, with the server's host key pinned in `known_hosts` rather than disabling host key checking. On the server, the key is restricted with `command=` in `authorized_keys` to one deploy script that validates the requested tag with a strict regular expression, takes a backup, runs migrations, pulls the image and starts it with `docker compose up -d --wait` so the health check must pass. A concurrency group prevents parallel deploys, and rollback is deploying the previous SHA tag.
+
+> **Interview:** Why should you pin third-party actions to a commit SHA?
+
+A tag such as `@v1` is only a movable pointer in someone else's repository. If the maintainer's account or repository is compromised, the attacker can move the tag to malicious code, and every workflow using that tag runs it on the next trigger, with access to the job's token and secrets. This happened in 2025 with `tj-actions/changed-files`, whose tags were repointed to code that dumped secrets into logs. A full 40-character commit SHA cannot be changed, so the code you reviewed is the code that runs. I add the version in a comment so Dependabot can propose updates, or I use a workflow lockfile, which records exact commits for the whole tree of actions while the YAML keeps readable tags.
+
+> **Interview:** Your CI pipeline takes 25 minutes. How would you make it faster?
+
+I start by measuring which jobs and steps are on the critical path, because speeding up anything else changes nothing. Then I remove waste: cancel outdated runs with concurrency groups, skip jobs for apps a PR did not touch while keeping a gate check, avoid unnecessary matrix combinations, keep shallow clones, and install only the browsers and tools I need. Next I reuse work by caching package downloads and Docker layers and by building once and passing the artifact or image to later jobs. Then I parallelise independent checks into separate jobs and shard long test suites across several runners. Finally, for genuinely heavy builds such as Android or multi-platform Docker images, I consider larger or ARM runners. I never speed things up by removing meaningful checks, because a fast pipeline that cannot be trusted is worse than a slow one.

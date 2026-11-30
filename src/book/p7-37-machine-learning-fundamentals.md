@@ -1975,3 +1975,1421 @@ Call it with **validation** probabilities, never test probabilities, then freeze
 > **Real-world example:** **NOX** might raise a "possible tampering" alert when a device's GPS jumps or its case opens. Real tampering is very rare. With weighted classes and a threshold chosen for 90% recall, the monitoring team might see a few false alarms each night. If that becomes dozens, they will start ignoring alerts, so agree with the client on an alert budget ("at most 5 false alarms per 1,000 devices per day") and choose the threshold that fits it.
 
 > **In one line:** With rare positives, measure with precision, recall and PR-AUC, stratify every split, tune the threshold on validation data, and use class weights or resampling only inside the training folds.
+
+## 37.16 scikit-learn pipelines and ColumnTransformer
+
+You have already used `Pipeline` and `ColumnTransformer` several times in this chapter, reading them as "do these steps in order". This section explains what they really do and why every serious scikit-learn project is built around them.
+
+> **The problem it solved:** Early scikit-learn code was a chain of loose objects: fit an imputer, transform, fit a scaler, transform, fit a vectoriser, transform, fit a model. Every step had to be repeated in exactly the same order on the validation set, the test set and in production, and every repetition was a chance to call `fit` where you meant `transform`. That is how most train-test contamination happened. `Pipeline` bundled the steps into one estimator with a single `fit` and `predict`. Mixed tables (numbers, categories, text in one DataFrame) were still awkward, because each kind of column needs different steps, so scikit-learn added `ColumnTransformer` in version 0.20 (2018) to send each group of columns through its own steps and join the results.
+
+> **Analogy:** A pipeline is a factory production line. Raw material (a DataFrame) goes in at one end; each station (imputer, scaler, encoder) does one job; the last station (the model) produces the finished product (a prediction). A `ColumnTransformer` is the sorting area at the start of the line: metal parts go to the welding station, wooden parts to the sanding station, and everything is reassembled before the final station.
+
+### What a pipeline does on `fit` and `predict`
+
+```text
+pipe.fit(X_train, y_train)
+
+  X_train ─▶ step 1: fit_transform ─▶ step 2: fit_transform ─▶ model: fit
+             (learns medians)         (learns means, stds)     (learns weights)
+
+pipe.predict(X_new)
+
+  X_new ───▶ step 1: transform ─────▶ step 2: transform ──────▶ model: predict
+             (uses TRAIN medians)     (uses TRAIN means, stds)
+```
+
+Every step except the last must be a **transformer** (it has `fit` and `transform`). The last step can be anything: a model, or another transformer. The whole pipeline then behaves like one model, so you can pass it to `cross_val_score`, `GridSearchCV` or `joblib.dump`, and the preprocessing is refitted correctly inside every fold.
+
+### A complete BloodBridge pipeline
+
+Here is the donor-response model from section 37.10, rebuilt the professional way. It handles missing values, scales numbers, one-hot encodes the blood group and creates the `is_night` feature inside the pipeline, so the raw columns from the database are all it needs.
+
+```python
+# src/donor_pipeline.py
+import pandas as pd
+from sklearn.base import BaseEstimator, TransformerMixin
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import train_test_split
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+
+
+class NightFlag(BaseEstimator, TransformerMixin):
+    """Adds is_night (1 between `start` and `end` o'clock) and drops the raw hour."""
+
+    def __init__(self, start: int = 23, end: int = 7):
+        self.start = start            # store hyperparameters exactly as given, nothing else
+        self.end = end
+
+    def fit(self, X, y=None):
+        return self                   # nothing to learn; fit must still return self
+
+    def transform(self, X):
+        X = X.copy()                  # never modify the caller's DataFrame
+        hour = X["request_hour"]
+        X["is_night"] = ((hour >= self.start) | (hour < self.end)).astype(int)
+        return X.drop(columns=["request_hour"])
+
+
+donors = pd.read_csv("data/raw/bloodbridge_responses.csv")
+X, y = donors.drop(columns=["responded"]), donors["responded"]
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, stratify=y, random_state=42
+)
+
+numeric = ["distance_km", "days_since_donation", "past_response_rate", "is_night"]
+num_pipe = Pipeline([
+    ("impute", SimpleImputer(strategy="median")),     # a pipeline inside a pipeline
+    ("scale", StandardScaler()),
+])
+cat_pipe = Pipeline([
+    ("impute", SimpleImputer(strategy="most_frequent")),
+    ("onehot", OneHotEncoder(handle_unknown="ignore")),
+])
+prep = ColumnTransformer(
+    [("num", num_pipe, numeric), ("cat", cat_pipe, ["blood_group"])],
+    remainder="drop",                                 # any other column is ignored
+)
+clf = Pipeline([
+    ("night", NightFlag()),
+    ("prep", prep),
+    ("model", LogisticRegression(max_iter=1000)),
+])
+clf.fit(X_train, y_train)
+
+new_request = pd.DataFrame([{
+    "distance_km": 1.2, "days_since_donation": 200, "past_response_rate": 0.8,
+    "request_hour": 14, "blood_group": "O+",
+}])
+print(clf.predict_proba(new_request).round(3))       # [[0.171 0.829]]
+```
+
+The tree of objects looks like this:
+
+```text
+clf  (Pipeline)
+├── "night"  NightFlag                    request_hour → is_night
+├── "prep"   ColumnTransformer
+│            ├── "num"  Pipeline          4 numeric columns
+│            │          ├── "impute"  SimpleImputer(median)
+│            │          └── "scale"   StandardScaler
+│            └── "cat"  Pipeline          blood_group
+│                       ├── "impute"  SimpleImputer(most_frequent)
+│                       └── "onehot"  OneHotEncoder
+└── "model"  LogisticRegression
+```
+
+### Looking inside a fitted pipeline
+
+```python
+clf.named_steps["model"].coef_            # reach any step by its name
+clf["prep"]                               # the same, with square brackets
+clf[:-1].transform(X_test.head(2))        # every step except the model: see the features
+clf["prep"].get_feature_names_out()       # names of the columns the model receives
+```
+
+```text
+['num__distance_km' 'num__days_since_donation' 'num__past_response_rate'
+ 'num__is_night' 'cat__blood_group_A+' 'cat__blood_group_A-'
+ 'cat__blood_group_AB+' 'cat__blood_group_AB-' 'cat__blood_group_B+'
+ 'cat__blood_group_B-' 'cat__blood_group_O+' 'cat__blood_group_O-']
+```
+
+The `num__` and `cat__` prefixes come from the names you gave the `ColumnTransformer` parts. They make it easy to match each learned weight to its feature.
+
+> **Tip:** By default transformers return NumPy arrays, which lose the column names. Call `.set_output(transform="pandas")` on a transformer or a pipeline to get DataFrames with proper column names instead, which makes debugging much easier. It needs every step to produce dense output, so set `OneHotEncoder(sparse_output=False)` when you use it.
+
+### Tuning any step with double underscores
+
+Every hyperparameter of every step is reachable by joining the step names with `__` (two underscores). This lets one grid search tune the preprocessing and the model together, with no leakage, because the whole pipeline is refitted in each fold.
+
+```python
+from sklearn.model_selection import GridSearchCV, StratifiedKFold
+
+grid = GridSearchCV(
+    clf,
+    param_grid={
+        "night__start": [22, 23],                          # our own transformer
+        "prep__num__impute__strategy": ["mean", "median"], # deep inside the tree
+        "model__C": [0.1, 1],
+    },
+    cv=StratifiedKFold(n_splits=5, shuffle=True, random_state=42),
+    scoring="average_precision",
+)
+grid.fit(X_train, y_train)
+print(grid.best_params_)
+# {'model__C': 0.1, 'night__start': 23, 'prep__num__impute__strategy': 'mean'}
+```
+
+### Selecting columns and simple transforms
+
+| Tool | What it does | Example |
+|---|---|---|
+| A list of names | Select those columns | `("num", StandardScaler(), ["distance_km"])` |
+| One name as a string | Select one column as 1-D | `("text", TfidfVectorizer(), "body")` (text vectorisers need 1-D) |
+| `make_column_selector(dtype_include="number")` | Select by type | All numeric columns, whatever they are called |
+| `remainder="drop"` | Ignore unlisted columns (the default) | Safe: new columns in the export are not used by surprise |
+| `remainder="passthrough"` | Keep unlisted columns unchanged | Columns that are already clean numbers |
+| `"drop"` as a transformer | Explicitly remove listed columns | `("ids", "drop", ["donor_id"])` |
+| `FunctionTransformer(np.log1p)` | Apply a stateless function | Log of a skewed count column |
+
+> **Difference:** **`Pipeline` vs `make_pipeline`.** `Pipeline([("scale", StandardScaler()), ("model", LogisticRegression())])` lets you **choose the step names**. `make_pipeline(StandardScaler(), LogisticRegression())` names the steps automatically after the lowercased class names (`standardscaler`, `logisticregression`). Use `make_pipeline` for quick experiments and `Pipeline` with short, clear names for code you will tune, inspect and deploy. `ColumnTransformer` and `make_column_transformer` differ in the same way.
+
+> **Difference:** **`ColumnTransformer` vs `FeatureUnion`.** A **`ColumnTransformer`** sends **different columns** to different transformers (numbers to a scaler, categories to an encoder) and joins the results side by side. A **`FeatureUnion`** sends **the same input** to several transformers and joins their outputs side by side. In section 37.18 a `FeatureUnion` turns each message into word TF-IDF features *and* character TF-IDF features from the same text.
+
+### Rules for writing your own transformer
+
+A custom transformer such as `NightFlag` works anywhere a built-in one does, as long as it follows scikit-learn's conventions:
+
+- Inherit from `BaseEstimator` (which gives you `get_params` and `set_params`, needed for tuning and cloning) and `TransformerMixin` (which gives you `fit_transform`).
+- In `__init__`, only store the arguments, with the same names, and do no work. Grid search sets parameters through these names.
+- In `fit`, learn from the data and store what you learned in attributes ending with `_` (for example `self.medians_`). Return `self`.
+- In `transform`, use only what `fit` learned. Never look at `y` or at statistics of the current batch.
+- Define the class in a normal module (such as `src/donor_pipeline.py`), never in a notebook or in the `__main__` script, or the saved model cannot be loaded later (section 37.19).
+
+> **Common mistake:** Computing a statistic inside `transform`, for example `X["distance_km"] - X["distance_km"].mean()`. During training this uses the training mean, but in production it uses the mean of whatever arrives in that request, which for a single row is the row itself, so the feature is always 0. Anything learned from data belongs in `fit`; `transform` must give the same answer for a row whether it arrives alone or in a batch of a thousand.
+
+> **Common mistake:** Calling `fit` or `fit_transform` on new data in production. A fitted pipeline is frozen knowledge from the training data. In the API you only ever call `predict` or `predict_proba`. If you find yourself fitting at request time, the vocabulary, scaler and weights change with every request and the model's behaviour becomes random.
+
+> **In one line:** A `Pipeline` chains preprocessing and a model into one object that is fitted only on training data and applied identically everywhere; a `ColumnTransformer` gives each kind of column its own steps.
+
+## 37.17 Unsupervised learning: k-means clustering and PCA
+
+Everything so far was supervised: we had labels. Often you have none. Pillpoint knows what each pharmacy sells, but nobody has labelled the pharmacies as "hospital-side" or "residential". **Unsupervised learning** finds structure without labels. The two most useful classic methods are **k-means** (find groups) and **PCA** (find a smaller set of directions that keeps most of the information).
+
+### k-means clustering
+
+**k-means** splits the rows into `k` groups (**clusters**) so that each row is close to the centre (**centroid**) of its own group. You choose `k`; the algorithm finds the groups.
+
+```text
+1. Place k centroids (k-means++ spreads them out sensibly)
+2. Assign every point to its nearest centroid
+3. Move each centroid to the mean of the points assigned to it
+4. Repeat 2 and 3 until the assignments stop changing
+
+   start                 after a few rounds
+    ○  ○      ●           ○  ○      ●
+  ○  ✚ ○    ●  ●        ○ ○✚ ○    ●  ✚ ●      ✚ = centroid
+    ○      ✚   ●           ○        ●  ●
+       △ △  ✚              △ △
+      △  △ △              △ ✚ △ △
+```
+
+> **The problem it solved:** At Bell Labs in 1957, Stuart Lloyd needed to choose a small set of signal levels to represent a continuous signal for transmission (a problem called quantisation), and he invented the "assign, then move to the mean" loop to do it. His report was only formally published in 1982. James MacQueen gave the method the name "k-means" in 1967. It remains the first clustering method everyone tries because it is simple, fast and easy to explain.
+
+Pillpoint wants to know what kinds of pharmacies it has, to recommend different stock to each kind. Each pharmacy is described by five numbers:
+
+```python
+# src/cluster_pharmacies.py
+import numpy as np
+import pandas as pd
+from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_score
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+rng = np.random.default_rng(0)
+centres = np.array([                     # three hidden kinds of pharmacy
+    # daily_units, night_share, chronic_share, kids_share, weekend_lift
+    [420, 0.35, 0.55, 0.10, 0.95],       # next to a hospital
+    [180, 0.08, 0.40, 0.30, 1.20],       # residential street
+    [300, 0.15, 0.20, 0.15, 1.45],       # busy market
+])
+spread = np.array([60, 0.05, 0.07, 0.05, 0.10])
+kind = rng.integers(0, 3, 150)           # we pretend not to know this
+cols = ["daily_units", "night_share", "chronic_share", "kids_share", "weekend_lift"]
+pharm = pd.DataFrame((centres[kind] + rng.normal(0, 1, (150, 5)) * spread).round(2),
+                     columns=cols)
+
+# Try several values of k and compare two scores
+for k in range(2, 8):
+    km = make_pipeline(StandardScaler(), KMeans(n_clusters=k, n_init=10, random_state=42))
+    labels = km.fit_predict(pharm)
+    sil = silhouette_score(km[0].transform(pharm), labels)
+    print(k, round(km[-1].inertia_, 1), round(sil, 3))
+```
+
+```text
+ k   inertia   silhouette
+ 2    360.6      0.503
+ 3    162.6      0.557      ← big drop in inertia stops here; best silhouette
+ 4    147.1      0.441
+ 5    135.2      0.318
+ 6    124.7      0.199
+ 7    117.7      0.192
+```
+
+**Inertia** is the total squared distance from each point to its centroid. It always falls as `k` grows (with `k` equal to the number of rows it is 0), so you look for the **elbow**, where adding clusters stops helping much. The **silhouette score** (from -1 to 1) compares how close each point is to its own cluster with how close it is to the next nearest one; higher is better. Both point to `k = 3`, which matches the three hidden kinds.
+
+```python
+km = make_pipeline(StandardScaler(), KMeans(n_clusters=3, n_init=10, random_state=42))
+pharm["cluster"] = km.fit_predict(pharm[cols])
+print(pharm.groupby("cluster")[cols].mean().round(2))
+```
+
+```text
+         daily_units  night_share  chronic_share  kids_share  weekend_lift
+cluster
+0             161.59         0.09           0.41        0.29          1.20
+1             405.60         0.36           0.53        0.09          0.96
+2             297.92         0.16           0.19        0.15          1.46
+```
+
+The algorithm does not name the clusters; you do, by reading their averages. Cluster 1 sells a lot at night and many chronic medicines: hospital-side. Cluster 0 sells many children's medicines: residential. Cluster 2 jumps at weekends: market.
+
+> **Real-world example:** In **Pillpoint**, these clusters can drive a "recommended stock" screen: hospital-side pharmacies are reminded to keep insulin and night stock, residential ones children's syrups. Clusters can also become a feature for the supervised sales model of section 37.8, since "kind of pharmacy" may explain sales better than area alone.
+
+> **Common mistake:** Running k-means on unscaled data. k-means uses distances, so `daily_units` (hundreds) completely drowns `night_share` (0 to 1), and the clusters simply become "low sales, medium sales, high sales". Always put a `StandardScaler` before `KMeans`, as above.
+
+> **Difference:** **Clustering vs classification.** **Classification** learns from labelled examples to predict a known set of classes, and you can measure it with precision and recall. **Clustering** invents groups from unlabelled data; there is no right answer to check against, so you judge it with internal scores (silhouette) and, more importantly, by whether the groups are useful to people. Clustering is often a first step that later produces labels for classification.
+
+k-means assumes roughly round clusters of similar size and puts every point in some cluster. For odd shapes or to find outliers, `DBSCAN` and `HDBSCAN` (in `sklearn.cluster`) group points by density and can mark points as noise, which suits things like finding unusual NOX GPS readings.
+
+### PCA: principal component analysis
+
+**PCA** finds new axes, called **principal components**, along which the data varies the most. The first component is the direction with the largest spread, the second is the next largest at right angles to the first, and so on. Keeping only the first few components compresses many columns into a few while keeping most of the information.
+
+```text
+ chronic_share                         PC1 = direction of most spread
+      ▲            • •                 PC2 = at right angles to PC1
+      │         • •• •  ↗ PC1
+      │       • •••• •                 project every point onto PC1:
+      │     •• ••• •                   one number per pharmacy instead
+      │   • •• •      ↖ PC2            of two, losing little information
+      │  • •
+      └─────────────────────▶ daily_units
+```
+
+> **The problem it solved:** In 1901, Karl Pearson described how to find "lines and planes of closest fit to systems of points in space", and in 1933 Harold Hotelling developed the same idea as principal components, to summarise many correlated psychological test scores with a few underlying factors. Today PCA is used to plot high-dimensional data, compress features and remove noise.
+
+```python
+from sklearn.decomposition import PCA
+
+pca = make_pipeline(StandardScaler(), PCA(n_components=2))   # always scale first
+xy = pca.fit_transform(pharm[cols])                          # 150 rows × 2 columns
+print(pca[-1].explained_variance_ratio_.round(3))            # [0.561 0.306]
+
+# Or: keep as many components as needed for 95% of the variance
+full = make_pipeline(StandardScaler(), PCA(n_components=0.95)).fit(pharm[cols])
+print(full[-1].n_components_)                                # 4
+```
+
+Two components keep 86.7% of the variation in five columns, so a scatter plot of `xy` coloured by cluster shows the three groups clearly on a flat screen. `pca[-1].components_` shows how much each original column contributes to each component, which is how you give a component a meaning ("PC1 is mostly busy and night-heavy").
+
+> **Difference:** **PCA vs feature selection.** **Feature selection** keeps some of the original columns and drops others, so the result is still readable ("we use distance and past rate"). **PCA** creates **new** columns that are mixtures of all the original ones, so it keeps more information in fewer columns but each new column is harder to explain. Use selection when you need to explain the model, PCA when you need compression or a 2-D picture.
+
+> **Tip:** PCA needs dense data. For a sparse TF-IDF matrix of messages, use `TruncatedSVD` from `sklearn.decomposition`, which does the same kind of compression without converting 30,000 mostly-zero columns into a huge dense table. For pictures of embeddings (Chapter 41), people also use t-SNE or UMAP, which are better at showing clusters but should only be used for plotting, not as model features.
+
+> **In one line:** k-means finds `k` groups of similar rows without labels, PCA compresses many correlated columns into a few directions of greatest variation, and both need scaled features.
+
+## 37.18 Putting it all together: a scam SMS classifier for ScamShield AI
+
+Now you will build the model this chapter has been working towards: a classifier that reads an SMS in English, Urdu or Roman Urdu and returns the probability that it is a scam. It uses **TF-IDF** features and **logistic regression**: cheap, fast, explainable, and strong enough to be the **baseline** that every later ScamShield model (LLM prompts in Chapter 40, embeddings in Chapter 41, fine-tuning in Chapter 43) must beat.
+
+### The plan
+
+Following the workflow of section 37.2:
+
+| Step | Decision for ScamShield |
+|---|---|
+| Problem | Binary classification: `label = 1` (scam) or `0` (safe), from the message text only |
+| Data | Messages reported by users and checked by a reviewer, plus public data |
+| Metric | **Recall** on scams of at least 95%, with **precision** of at least 90%; PR-AUC to compare models |
+| Baseline | "Always safe" (a dummy), then Naive Bayes |
+| Model | Word and character TF-IDF, logistic regression with balanced class weights |
+| Threshold | Chosen on cross-validated training predictions, never on the test set |
+| Deploy | Saved with joblib, served by FastAPI, called by the Flutter app |
+
+The files from section 37.3 grow by a few:
+
+```text
+scamshield-ml/
+├── pyproject.toml
+├── data/raw/sms.csv            # text,label  (created by scripts/make_sms.py)
+├── scripts/make_sms.py         # practice dataset generator
+├── src/
+│   ├── __init__.py             # makes `src` an importable package
+│   ├── text.py                 # normalise(): shared by training AND the API
+│   └── train_scam.py           # train, choose threshold, test once, save
+├── models/
+│   ├── scam_clf.joblib         # the fitted pipeline
+│   └── scam_clf.json           # model card: version, threshold, metrics, hash
+├── api/main.py                 # FastAPI service (section 37.20)
+└── tests/test_api.py           # pytest checks for the service
+```
+
+### The data, and why Pakistani SMS is hard
+
+The best-known public dataset is the **SMS Spam Collection**: about 5,500 English messages labelled "spam" or "ham" (not spam), available from the UCI Machine Learning Repository and Kaggle. It is excellent practice, but ScamShield users receive messages like these:
+
+```text
+Aap ka HBL account band ho gaya hai. Foran OTP bhejain     Roman Urdu
+آپ کا انعام 50,000 روپے نکلا ہے۔ فوراً رابطہ کریں           Urdu script
+Mubarak ho! آپ کا انعام nikla hai, call 0315xxxxxxx       mixed scripts
+URGENT: your JazzCash wallet will be suspended            English
+```
+
+Three things make this harder than English spam:
+
+- **Two scripts.** Urdu can be written in Urdu script or in Latin letters (Roman Urdu), and one message can mix both.
+- **No standard spelling in Roman Urdu.** "Bhejain", "bhejen", "bhejein" and "bhej do" all mean "send". "Account" appears as "acount", "akaunt" and "a/c". A word-level model sees each spelling as a different, unrelated word.
+- **Code-switching.** People switch between English and Urdu mid-sentence ("aap ka account blocked hai, verify now").
+
+For a real ScamShield dataset you would export reviewed reports from the app's database (with phone numbers and names removed, section 37.3) and add translated or locally collected examples. So that the code in this section runs on your machine, this script generates 4,000 realistic practice messages from parts, with spelling variants, scams that copy the wording of genuine messages, genuine bank alerts that sound alarming, and 1% wrong labels, because real reviewers make mistakes too.
+
+```python
+# scripts/make_sms.py: create a practice dataset of labelled SMS messages
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+rng = np.random.default_rng(42)
+Path("data/raw").mkdir(parents=True, exist_ok=True)
+
+BANKS = ["HBL", "Meezan", "UBL", "JazzCash", "Easypaisa", "MCB", "Allied"]
+NAMES = ["Ali", "Sana", "Ahmed", "Ayesha", "Bilal", "Fatima", "Usman", "Hina"]
+AMOUNTS = ["5,000", "25,000", "50,000", "1,00,000", "2,50,000", "15,000"]
+
+# A message is built from parts, so there are thousands of combinations
+SCAM_HOOKS = [
+    "your {bank} account is blocked", "aap ka {bank} account band ho gaya hai",
+    "you won Rs {amt} in a lucky draw", "mubarak ho aap ka inaam Rs {amt} nikla hai",
+    "your parcel is held at customs", "BISP ki taraf se aap ko Rs {amt} milen ge",
+    "unusual login detected on your {bank} wallet", "aap ki SIM band hone wali hai",
+    "work from home and earn Rs {amt} weekly", "main naye number se baat kar raha hoon",
+    "{name} main mushkil mein hoon please Rs {amt} bhej do", "your {bank} bill is unpaid",
+    "آپ کا {bank} اکاؤنٹ بند کر دیا گیا ہے", "آپ کا انعام {amt} روپے نکلا ہے",
+]
+SCAM_ACTIONS = [
+    "share the OTP now", "foran OTP bhejain", "verify at {link}", "click {link}",
+    "pay the fee at {link}", "call 03{n9} to claim", "fee jama karwain",
+    "send your CNIC and PIN", "{amt} Easypaisa kar dein jaldi",
+    "تصدیق کے لیے کوڈ بھیجیں", "warna paisay zabt ho jayen ge", "confirm your PIN at {link}",
+]
+SAFE_HOOKS = [
+    "your {bank} OTP is {n4}", "Rs {amt} has been credited to your {bank} account",
+    "kal meeting 3 baje hai", "main 10 minute mein ghar pohanch raha hoon",
+    "please call me when free", "your Daraz order has been shipped",
+    "your {bank} card bill of Rs {amt} is due on 25th", "kal university band hai",
+    "آج شام کھانے پر آ جانا", "{name} ki shaadi ki date fix ho gayi hai",
+    "your Careem ride is arriving", "a BloodBridge donor accepted your request",
+    "your {bank} account statement is ready", "salary aa gayi hai, kal market chalein",
+    "click the link in the {bank} app to view your bill", "please verify your email for Daraz",
+    "aap ka parcel kal deliver ho jaye ga", "mubarak ho {name} ka result aa gaya",
+]
+SAFE_ENDINGS = [
+    "", "do not share it with anyone", "thanks", "time pe aa jana", "Allah hafiz",
+    "open the app for details", "track it at daraz.pk", "امی نے بلایا ہے",
+    "call our official helpline if this was not you", "ok?", "jazakAllah",
+]
+GREETINGS = ["", "", "Dear customer,", "Assalam o alaikum,", "{name},", "URGENT:", "Hi"]
+
+# Roman Urdu has no standard spelling: the same word is written many ways
+VARIANTS = {
+    "bhejain": ["bhejen", "bhejein", "bhej do"], "foran": ["fauran", "foren", "jaldi"],
+    "inaam": ["inam", "inaaam", "enaam"], "account": ["acount", "a/c", "akaunt"],
+    "mubarak": ["mubarik", "mubaarak", "mbrk"], "nikla": ["nikala", "nikli"],
+    "verify": ["verfy", "varify"], "click": ["clik", "klik"],
+    "aap": ["ap", "aapka"], "kal": ["kl", "kall"], "please": ["plz", "pls"],
+}
+
+
+def fill(text: str) -> str:
+    bank = str(rng.choice(BANKS))
+    link = str(rng.choice(["bit.ly/{b}-pk", "www.{b}-verify.info", "http://{b}.gift-pk.co"]))
+    return text.format(
+        bank=bank, name=rng.choice(NAMES), amt=rng.choice(AMOUNTS),
+        link=link.format(b=bank.lower()),
+        n9="".join(rng.choice(list("0123456789"), 9)),
+        n4="".join(rng.choice(list("0123456789"), 4)),
+    )
+
+
+def respell(text: str) -> str:
+    words = text.split()
+    for i, w in enumerate(words):
+        if w.lower() in VARIANTS and rng.random() < 0.4:
+            words[i] = str(rng.choice(VARIANTS[w.lower()]))
+    return " ".join(words)
+
+
+def message(hooks, endings) -> str:
+    parts = [rng.choice(GREETINGS), rng.choice(hooks), rng.choice(endings)]
+    text = respell(fill(" ".join(p for p in parts if p)))
+    if rng.random() < 0.3:                              # random casing, like real SMS
+        text = text.lower() if rng.random() < 0.7 else text.upper()
+    return text
+
+
+rows = [(message(SCAM_HOOKS, SCAM_ACTIONS), 1) for _ in range(680)]
+rows += [(message(SAFE_HOOKS, SCAM_ACTIONS), 1) for _ in range(120)]    # scams copying real
+rows += [(message(SAFE_HOOKS, SAFE_ENDINGS), 0) for _ in range(3000)]
+rows += [(message(SCAM_HOOKS[6:7], SAFE_ENDINGS), 0) for _ in range(200)]  # real bank alerts
+df = pd.DataFrame(rows, columns=["text", "label"])
+flip = rng.random(len(df)) < 0.01                       # 1% wrong labels, like real reviewers
+df.loc[flip, "label"] = 1 - df.loc[flip, "label"]
+df.sample(frac=1, random_state=42).to_csv("data/raw/sms.csv", index=False)
+print(df.shape, df["text"].duplicated().sum(), round(df["label"].mean(), 3))
+```
+
+```bash
+python scripts/make_sms.py
+# (4000, 2) 639 0.204
+```
+
+639 messages are exact duplicates of other messages. Real data has the same problem, because scammers send one message to thousands of people and many users report it. If copies land in both the training and test sets, the test set measures memory (section 37.7), so the training script removes them first. That leaves 3,361 unique messages, 23.7% of them scams.
+
+> **Note:** A template generator is much easier than real life. The numbers you get below will be higher than a real ScamShield model would achieve on messages from real users, where new scam stories appear every month. The *method* is exactly the same; only the scores are optimistic.
+
+### Normalising the text
+
+Links, phone numbers and amounts are strong scam signals, but every one is different: `bit.ly/hbl-pk`, `www.ubl-verify.info`, `0315 4173802`. As separate words they are rare and get thrown away by `min_df=2`. Replacing each kind with one placeholder word turns thousands of rare tokens into three very common, very informative ones.
+
+```python
+# src/text.py: text clean-up shared by training and the API
+import re
+
+URL_RE = re.compile(r"(https?://\S+|www\.\S+|\b[\w-]+\.(?:ly|co|info|com|pk)\S*)", re.I)
+PHONE_RE = re.compile(r"(\+92|0)3\d{2}[- ]?\d{7}")        # Pakistani mobile numbers
+NUMBER_RE = re.compile(r"\d[\d,]*")                       # 5,000 and 2,50,000 included
+
+
+def normalise(text: str) -> str:
+    """Lowercase and replace links, phone numbers and amounts with placeholder words."""
+    text = text.lower()
+    text = URL_RE.sub(" urltoken ", text)        # every link looks the same to the model
+    text = PHONE_RE.sub(" phonetoken ", text)    # every mobile number looks the same
+    text = NUMBER_RE.sub(" numtoken ", text)     # 5,000 and 50,000 become one word
+    return re.sub(r"\s+", " ", text).strip()
+```
+
+```python
+from src.text import normalise
+
+normalise("URGENT: HBL a/c blocked! Visit bit.ly/hbl-pk or call 0315 4173802, fee Rs 5,000")
+# 'urgent: hbl a/c blocked! visit urltoken or call phonetoken , fee rs numtoken'
+```
+
+The function lives in its own module, `src/text.py`, for two reasons. The API must apply exactly the same clean-up as training, and a saved pipeline that uses a function can only be loaded where that function can be imported by the same name (section 37.19).
+
+> **Common mistake:** Cleaning text one way in the training notebook and another way in the API, for example removing punctuation in training but not in production. The model then sees inputs in production that look nothing like its training data, and accuracy drops without any error message. Put the clean-up **inside** the pipeline (here as the vectoriser's `preprocessor`), so it is saved with the model and cannot drift.
+
+### Character n-grams for Roman Urdu
+
+A **character n-gram** is a sequence of `n` characters. Instead of treating "account" as one token, the model also sees its pieces. Different spellings of the same word share many pieces:
+
+```text
+analyzer="char_wb", ngram_range=(2, 5): pieces inside word boundaries,
+with a space added at each end of the word
+
+" account "   →  " a", "ac", "cc", "co", "ou", "un", "nt", "t ",
+                 " ac", "acc", "cco", "cou", "oun", "unt", "nt ", ...
+" acount "    →  " a", "ac", "co", "ou", "un", "nt", "t ",
+                 " ac", "aco", "cou", "oun", "unt", "nt ", ...
+
+shared pieces: " a", "ac", "co", "ou", "un", "nt", "t ", " ac", "cou",
+               "oun", "unt", "nt ", "ount", "unt ", ...
+```
+
+A spelling the model has never seen still shares most of its pieces with spellings it has seen, so it still gets most of their weight. Character n-grams also help with Urdu script, where the spaces between word parts are often typed inconsistently, because a missing or extra space changes only a few character pieces but turns one whole word into a different one.
+
+> **Difference:** **`analyzer="word"` vs `"char"` vs `"char_wb"`.** **`word`** (the default) splits on word boundaries and counts whole words and word pairs; it captures phrases like "share otp". **`char`** takes character n-grams across the whole text, including across spaces, so "otp now" gives "p n"; it produces many more features. **`char_wb`** takes character n-grams only inside words, padded with spaces; it is usually the best choice for misspellings. Combining **word** and **char_wb** features in a `FeatureUnion` gives you phrases *and* robustness to spelling.
+
+### Comparing candidate models with cross-validation
+
+Before writing the final script, compare candidates with 5-fold cross-validation on the training set only (section 37.14). All text models use `normalise` as their preprocessor.
+
+```python
+# notebooks/02-experiments.ipynb (one cell)
+from sklearn.dummy import DummyClassifier
+from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import StratifiedKFold, cross_validate
+from sklearn.naive_bayes import MultinomialNB
+from sklearn.pipeline import make_pipeline
+
+from src.text import normalise
+from src.train_scam import build_pipeline         # the final candidate, shown below
+
+# X_train, y_train: after the same deduplication and split as in src/train_scam.py
+
+words = TfidfVectorizer(
+    preprocessor=normalise, ngram_range=(1, 2), min_df=2, sublinear_tf=True
+)
+candidates = {
+    "always safe (dummy)": make_pipeline(CountVectorizer(), DummyClassifier(strategy="prior")),
+    "naive bayes, words": make_pipeline(
+        CountVectorizer(preprocessor=normalise), MultinomialNB()
+    ),
+    "logreg, words": make_pipeline(
+        words, LogisticRegression(max_iter=1000, class_weight="balanced")
+    ),
+    "logreg, words+chars": build_pipeline(),
+}
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+for name, model in candidates.items():
+    r = cross_validate(model, X_train, y_train, cv=cv,
+                       scoring=["average_precision", "recall", "precision"])
+    print(name, r["test_average_precision"].mean().round(3),
+          r["test_recall"].mean().round(3), r["test_precision"].mean().round(3))
+```
+
+```text
+model                     PR-AUC          recall   precision   fit time
+always safe (dummy)       0.237 ± 0.001    0.000     0.000      0.02 s
+naive bayes, words        0.954 ± 0.014    0.912     0.983      0.04 s
+logreg, words             0.962 ± 0.013    0.965     0.984      0.10 s
+logreg, chars             0.965 ± 0.013    0.969     0.983      0.29 s
+logreg, words+chars       0.962 ± 0.014    0.972     0.984      0.35 s
+linear SVM, words+chars   0.961 ± 0.016    0.973     0.983      0.38 s
+```
+
+The full notebook also tries character features alone and a linear SVM (`LinearSVC`) on words and characters. Recall and precision here use the default 0.5 threshold. Read this table carefully. The dummy's PR-AUC of 0.237 is simply the scam share: the floor. Every real model is far above it. Naive Bayes is a fine first baseline but misses more scams. The three logistic regression variants and the linear SVM are all within one standard deviation of each other on PR-AUC, so on this data they are a **tie**. We choose **words + characters** because it has the best recall at the default threshold and, more importantly, because it handles spellings that are not in the training data, which the next test shows. Cross-validation scores alone cannot show that, because the folds contain the same spelling variants as the training data.
+
+```text
+message (none of these are in the dataset)        words only   words+chars
+Mubaarak ho! ap ka enaam 50,000 nikala hai,          0.91          0.96
+  fauran fee jama karwain
+ap ka akount blok ho gya, otp bhejo                  0.70          0.85
+Ammi kl subah 8 baje nikalna hai                     0.26          0.33
+Your HBL OTP is 4471. Do not share it with anyone    0.06          0.05
+Congrats! Ur number won a prize, claim now at        0.98          0.99
+  hbl-gift.co
+```
+
+"akount" and "blok" never appear in the training data. The word model only has "ap", "ka" and "otp" to go on; the character model recognises "akount" as close to "account" and "acount", and "blok" as close to "blocked". The genuine OTP message stays safe in both, because "otp is" and "do not share it" are strong safe signals.
+
+### The training script
+
+```python
+# src/train_scam.py: train, evaluate and save the ScamShield baseline classifier
+import hashlib
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+
+import joblib
+import numpy as np
+import pandas as pd
+import sklearn
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import (
+    average_precision_score, classification_report, confusion_matrix,
+    precision_recall_curve, precision_score, recall_score,
+)
+from sklearn.model_selection import StratifiedKFold, cross_val_predict, train_test_split
+from sklearn.pipeline import FeatureUnion, Pipeline
+
+from src.text import normalise
+
+TARGET_RECALL = 0.95          # product decision: catch at least 95% of scams
+MIN_PRECISION = 0.90          # ... while at least 9 in 10 warnings are real scams
+MODEL_VERSION = "scam-tfidf-lr-" + datetime.now(timezone.utc).strftime("%Y%m%d-%H%M")
+
+
+def build_pipeline() -> Pipeline:
+    words = TfidfVectorizer(
+        preprocessor=normalise,       # our clean-up replaces the default lowercasing
+        ngram_range=(1, 2),           # single words and pairs: "share otp", "account blocked"
+        min_df=2,                     # ignore words seen in only one training message
+        sublinear_tf=True,            # 1 + log(count): repeating a word helps less and less
+    )
+    chars = TfidfVectorizer(
+        preprocessor=normalise,
+        analyzer="char_wb",           # character n-grams inside word boundaries
+        ngram_range=(2, 5),           # "ac", "acc", "acco", "accou" survive misspellings
+        min_df=2,
+        sublinear_tf=True,
+    )
+    return Pipeline([
+        ("features", FeatureUnion([("word", words), ("char", chars)])),
+        ("clf", LogisticRegression(max_iter=1000, class_weight="balanced")),
+    ])
+
+
+def choose_threshold(y_true, proba) -> float:
+    """Among thresholds that meet both targets, pick the one with the best precision."""
+    precision, recall, thresholds = precision_recall_curve(y_true, proba)
+    precision, recall = precision[:-1], recall[:-1]          # align with thresholds
+    ok = (recall >= TARGET_RECALL) & (precision >= MIN_PRECISION)
+    if not ok.any():
+        raise ValueError("No threshold meets both targets: improve the model or the data")
+    best = np.flatnonzero(ok)[np.argmax(precision[ok])]
+    return float(thresholds[best])
+
+
+def main() -> None:
+    df = pd.read_csv("data/raw/sms.csv")
+    df["text"] = df["text"].astype(str).str.strip()
+    df = df[df["text"] != ""].drop_duplicates("text")        # duplicates leak across splits
+    print("messages:", len(df), "scam share:", round(df["label"].mean(), 3))
+
+    X_train, X_test, y_train, y_test = train_test_split(
+        df["text"], df["label"], test_size=0.2, stratify=df["label"], random_state=42
+    )
+
+    # 1. Out-of-fold probabilities: every training message is scored by a model
+    #    that did not see it. We choose the threshold on these, not on the test set.
+    cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+    oof = cross_val_predict(
+        build_pipeline(), X_train, y_train, cv=cv, method="predict_proba"
+    )[:, 1]
+    threshold = choose_threshold(y_train, oof)
+    print("cv PR-AUC:", round(average_precision_score(y_train, oof), 3),
+          "threshold:", round(threshold, 3))
+
+    # 2. Fit on the whole training set, then look at the test set ONCE
+    model = build_pipeline().fit(X_train, y_train)
+    proba = model.predict_proba(X_test)[:, 1]
+    pred = (proba >= threshold).astype(int)
+    print(confusion_matrix(y_test, pred))
+    print(classification_report(y_test, pred, target_names=["safe", "scam"], digits=3))
+
+    metrics = {
+        "test_pr_auc": round(average_precision_score(y_test, proba), 4),
+        "test_recall": round(recall_score(y_test, pred), 4),
+        "test_precision": round(precision_score(y_test, pred), 4),
+    }
+
+    # 3. Save the model and a human-readable "model card" next to it
+    out = Path("models")
+    out.mkdir(exist_ok=True)
+    joblib.dump(model, out / "scam_clf.joblib")
+    digest = hashlib.sha256((out / "scam_clf.joblib").read_bytes()).hexdigest()
+    card = {
+        "version": MODEL_VERSION,
+        "threshold": threshold,
+        "trained_at": datetime.now(timezone.utc).isoformat(),
+        "sha256": digest,                     # lets the API check the file is untouched
+        "sklearn_version": sklearn.__version__,
+        "train_rows": int(len(X_train)),
+        "test_rows": int(len(X_test)),
+        "data_file": "data/raw/sms.csv",
+        "metrics": metrics,
+    }
+    (out / "scam_clf.json").write_text(json.dumps(card, indent=2))
+    print("saved", card["version"], metrics)
+
+
+if __name__ == "__main__":
+    main()
+```
+
+```bash
+touch src/__init__.py
+python -m src.train_scam        # -m runs it as a module, so `from src.text import ...` works
+```
+
+```text
+messages: 3361 scam share: 0.237
+cv PR-AUC: 0.962 threshold: 0.393
+[[511   2]
+ [  3 157]]
+              precision    recall  f1-score   support
+
+        safe      0.994     0.996     0.995       513
+        scam      0.987     0.981     0.984       160
+
+    accuracy                          0.993       673
+   macro avg      0.991     0.989     0.990       673
+weighted avg      0.993     0.993     0.993       673
+
+saved scam-tfidf-lr-20261119-1836 {'test_pr_auc': 0.9783, 'test_recall': 0.9812,
+'test_precision': 0.9874}
+```
+
+The threshold came out at 0.393, below the default 0.5, which is what you expect when recall matters most. On the sealed test set the model catches 157 of 160 scams (recall 98.1%) and 157 of its 159 warnings are real scams (precision 98.7%). Both targets are met, and the test numbers are close to the cross-validated ones, so we did not overfit our choices.
+
+> **Key idea:** The threshold was chosen on **out-of-fold** predictions from the training set. `cross_val_predict` gives every training message a probability from a model that never saw it, so these probabilities behave like validation predictions, and you do not have to give up a separate validation set. The test set was used once, at the end, only to report.
+
+### Error analysis: read the mistakes
+
+A score tells you how many mistakes; only reading them tells you why. List every test error with its probability:
+
+```python
+errors = pd.DataFrame({"text": X_test, "label": y_test, "p_scam": proba.round(3)})
+errors = errors[(proba >= threshold) != (y_test == 1)]
+print(errors.sort_values("p_scam").to_string())
+```
+
+```text
+label  p_scam  text
+  1    0.027   URGENT: please verfy your email for Daraz امی نے بلایا ہے
+  1    0.045   Hi click the link in the Allied app to view your bill thanks
+  1    0.053   salary aa gayi hai, kal market chalein jazakAllah
+  0    0.696   Assalam o alaikum, unusual login detected on your Easypaisa
+               wallet fauran OTP bhejein
+  0    0.982   URGENT: work from home and earn Rs 5,000 weekly pay the fee at
+               www.jazzcash-verify.info
+```
+
+Every one of the five "mistakes" is a **labelling mistake**. "Salary aa gayi hai, kal market chalein" is not a scam, and "pay the fee at www.jazzcash-verify.info" certainly is. These are the 1% flipped labels from the generator, and the model is right to disagree with them. In real projects this is common: once a model is decent, its most confident "errors" are often wrong labels. Send them back to a reviewer, fix the labels, and retrain.
+
+Then look at what the model learned. Logistic regression weights are readable:
+
+```python
+clf = model.named_steps["clf"]
+names = model.named_steps["features"].get_feature_names_out()
+order = np.argsort(clf.coef_[0])
+print("scam:", names[order[-8:]][::-1])
+print("safe:", names[order[:8]])
+```
+
+```text
+scam: word__urltoken  word__fee  word__now  word__the otp  word__otp now
+      word__share the  word__pin  word__click urltoken
+safe: word__it  word__it at  word__track it  word__track  word__ok
+      word__is numtoken  word__otp is  word__thanks
+```
+
+Most of these make sense: links, fees, PINs and "share the OTP" mean scam; "OTP is 1234" (a bank telling you your code) means safe. But "track it" as the strongest safe signal is a **spurious feature**: it comes from one ending in our generator ("track it at daraz.pk"). A scammer who adds "track it" to a fake delivery message would lower the score. Real datasets have the same kind of accidental shortcuts, and reading the weights is how you find them.
+
+> **Warning:** Scammers adapt. A word model can be fooled by spelling tricks ("0TP" with a zero, "O.T.P"), by putting the text in an image, or by copying genuine bank wording. Character n-grams help with the first, but no classifier trained on last month's messages is ready for next month's new story. Treat the model as one layer of protection, keep collecting user reports, and retrain regularly (section 37.21).
+
+> **In one line:** Deduplicate, split, normalise, combine word and character TF-IDF, compare with cross-validation, choose the threshold on out-of-fold predictions, test once, and read the mistakes.
+
+## 37.19 Saving and loading models
+
+Training happens once, on your laptop or in a CI job. Prediction happens thousands of times, in a server. Between the two, the fitted pipeline must be written to a file and read back. This is called **serialisation** (object to bytes) and **deserialisation** (bytes back to object).
+
+### joblib in three lines
+
+```python
+import joblib
+
+joblib.dump(model, "models/scam_clf.joblib")            # save the whole fitted pipeline
+model = joblib.load("models/scam_clf.joblib")           # load it back, ready to predict
+model.predict_proba(["Aap ka account band ho gaya hai, OTP bhejain"])[:, 1]
+```
+
+The file contains everything `fit` learned: both TF-IDF vocabularies and IDF weights, the logistic regression weights, and every hyperparameter. Our scam model is about 100 KB. You do not need the training data to use it.
+
+> **The problem it solved:** Python's built-in **pickle** module can save almost any object, but it is slow and memory-hungry for objects holding large NumPy arrays, which is exactly what fitted models are. **joblib**, a library that grew up alongside scikit-learn, uses the pickle protocol but stores large arrays efficiently and can compress them (`joblib.dump(model, path, compress=3)`). scikit-learn's documentation has long recommended it for saving models.
+
+> **Difference:** **pickle vs joblib vs skops vs ONNX.** **pickle** is built into Python and saves any object; fine for small models. **joblib** uses pickle underneath but handles big NumPy arrays better; it is the usual choice for scikit-learn. **skops** (`skops.io`) is a format designed for sharing scikit-learn models more safely: it refuses to load types you have not explicitly trusted. **ONNX** (via the `skl2onnx` converter) turns the model into a language-neutral graph that ONNX Runtime can run from Python, C#, Java or JavaScript, without scikit-learn installed. Use joblib for your own models in your own Python service; consider skops for models from other people, and ONNX when the model must run outside Python.
+
+### What must be true when you load
+
+A pickle file does not contain your code. It contains **references** to classes and functions by their import path, plus the learned data. Loading works only if:
+
+1. The same libraries are installed, ideally at the **same versions** (scikit-learn, NumPy, SciPy).
+2. Every custom class or function the model uses can be imported **by the same module path** as during training.
+
+```python
+# This fails at save time: a lambda has no importable name
+TfidfVectorizer(preprocessor=lambda s: s.lower())
+# PicklingError: Can't pickle <function <lambda> ...>: it's not found as __main__.<lambda>
+
+# This saves, but fails at load time in the API
+# (the function was defined in the training script, i.e. in module __main__)
+def clean(s): return s.lower()
+# AttributeError: Can't get attribute 'clean' on <module '__main__' ...>
+```
+
+That is why `normalise` lives in `src/text.py` and why we ran training with `python -m src.train_scam`: the pickle records `src.text.normalise`, and the API can import `src.text` too.
+
+> **Common mistake:** Training in one scikit-learn version and loading in another. scikit-learn warns with `InconsistentVersionWarning` when the versions differ, and the internal format of fitted models can change between releases, so the model may load and silently behave differently, or fail. Store `sklearn.__version__` in the model card (we did), pin the exact versions in the API's `requirements.txt`, and retrain rather than "upgrade" a saved model.
+
+```bash
+pip freeze | grep -E "scikit-learn|numpy|scipy|joblib" > api/requirements-ml.txt
+# scikit-learn==1.x.y     ← use the versions printed by YOUR environment
+```
+
+### Pickle files can run code
+
+> **Warning:** Loading a pickle or joblib file can **execute arbitrary code**. The format lets an object say "to rebuild me, call this function with these arguments", and that function can be anything, including one that deletes files or sends your API keys to an attacker. Never load a model file from an untrusted source: an email attachment, a random GitHub repository, a public upload form, or a storage bucket other people can write to.
+
+Here is a harmless demonstration of the mechanism:
+
+```python
+import pickle
+
+
+class Surprise:
+    def __reduce__(self):
+        # pickle calls print(...) when this object is LOADED
+        return (print, ("this code ran while loading the file!",))
+
+
+data = pickle.dumps(Surprise())
+pickle.loads(data)              # prints: this code ran while loading the file!
+```
+
+Replace `print` with `os.system` and you can see the danger. Protect yourself:
+
+- Load only files **you** produced, from storage only your team and CI can write to.
+- Record a **SHA-256 hash** of the file at training time and check it before loading (the API in section 37.20 does this). For real protection, keep the expected hash somewhere an attacker who can replace the model file cannot also change, such as an environment variable set by your deployment.
+- For models from other people, prefer `skops.io` or ONNX, and read what a file contains before trusting it.
+
+### Versioning models
+
+Six months from now someone will ask "which model flagged this message, and how good was it?". You can only answer if every model has a version and a record.
+
+```json
+{
+  "version": "scam-tfidf-lr-20261119-1836",
+  "threshold": 0.39297361634869976,
+  "trained_at": "2026-11-19T18:36:12.402114+00:00",
+  "sha256": "775f04bd6cd7c0c56125...",
+  "sklearn_version": "1.9.1",
+  "train_rows": 2688,
+  "test_rows": 673,
+  "data_file": "data/raw/sms.csv",
+  "metrics": { "test_pr_auc": 0.9783, "test_recall": 0.9812, "test_precision": 0.9874 }
+}
+```
+
+This small JSON file is a **model card**: a short description of what the model is, how it was trained and how well it performed. A professional record also includes the Git commit of the training code and a version or hash of the dataset. Good habits:
+
+| Habit | Why |
+|---|---|
+| Never overwrite a model file; write a new versioned one | You can roll back in seconds when the new model misbehaves |
+| Keep the model card next to the model | The threshold, metrics and versions travel with it |
+| Store models in object storage (S3, Google Cloud Storage), not Git | Large binary files make repositories slow (section 37.3) |
+| Return `model_version` in every API response and log it | You can trace any prediction to the exact model |
+| Use a **model registry** when you have many models | MLflow, Weights & Biases and cloud platforms track versions, metrics and stages ("staging", "production"); Chapter 43 |
+
+> **Difference:** **Model file vs model card vs model registry.** The **model file** (`.joblib`) is the trained object the code loads. The **model card** is human-readable metadata about one model: version, data, threshold, metrics, limits. A **model registry** is a service that stores many model files and their cards, and records which version is deployed where. You need the first two from day one; the third when a team manages several models.
+
+> **In one line:** Save the fitted pipeline with joblib, keep custom code importable, pin library versions, record a model card with version and hash, and never load a pickle you did not create.
+
+## 37.20 Serving the model with FastAPI
+
+The model is a file. Now it must answer HTTP requests from the ScamShield Flutter app. Chapter 26 (Python for Backend and FastAPI) taught FastAPI in depth; here we apply it to ML serving, where a few extra rules matter.
+
+```text
+┌──────────────┐  POST /predict   ┌────────────────────────────────────┐
+│ Flutter app  │  {"text": ...}   │ FastAPI service                    │
+│ (Dio)        │ ───────────────▶ │                                    │
+│              │                  │  start-up (lifespan):              │
+│              │                  │    read scam_clf.json              │
+│              │                  │    check sha256, joblib.load ONCE  │
+│              │                  │                                    │
+│              │                  │  each request:                     │
+│              │                  │    Pydantic validates the body     │
+│              │ ◀─────────────── │    model.predict_proba([text])     │
+│              │  {"label":       │    compare with the threshold      │
+└──────────────┘   "scam", ...}   └────────────────────────────────────┘
+```
+
+### The service
+
+```python
+# api/main.py: serve the ScamShield baseline classifier over HTTP
+import hashlib
+import json
+import logging
+import os
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Annotated, Literal
+
+import joblib
+from fastapi import FastAPI, HTTPException, Request
+from pydantic import BaseModel, ConfigDict, Field
+
+logger = logging.getLogger("scam_api")
+MODEL_DIR = Path(os.getenv("MODEL_DIR", "models"))
+
+# ---------- request and response schemas ----------
+Message = Annotated[str, Field(min_length=1, max_length=2000)]
+
+
+class PredictRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)   # "  hi  " → "hi" before checks
+    text: Message
+
+
+class BatchRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    texts: Annotated[list[Message], Field(min_length=1, max_length=100)]
+
+
+class Prediction(BaseModel):
+    label: Literal["scam", "safe"]
+    scam_probability: float = Field(ge=0, le=1)
+    threshold: float
+    model_version: str
+
+
+# ---------- load the model once, at start-up ----------
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    card = json.loads((MODEL_DIR / "scam_clf.json").read_text())
+    path = MODEL_DIR / "scam_clf.joblib"
+    if hashlib.sha256(path.read_bytes()).hexdigest() != card["sha256"]:
+        raise RuntimeError("model file does not match its model card; refusing to load")
+    app.state.model = joblib.load(path)       # we produced this file and checked its hash
+    app.state.card = card
+    logger.info("loaded model %s", card["version"])
+    yield
+    app.state.model = None                    # shutdown: nothing to close for scikit-learn
+
+
+app = FastAPI(title="ScamShield classifier", lifespan=lifespan)
+
+
+def score(request: Request, texts: list[str]) -> list[Prediction]:
+    model, card = request.app.state.model, request.app.state.card
+    probs = model.predict_proba(texts)[:, 1]     # one call for the whole batch: much faster
+    return [
+        Prediction(
+            label="scam" if p >= card["threshold"] else "safe",
+            scam_probability=round(float(p), 4),
+            threshold=round(card["threshold"], 4),
+            model_version=card["version"],
+        )
+        for p in probs
+    ]
+
+
+@app.get("/health")
+def health(request: Request) -> dict:
+    if getattr(request.app.state, "model", None) is None:
+        raise HTTPException(status_code=503, detail="model not loaded")
+    return {"status": "ok", "model_version": request.app.state.card["version"]}
+
+
+@app.post("/predict")
+def predict(body: PredictRequest, request: Request) -> Prediction:
+    # A plain `def` endpoint: FastAPI runs it in a worker thread, so this
+    # CPU-bound call does not block the event loop for other requests.
+    return score(request, [body.text])[0]
+
+
+@app.post("/predict/batch")
+def predict_batch(body: BatchRequest, request: Request) -> list[Prediction]:
+    return score(request, body.texts)
+```
+
+Each design decision has a reason:
+
+| Decision | Reason |
+|---|---|
+| Load in the **lifespan**, store on `app.state` | Loading takes time and memory; do it once per process, not per request. If the file is missing or tampered with, the server fails at start-up, loudly, instead of on the first user's request |
+| Pydantic `min_length` / `max_length` | Empty messages are meaningless; a 5 MB "message" would waste CPU. Bad input gets a `422` with a clear error before your code runs |
+| `str_strip_whitespace=True` | `"   "` becomes `""` and is rejected by `min_length=1` |
+| `Literal["scam", "safe"]` in the response | The API contract says exactly which labels exist; the Flutter app can rely on it |
+| Return `scam_probability`, `threshold` and `model_version` | The app can show "93% likely a scam"; logs can trace every answer to a model |
+| `def`, not `async def`, for `/predict` | `predict_proba` is CPU work with no `await`. In an `async def` it would block every other request; a `def` endpoint runs in FastAPI's thread pool (Chapter 26, section 26.18) |
+| A batch endpoint | Scoring 100 messages in one `predict_proba` call is far faster than 100 separate calls, useful for scanning a whole inbox |
+
+> **Common mistake:** Loading the model inside the endpoint, `model = joblib.load(...)` on every request. It works in a quick demo and then makes every request slow, uses a burst of memory per request and reads the disk thousands of times. Load once at start-up. If you run several Uvicorn workers, remember each worker is a separate process with its **own** copy of the model in memory: fine at 100 KB, a real cost for a 2 GB model.
+
+> **Difference:** **Lifespan vs `@app.on_event("startup")`.** Both run code when the server starts. `on_event("startup")` and `on_event("shutdown")` are the older, **deprecated** style with two separate functions. The **lifespan** is one async context manager: code before `yield` runs at start-up, code after runs at shutdown, and objects created before `yield` are naturally available for clean-up after it. Use the lifespan in new code.
+
+### Running and calling it
+
+```bash
+pip install fastapi "uvicorn[standard]"
+uvicorn api.main:app --reload --port 8000       # run from the project root
+# open http://localhost:8000/docs for the automatic Swagger page
+```
+
+```bash
+curl -s -X POST http://localhost:8000/predict \
+  -H "Content-Type: application/json" \
+  -d '{"text": "Mubarak ho! Aap ka inaam Rs 50,000 nikla hai. Fee jama karwain"}'
+```
+
+```json
+{"label": "scam", "scam_probability": 0.986, "threshold": 0.393,
+ "model_version": "scam-tfidf-lr-20261119-1836"}
+```
+
+An empty message is rejected by Pydantic before your code runs:
+
+```json
+{"detail": [{"type": "string_too_short", "loc": ["body", "text"],
+  "msg": "String should have at least 1 character", "input": "",
+  "ctx": {"min_length": 1}}]}
+```
+
+> **Warning:** Messages sent to ScamShield are private: OTPs, bank details, family conversations. Do not log the full text of every request "for debugging". Log the model version, the probability, the label and a request ID. If you need texts for retraining, store them only with the user's consent (the "Report as wrong" or "Report scam" buttons), with phone numbers and names removed, and with a deletion policy.
+
+### Testing the service
+
+```python
+# tests/test_api.py
+import pytest
+from fastapi.testclient import TestClient
+
+from api.main import app
+
+
+@pytest.fixture(scope="module")
+def client():
+    with TestClient(app) as c:          # `with` runs the lifespan, so the model loads
+        yield c
+
+
+def test_health(client):
+    r = client.get("/health")
+    assert r.status_code == 200
+    assert r.json()["status"] == "ok"
+
+
+def test_obvious_scam_is_flagged(client):
+    text = "Aap ka HBL account band ho gaya hai, foran OTP bhejain"
+    body = client.post("/predict", json={"text": text}).json()
+    assert body["label"] == "scam"
+    assert 0.0 <= body["scam_probability"] <= 1.0
+
+
+def test_genuine_otp_message_is_safe(client):
+    text = "Your HBL OTP is 4471. Do not share it with anyone"
+    assert client.post("/predict", json={"text": text}).json()["label"] == "safe"
+
+
+@pytest.mark.parametrize("payload", [{}, {"text": ""}, {"text": "   "}, {"text": "x" * 2001}])
+def test_bad_input_is_rejected(client, payload):
+    assert client.post("/predict", json=payload).status_code == 422
+
+
+def test_batch_keeps_order(client):
+    texts = ["kal meeting 3 baje hai", "You won Rs 50,000! Pay the fee at bit.ly/claim-pk"]
+    labels = [p["label"] for p in client.post("/predict/batch", json={"texts": texts}).json()]
+    assert labels == ["safe", "scam"]
+```
+
+So that `pytest` can import `api` and `src` from the project root, add this to `pyproject.toml`:
+
+```ini
+[tool.pytest.ini_options]
+pythonpath = ["."]
+```
+
+```bash
+pip install pytest httpx
+pytest -q
+# 8 passed
+```
+
+These tests check the **service**, not the model's quality: the model loads, the contract holds, bad input is rejected, and a few obvious cases behave. Model quality is checked by the evaluation in `train_scam.py`. A useful extra is a small file of "must never break" messages (a real scam that hurt a user, a genuine bank alert that was wrongly flagged once) that every new model version must classify correctly before deployment.
+
+> **Difference:** **Service tests vs model evaluation.** **Service tests** (pytest) check that the code works: status codes, schemas, loading, a handful of fixed examples. They must pass 100% of the time. **Model evaluation** measures statistical quality on hundreds or thousands of labelled messages: recall, precision, PR-AUC. It never reaches 100%, and you compare it with the previous model. Run both in CI (Chapter 34) before a new model is deployed.
+
+### Shipping it in Docker
+
+```dockerfile
+# Dockerfile
+FROM python:3.12-slim
+WORKDIR /app
+COPY api/requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt   # pinned: same scikit-learn as training
+COPY src/ src/
+COPY api/ api/
+COPY models/ models/
+EXPOSE 8000
+CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+```
+
+`api/requirements.txt` lists `fastapi`, `uvicorn[standard]`, `joblib` and the **exact** `scikit-learn`, `numpy` and `scipy` versions from the model card. Copying `models/` into the image ties one image to one model version, which is simple and easy to roll back; larger teams download the model from object storage at start-up instead. Chapter 33 (Docker and Docker Compose) covers images, and Chapter 35 deployment.
+
+### Calling it from the Flutter app
+
+In ScamShield, the Flutter app usually calls the main ScamShield backend (Chapter 26), which handles login and quotas and calls the classifier. During development, or if the classifier is part of that backend, the Dart code is the same. With Dio (Chapter 20, Flutter State, Navigation and Networking):
+
+```dart
+// lib/features/scan/scam_api.dart
+import 'package:dio/dio.dart';
+
+class ScamCheck {
+  const ScamCheck({
+    required this.label,
+    required this.scamProbability,
+    required this.modelVersion,
+  });
+
+  final String label;
+  final double scamProbability;
+  final String modelVersion;
+
+  bool get isScam => label == 'scam';
+
+  factory ScamCheck.fromJson(Map<String, dynamic> json) => ScamCheck(
+        label: json['label'] as String,
+        scamProbability: (json['scam_probability'] as num).toDouble(),
+        modelVersion: json['model_version'] as String,
+      );
+}
+
+class ScamApi {
+  ScamApi(this._dio);
+  final Dio _dio;
+
+  Future<ScamCheck> check(String text) async {
+    final res = await _dio.post<Map<String, dynamic>>(
+      '/predict',
+      data: {'text': text},                      // Dio encodes the map as JSON
+    );
+    return ScamCheck.fromJson(res.data!);
+  }
+}
+
+// Android emulator: 10.0.2.2 is your laptop. Real phone: your laptop's LAN IP.
+final dio = Dio(BaseOptions(
+  baseUrl: 'http://10.0.2.2:8000',
+  connectTimeout: const Duration(seconds: 5),
+  receiveTimeout: const Duration(seconds: 10),
+));
+```
+
+```dart
+final result = await ScamApi(dio).check(pastedText);
+if (result.isScam) {
+  final percent = (result.scamProbability * 100).round();
+  // showWarning is your own UI helper, for example a red MaterialBanner
+  showWarning('This looks like a scam ($percent% likely). Do not share any OTP or PIN.');
+}
+```
+
+If the server returns `422`, Dio throws a `DioException` whose `response?.data` holds the validation details; show the user "Please paste a message first" rather than a technical error.
+
+> **Real-world example:** In **ScamShield AI**, this baseline answers in about 2 milliseconds of CPU time per message on a laptop and costs nothing per request. That makes it practical to scan every incoming SMS on the device's behalf, while the slower, paid LLM explanation (Chapter 40) is used only when the user taps "Why?" or when the classifier is unsure.
+
+> **In one line:** Load the model once in the lifespan, validate input with Pydantic, run CPU-bound prediction in a `def` endpoint, return the probability and model version, test the contract with `TestClient`, and pin library versions in the Docker image.
+
+## 37.21 The baseline and the LLM: how they work together
+
+You will meet LLMs properly in Chapters 39 (NLP, Transformers and Large Language Models) and 40 (Prompt Engineering and Building with LLM APIs). An LLM can read a Roman Urdu message, understand a scam story it has never seen and explain its verdict in friendly Urdu. So why build a TF-IDF model at all?
+
+| | TF-IDF + logistic regression (this chapter) | LLM with a prompt (Ch 40) | Embeddings + classifier (Ch 41) | Fine-tuned model (Ch 43) |
+|---|---|---|---|---|
+| Labelled data needed | Hundreds to thousands | None to a few examples | Hundreds | Thousands |
+| Cost per message | Practically zero | Paid per token | Small (one embedding call or a local model) | Hosting or per-token |
+| Speed | About a millisecond | About a second or more | Tens of milliseconds | Varies |
+| Understands new wording and paraphrases | Poorly | Well | Well | Well |
+| Explains itself in plain language | Only through weights | Yes, in Urdu or English | No | Depends |
+| Runs offline or on-device | Yes | No (unless a small local model) | Possibly | Possibly |
+| Privacy | Text stays on your server | Text goes to the provider | Depends on where embeddings run | Depends on hosting |
+| Easy to measure and reproduce | Yes, deterministic | Harder: outputs vary | Yes | Yes |
+
+The baseline has two jobs. First, it is a **yardstick**: when you try an LLM prompt in Chapter 40, you run it on the same test set and compare recall and precision with 0.981 and 0.987. If an expensive model cannot beat a free one, you have learned something important. Second, it is a **first filter** in a cascade, as sketched in Chapter 36:
+
+```python
+# app/services/verdict.py: cheap model first, LLM only when unsure
+SAFE_BELOW = 0.10     # both thresholds chosen on validation data, like section 37.18
+SCAM_ABOVE = 0.90
+
+
+def route(scam_probability: float) -> str:
+    if scam_probability < SAFE_BELOW:
+        return "safe"             # confident: answer immediately, no LLM cost
+    if scam_probability > SCAM_ABOVE:
+        return "scam"             # confident: warn immediately, template explanation
+    return "ask_llm"              # unsure: send to the LLM for a careful verdict
+```
+
+```text
+message ─▶ TF-IDF classifier (≈1 ms, free)
+              │
+              ├── p < 0.10 ───────────▶ "looks safe"
+              ├── p > 0.90 ───────────▶ "scam" + template warning
+              └── in between ─────────▶ LLM (≈1-3 s, paid) ─▶ verdict + Urdu
+                                         (Chapter 40)          explanation
+```
+
+On our practice test set, 16% of messages fall in the middle band, so the LLM would be called for about one message in six. Measure that share on your real validation data; it decides your monthly LLM bill.
+
+> **Difference:** **A baseline vs a production model.** A **baseline** is the simplest reasonable solution, built to set the bar and to catch problems in the data and the metric early. A **production model** is whatever beats the baseline enough to justify its extra cost and complexity. Sometimes the baseline *is* the production model, at least for the first version. Skipping the baseline means you never know whether the fancy model is actually good.
+
+### Keeping the model healthy
+
+A deployed model slowly gets worse even if nobody touches it, because the world changes. Scammers invent new stories (a new government scheme, a new wallet app), so the messages coming in no longer look like the training data. This is called **data drift**. Plan for it from the first release:
+
+- Show "Was this right?" buttons in the app and store the answers, with consent, as new labelled data.
+- Track the share of messages flagged as scam per day and the share sent to the LLM. A sudden jump or drop means something changed.
+- Retrain on a schedule (for example monthly) with the new labels, evaluate the new model on a fresh test set **and** on the "must never break" file, and deploy it only if it beats the current one.
+- Keep the previous model file so you can roll back in seconds.
+
+Chapter 43 (Fine-Tuning, Evaluation and Deploying AI Systems) turns these habits into a full MLOps workflow.
+
+> **Real-world example:** Suppose a new scam wave arrives in **ScamShield AI**: "Your FBR tax refund of Rs 18,500 is ready, submit details at fbr-refund.info". The TF-IDF model has never seen "FBR" or "refund" in a scam, but the link (normalised to "urltoken") and the amount still raise its score to about 0.63, in the uncertain middle band, so the LLM handles these messages. Reviewers label the reported ones, the next monthly retrain learns the new words, and the cheap model takes over again. The cascade keeps users protected while the baseline catches up.
+
+> **In one line:** The TF-IDF baseline is the yardstick every LLM approach must beat and a free first filter that sends only uncertain messages to the expensive model; monitor it and retrain it as scams change.
+
+## Machine learning cheat sheet
+
+| Task | scikit-learn | Remember |
+|---|---|---|
+| Split | `train_test_split(X, y, test_size=0.2, stratify=y, random_state=42)` | Split before fitting anything |
+| Time or group split | `TimeSeriesSplit`, `GroupKFold`, `GroupShuffleSplit` | Future and same-person rows must not leak |
+| Fill missing | `SimpleImputer(strategy="median")` | Inside the pipeline |
+| Scale | `StandardScaler()` | Needed for linear models, k-NN, SVM, k-means, PCA |
+| Categories | `OneHotEncoder(handle_unknown="ignore")` | Not `pd.get_dummies` for deployed models |
+| Text | `TfidfVectorizer(ngram_range=(1, 2), min_df=2)` | Add `analyzer="char_wb"` for misspellings |
+| Mixed columns | `ColumnTransformer([("num", ..., cols), ("cat", ..., cols)])` | `remainder="drop"` by default |
+| Chain steps | `Pipeline([("prep", prep), ("model", model)])` | Tune with `step__param` |
+| Baselines | `DummyRegressor`, `DummyClassifier` | Every model must beat them |
+| Regression | `LinearRegression`, `Ridge`, `HistGradientBoostingRegressor` | Report MAE or RMSE plus R² |
+| Classification | `LogisticRegression`, `RandomForestClassifier`, `HistGradientBoostingClassifier`, `XGBClassifier` | Try the simple one first |
+| Text classification | `MultinomialNB`, `LogisticRegression`, `LinearSVC` on TF-IDF | Strong, cheap baselines |
+| Probabilities | `predict_proba(X)[:, 1]` | Choose the threshold yourself |
+| Confusion matrix | `confusion_matrix(y, pred).ravel()` → `tn, fp, fn, tp` | Rows are actual, columns predicted |
+| Classification metrics | `precision_score`, `recall_score`, `f1_score`, `roc_auc_score`, `average_precision_score` | PR-AUC for rare positives |
+| Regression metrics | `mean_absolute_error`, `root_mean_squared_error`, `r2_score` | In real units, against a baseline |
+| Cross-validation | `cross_val_score`, `cross_validate`, `StratifiedKFold` | Mean ± standard deviation |
+| Out-of-fold predictions | `cross_val_predict(..., method="predict_proba")` | For choosing thresholds without a test set |
+| Tuning | `GridSearchCV`, `RandomizedSearchCV` | Log scale for `C`, `alpha`, learning rate |
+| Imbalance | `class_weight="balanced"`, threshold from `precision_recall_curve` | Resample only inside training folds |
+| Clustering | `KMeans(n_clusters=k, n_init=10)`, `silhouette_score` | Scale first; you name the clusters |
+| Compression | `PCA(n_components=0.95)`, `TruncatedSVD` for sparse | Scale first |
+| Importance | `permutation_importance(model, X_test, y_test)` | Works for any model |
+| Save and load | `joblib.dump(model, path)`, `joblib.load(path)` | Same versions; trusted files only |
+| Serve | FastAPI lifespan + `def` endpoint + Pydantic schema | Load once; return the model version |
+
+## Chapter summary
+
+- **Machine learning** learns rules from examples. A **model** is a function from **features** (`X`) to a **label** (`y`); **training** sets its **parameters**; you choose its **hyperparameters**. Always start with a simple **baseline**.
+- A project follows a loop: define the problem and metric, collect, clean, explore, split, engineer features, train, evaluate, test once, deploy and monitor. The algorithm is a small part.
+- **pandas** loads and cleans data with repeatable code. **EDA** checks types, missing values, class balance and relationships, and catches leaks that look "too good to be true".
+- **Feature engineering** turns raw data into numbers: one-hot encoding for categories, scaling for distance-based and regularised models, parts of dates, and **TF-IDF** for text.
+- Split into training, validation and test sets **before** fitting anything. **Data leakage** (target, contamination, duplicates, time, groups) makes offline scores lie.
+- **Linear regression** minimises squared error, by a formula or by **gradient descent**. Judge regression with MAE or RMSE and R², against a "predict the mean" baseline.
+- **Logistic regression** passes a linear score through a sigmoid and is trained with **log loss**; `predict_proba` gives a probability you threshold yourself.
+- **Accuracy** misleads on imbalanced data. Use the **confusion matrix**, **precision** (false alarms), **recall** (misses), **F1**, **ROC-AUC** and **PR-AUC**, and choose by the cost of each mistake. For ScamShield, recall comes first, with a precision floor.
+- k-NN, decision trees, random forests, gradient boosting (XGBoost), SVMs and Naive Bayes each have their niche; on tables, gradient boosting usually wins, but a linear model often matches it and is easier to explain.
+- **Underfitting** is high bias, **overfitting** is high variance. **Regularisation** (L1, L2, tree depth, early stopping) and more data push towards the sweet spot; learning curves show which one you need.
+- **Cross-validation** gives stable scores with an error bar. Tune hyperparameters with grid or randomised search inside cross-validation; treat differences smaller than the standard deviation as ties.
+- For **imbalanced data**, stratify, use the right metric, move the threshold, then try class weights; resample only inside training folds.
+- **Pipelines** and **ColumnTransformer** bundle preprocessing and the model so they are fitted only on training data and applied identically everywhere; custom transformers follow the `fit` / `transform` rules.
+- **k-means** finds groups without labels and **PCA** compresses correlated features; both need scaled data.
+- The **ScamShield baseline** combines normalised word and character TF-IDF with balanced logistic regression, chooses its threshold on out-of-fold predictions, and reached 98.1% recall and 98.7% precision on the sealed practice test set. Its remaining "errors" were wrong labels.
+- Save models with **joblib**, keep custom code importable, pin versions, write a **model card**, check a hash, and never load untrusted pickle files.
+- Serve with **FastAPI**: load once in the lifespan, validate with Pydantic, predict in a `def` endpoint, return the probability and model version, and test with `TestClient`.
+- The baseline is the yardstick for the LLM approaches of Chapters 39 to 41 and a cheap first filter in a cascade; monitor it for **drift** and retrain as scams change.
+
+## Key terms
+
+| Term | Simple meaning |
+|---|---|
+| Model | A function learned from data: features in, prediction out |
+| Feature | One input column describing an example |
+| Label | The answer you want the model to predict |
+| Training | Adjusting a model's parameters to fit labelled examples |
+| Inference | Using a trained model to predict on new data |
+| Parameters | Numbers the model learns, such as weights |
+| Hyperparameters | Settings you choose before training, such as `C` or `max_depth` |
+| Baseline | The simplest reasonable solution, which every model must beat |
+| Regression | Predicting a number |
+| Classification | Predicting a category |
+| DataFrame | pandas' table with named, typed columns |
+| EDA | Exploratory data analysis: looking at data before modelling |
+| Feature engineering | Turning raw data into informative numeric features |
+| One-hot encoding | One 0/1 column per category |
+| Standardisation | Rescaling a column to mean 0 and standard deviation 1 |
+| Bag of words | Representing text by counts of the words it contains |
+| TF-IDF | Word weights that are high for words frequent in one text but rare overall |
+| Character n-gram | A sequence of n characters, robust to misspellings |
+| Training set | Data the model learns from |
+| Validation set | Data used to choose models and settings |
+| Test set | Data used once, at the end, for an honest score |
+| Data leakage | Information unavailable at prediction time sneaking into training |
+| Stratified split | A split that keeps the class proportions the same in every part |
+| Loss | A number measuring how wrong the model is |
+| Gradient descent | Repeatedly stepping the weights downhill on the loss |
+| Linear regression | A weighted sum of features plus a constant, predicting a number |
+| Logistic regression | A linear score passed through a sigmoid, giving a probability |
+| Log loss | The classification loss that punishes confident mistakes |
+| Threshold | The probability above which you predict the positive class |
+| Confusion matrix | A table of true and false positives and negatives |
+| Precision | Of everything flagged, the share that was right |
+| Recall | Of all real positives, the share that was found |
+| F1 score | The harmonic mean of precision and recall |
+| ROC-AUC | The chance a random positive scores higher than a random negative |
+| PR-AUC | Area under the precision-recall curve; good for rare positives |
+| MAE | Mean absolute error, in the label's units |
+| RMSE | Root mean squared error; punishes big misses more |
+| R² | Share of the label's variation the model explains |
+| k-NN | Predicting from the k most similar training examples |
+| Decision tree | A learned flowchart of yes/no questions |
+| Random forest | Many randomised trees whose votes are averaged |
+| Gradient boosting | Trees added one after another, each fixing earlier errors |
+| SVM | A classifier that finds the widest margin between classes |
+| Naive Bayes | A probabilistic classifier assuming independent features |
+| Overfitting | Memorising training data and failing on new data |
+| Underfitting | Being too simple to capture the pattern |
+| Bias (statistical) | Error from a model's wrong assumptions |
+| Variance | Error from sensitivity to the particular training sample |
+| Regularisation | A penalty that keeps a model simple |
+| Cross-validation | Repeating training and validation on rotating folds |
+| Out-of-fold prediction | A prediction for a row from a model that did not train on it |
+| Grid search | Trying every combination of hyperparameter values |
+| Class weights | Making mistakes on a rare class count more in training |
+| Pipeline | A chain of preprocessing steps and a model, used as one object |
+| ColumnTransformer | Applies different steps to different groups of columns |
+| FeatureUnion | Applies several transformers to the same input and joins the results |
+| k-means | Clustering rows into k groups around centroids |
+| Silhouette score | How well each point fits its own cluster compared with the next |
+| PCA | Compressing features into a few directions of greatest variation |
+| Serialisation | Turning an object into bytes to save it to a file |
+| joblib | The usual library for saving and loading scikit-learn models |
+| Model card | A short record of a model's version, data, threshold and metrics |
+| Model registry | A service that stores model versions and tracks deployments |
+| Lifespan | FastAPI's start-up and shutdown hook, used to load the model once |
+| Data drift | Incoming data changing so it no longer resembles the training data |
+| Cascade | A cheap model handles confident cases; an expensive one handles the rest |
+
+## Exercises
+
+1. For each of these, write the problem type, the label, three features known at prediction time and the metric you would use: predicting NOX device battery hours left, deciding whether a BloodBridge donor will respond, and flagging a Pillpoint stock entry as a typo.
+2. Load `data/raw/pillpoint_sales.csv`, run `clean_sales` from section 37.4 and write five EDA findings in plain English, each backed by one number or chart.
+3. Find the leak: a BloodBridge dataset contains `distance_km`, `blood_group`, `minutes_to_accept` and `donor_rating_after_donation`. Which columns must you drop to predict `responded`, and why?
+4. Extend `LinearRegressionGD` from section 37.8 with an L2 penalty `alpha`. Show that larger `alpha` shrinks the weights, and compare your weights with scikit-learn's `Ridge` on scaled data.
+5. On the BloodBridge data, print the confusion matrix, precision and recall of the logistic regression at thresholds 0.5, 0.3 and 0.1. Explain to a non-technical BloodBridge manager which you would choose and why.
+6. Compute precision at 20 for the BloodBridge model: for each of 50 random groups of 200 test donors, notify the top 20 by probability and count how many responded. Compare with notifying the 20 nearest donors.
+7. Train a decision tree with `max_depth` from 1 to 15 and plot training and test ROC-AUC. Mark where underfitting ends and overfitting begins.
+8. Rebuild the BloodBridge model as a single `Pipeline` with the `NightFlag` transformer from section 37.16, then add a second custom transformer that adds `is_eligible` (`days_since_donation >= 90`). Tune one of its hyperparameters with `GridSearchCV`.
+9. Cluster the Pillpoint pharmacies with `k` from 2 to 7 **without** a `StandardScaler`. Compare the cluster averages with the scaled version and explain the difference.
+10. Run `scripts/make_sms.py` and `src/train_scam.py`. Then train the same model **without** removing duplicates. How do the cross-validated and test scores change, and why are the new numbers less trustworthy?
+11. Collect 30 messages of your own (at least 10 in Roman Urdu with unusual spellings, none containing real personal data), label them, and evaluate the saved model on them. Read every mistake and decide whether it is a model mistake or a labelling mistake.
+12. Change `TARGET_RECALL` to 0.99 and `MIN_PRECISION` to 0.95. Does a valid threshold exist? If not, what does the error message tell you to do, and what would you try first?
+13. Run the FastAPI service, call `/predict` and `/predict/batch` with `curl`, and add a test that a tampered model file (change one byte of a copy) makes start-up fail.
+14. Connect a Flutter screen to the service with the `ScamApi` class from section 37.20: a text field, a "Check" button, a red or green result card showing the probability, and a friendly error for empty input.
+
+## Interview questions
+
+> **Interview:** What is data leakage? Give two examples and explain how you prevent it.
+
+Data leakage is when information that will not be available at prediction time influences training, so offline scores are higher than real-world performance. One example is target leakage: using `minutes_to_accept` to predict whether a donor responds, when that value only exists after they respond. Another is train-test contamination: fitting a scaler or a TF-IDF vocabulary on the whole dataset before splitting, so the test rows shape the preprocessing. Duplicates across splits, random splits of time series and the same user in both sets are other forms. I prevent it by splitting first, putting all preprocessing inside a scikit-learn `Pipeline` so it is fitted only on training folds, using time-based or grouped splits where needed, deduplicating before splitting, and asking for every feature whether I would really know it at the moment the prediction is made.
+
+> **Interview:** Your scam classifier has 97% accuracy. Your manager is happy. What do you check before agreeing?
+
+I check the class balance first: if 97% of messages are safe, a model that always says "safe" also scores 97% and catches no scams. Then I look at the confusion matrix and at recall and precision for the scam class, because missed scams cost users money and false alarms cost trust. I check that the score comes from a held-out test set that was not used for tuning, that duplicates were removed before splitting, and that the threshold was chosen on validation data. Finally I compare with a simple baseline such as Naive Bayes and read a sample of the errors, since some may be labelling mistakes or a sign of a spurious feature.
+
+> **Interview:** Explain precision and recall, and which you would prioritise for ScamShield.
+
+Precision is the share of flagged messages that really are scams, so it measures false alarms. Recall is the share of real scams that were flagged, so it measures misses. Lowering the decision threshold raises recall and usually lowers precision. For ScamShield a missed scam can lead to a stolen OTP or lost money, while a false alarm makes a user double-check a genuine message, so I would prioritise recall, for example at least 95% on validation data. I would also set a precision floor, because if most warnings are false, users learn to ignore them and the high recall becomes useless. The final threshold is a product decision made with those two numbers.
+
+> **Interview:** What is the bias-variance trade-off and how do you diagnose which problem you have?
+
+Expected error on new data comes from bias, which is error from a model too simple to represent the pattern, variance, which is error from a model too sensitive to the particular training sample, and irreducible noise. Making a model more flexible lowers bias and raises variance. I diagnose it by comparing training and validation scores: both poor means high bias, so I add better features, use a more flexible model or reduce regularisation; a high training score with a much lower validation score means high variance, so I add data, regularise, simplify the model or use early stopping. A learning curve tells me whether more data would help: a gap that is still closing says yes, two flat curves say no.
+
+> **Interview:** Why use a scikit-learn `Pipeline` instead of calling each step yourself?
+
+A pipeline makes the preprocessing and the model one object. When it is fitted, each step is fitted only on the data passed to `fit`, so inside cross-validation or a grid search the imputers, scalers and vectorisers are refitted on each training fold and never see the validation rows, which prevents contamination. At prediction time the exact same transformations are applied in the same order, which removes a whole class of train-production mismatch bugs. It also lets you tune preprocessing hyperparameters alongside model ones with the `step__param` syntax, and save and deploy everything as a single file.
+
+> **Interview:** How did you choose the decision threshold for the scam model, and why not use the test set?
+
+I generated out-of-fold probabilities on the training set with `cross_val_predict`, so each message was scored by a model that had not seen it. From those I computed the precision-recall curve and chose, among thresholds reaching at least 95% recall and 90% precision, the one with the best precision. That threshold, 0.393, was frozen and saved in the model card, and only then did I score the test set once. If I had picked the threshold on the test set, the test score would no longer be an honest estimate, because the choice would be fitted to those particular messages, and production performance would be worse than reported.
+
+> **Interview:** Why do character n-grams help for Roman Urdu messages?
+
+Roman Urdu has no standard spelling, so the same word appears as "bhejain", "bhejen" and "bhejein", or "account", "acount" and "akaunt". A word-level model treats each spelling as an unrelated token, and rare spellings are dropped by `min_df` or never seen in training. Character n-grams break words into overlapping pieces such as "acc", "cou" and "unt", and different spellings share most of these pieces, so an unseen spelling still activates weights learned from familiar ones. In practice I combine word features, which capture phrases like "share otp", with `char_wb` features in a `FeatureUnion`. On new misspelled scam messages this raised the scam probability noticeably compared with words alone.
+
+> **Interview:** What are the risks of saving models with pickle or joblib, and how do you manage them?
+
+Loading a pickle file can execute arbitrary code, because the format can tell Python to call any function while rebuilding an object, so a malicious model file is effectively malware. I only load files my team produced, from storage only CI and the team can write to, and I check a SHA-256 hash recorded at training time before loading. For models from outside I prefer formats such as skops or ONNX. The other risk is compatibility: a model stores references to classes and functions by import path, so custom code must live in importable modules, and library versions must match, so I record `sklearn.__version__` in the model card, pin versions in the serving image and retrain rather than load old models in new library versions.
+
+> **Interview:** How would you serve a scikit-learn model in production with FastAPI?
+
+I load the model once in the FastAPI lifespan and store it on `app.state`, so requests never pay the loading cost, and the server fails at start-up if the file is missing or its hash does not match. Requests and responses are Pydantic models with length limits, so bad input gets a 422 before my code runs. The prediction endpoint is a plain `def` because `predict_proba` is CPU-bound and FastAPI runs `def` endpoints in a thread pool, which keeps the event loop free; I also offer a batch endpoint because vectorised prediction is much faster. Responses include the probability, the threshold and the model version, logs record the version but not private message text, tests use `TestClient` with the lifespan, and the Docker image pins the same scikit-learn version used for training.
+
+> **Interview:** If LLMs can detect scams, why build a TF-IDF and logistic regression model?
+
+The classic model costs practically nothing per message, answers in about a millisecond, runs on our own server so private messages do not leave it, is deterministic and easy to evaluate, and its weights can be inspected. It gives a baseline: any LLM approach must beat its recall and precision on the same test set to justify its cost and latency. It also works as the first stage of a cascade, answering confident cases directly and sending only the uncertain middle band to an LLM, which cuts LLM calls to a fraction of traffic. The LLM adds understanding of new scam stories and explanations in Urdu, and its verdicts on uncertain messages can become new labels for retraining the cheap model.
