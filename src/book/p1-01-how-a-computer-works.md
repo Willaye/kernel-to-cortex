@@ -187,6 +187,8 @@ console.log(9007199254740991n + 2n);      // 9007199254740993n  ← BigInt is ex
 
 > **Warning:** A PostgreSQL `bigint` ID can be larger than JavaScript's safe range. If your NestJS API sends it as a JSON number, the frontend may silently receive a slightly different ID and load the wrong record. This is why many APIs (Twitter/X, Discord) send large IDs as **strings** in JSON. Prisma returns `BigInt` columns as JavaScript `bigint` for this reason.
 
+> **Looking ahead:** Many older Unix systems store time as a signed 32-bit count of seconds since 1 January 1970. That counter runs out in January 2038, the same kind of overflow as the YouTube view counter above. Modern Linux, PostgreSQL and the major languages already use 64-bit time, but expect old embedded devices, file formats and database columns to cause bugs as that date gets closer. The work will look a lot like the Y2K clean-up of the late 1990s. What to learn now: when you pick a column type or a binary format, ask what its largest value is and when your data could reach it.
+
 ### Floating-point numbers: why 0.1 + 0.2 is not 0.3
 
 Numbers with a decimal point are called **floating-point** numbers. Try this in any browser console:
@@ -223,6 +225,8 @@ console.log(totalPaisa / 100);      // 1
 ```
 
 > **Difference:** **float vs decimal.** A *float* (`double` in Dart, `number` in JavaScript, `float` in Python) is fast and approximate, which is ideal for GPS coordinates, physics and AI. A *decimal* (`numeric` in PostgreSQL, `Decimal` in Python) is slower but exact, which is required for money and accounting.
+
+> **From the past:** On 25 February 1991, during the Gulf War, a US **Patriot** missile battery in Dhahran, Saudi Arabia, failed to stop an incoming Scud missile, and 28 American soldiers were killed. The system counted time in tenths of a second, and 0.1 cannot be stored exactly in binary, just like the example above. Each tick lost a tiny fraction, and after the battery had run for about 100 hours without a restart, its clock was off by about a third of a second. At Scud speeds, that was enough to look in the wrong part of the sky. The lesson for you: small rounding errors add up when you repeat a calculation many times, so never build long-running counters or money totals by adding floats again and again.
 
 ## 1.5 Storing text: ASCII, Unicode and UTF-8
 
@@ -286,6 +290,8 @@ JavaScript and Dart strings count length in **UTF-16 units**, not in characters,
 
 > **Tip:** Use UTF-8 everywhere: in your source files, in HTTP headers (`Content-Type: application/json; charset=utf-8`), and in your database (on most Linux installs PostgreSQL creates databases with `ENCODING 'UTF8'`; check with `\l` in psql). When you see broken text such as `Ø§Ù„`, it almost always means UTF-8 bytes were read with the wrong encoding somewhere.
 
+> **From the past:** In September 1992 **Ken Thompson** and **Rob Pike** of Bell Labs heard that a standards group was about to approve a byte format for Unicode that they thought was poor. Over dinner at a diner in New Jersey, they sketched a better design on a placemat. That design was UTF-8, and within a few days they had it running in their Plan 9 operating system. Its key choice was that every plain ASCII file is already valid UTF-8, so old English text and old tools kept working. The lesson for you: a new format wins when it does not force everyone to throw away what already works.
+
 ## 1.6 The hardware: the parts of the kitchen
 
 > **Analogy:** Back to the restaurant. The **CPU** is the chef who does the actual cooking. **Registers** are the chef's hands. The **cache** is the spice rack right next to the stove. **RAM** is the kitchen counter where today's ingredients are laid out. The **SSD** is the store room at the back. The **network** is a supplier in another city. The further away something is, the longer the chef waits for it.
@@ -319,6 +325,10 @@ lscpu          # model, cores, threads, cache sizes, architecture
 nproc          # number of logical CPUs available
 uname -m       # architecture: x86_64 or aarch64 (ARM)
 ```
+
+> **From the past:** In 1994 **Thomas Nicely**, a maths professor at Lynchburg College in Virginia, noticed that his Intel **Pentium** gave wrong answers for certain divisions. A few entries were missing from a lookup table that the chip's division circuit used, so some results were wrong after the fourth or fifth significant digit. Intel first said the error was too rare to matter for most users. Public anger grew, and Intel ended up offering replacement chips to anyone who asked, at a cost of hundreds of millions of dollars. The lesson for you: hardware can have bugs too, and hiding a known defect usually costs more than admitting it early.
+
+> **Looking ahead:** The `uname -m` command above prints either `x86_64` or `aarch64`, and the second answer is becoming far more common. Apple moved its Macs to its own ARM chips starting in 2020, AWS offers ARM servers called Graviton, and the open **RISC-V** design is spreading in small devices. Expect more of your laptops, phones and cloud servers to be ARM, and expect RISC-V to appear in more places. What to learn now: check that your Docker images and native packages are built for both architectures, and do not assume every machine is Intel or AMD.
 
 ### RAM (Random Access Memory)
 
@@ -357,6 +367,8 @@ A CPU has a few very smart cores (4 to 32) that are excellent at complicated ste
 > **The problem it solved:** 3D video games in the 1990s needed to calculate the colour of millions of pixels, 60 times per second. Each pixel needs the same small calculation. CPUs could not keep up, so companies built special chips for it; NVIDIA marketed the GeForce 256 (1999) as the first "GPU". In 2007 NVIDIA released **CUDA**, which let programmers use GPUs for any maths, not just graphics. In 2012 a neural network called **AlexNet**, trained on two gaming GPUs, won an image-recognition competition by a huge margin. That moment started the modern AI era.
 
 > **Difference:** **CPU vs GPU.** The CPU is a few expert chefs who can cook any complicated dish. The GPU is a thousand kitchen helpers who can each only chop onions, but together chop a mountain of onions in seconds. Neural networks are mostly "chop onions" work (multiplying huge tables of numbers), which is why AI runs on GPUs (Part VII).
+
+> **Looking ahead:** New laptop and phone chips from Apple, Qualcomm, Intel and AMD now include an **NPU** (neural processing unit), a third kind of processor built only for AI maths. Operating systems are starting to run features such as live captions and photo search on it instead of in the cloud. Expect more AI models to run directly on users' devices, which is cheaper and keeps data private. What to learn now: understand which work belongs on the CPU, the GPU and the NPU, and watch how small, compressed models are run on phones (Part VII).
 
 ### The memory hierarchy: why distance matters
 
@@ -426,6 +438,8 @@ strace -c ls      # a summary of every system call 'ls' used
 > **Difference:** **operating system vs kernel.** The kernel is the core that controls the hardware. The operating system is the kernel *plus* everything around it: the shell, system tools, the desktop, settings apps. Android and Ubuntu both use the **Linux kernel**, but they are very different operating systems.
 
 > **Difference:** **virtual machine vs container.** A *virtual machine* (VM) imitates a whole computer and runs a complete operating system with its own kernel inside it; it is heavy (gigabytes, slow to start). A *container* (Docker) shares the host's Linux kernel and only packages your app and its libraries; it is light (megabytes, starts in a second). You will use both in Part VI.
+
+> **From the past:** In January 2018 researchers, including a team at Google Project Zero, disclosed two families of CPU flaws called **Meltdown** and **Spectre**. To go faster, modern CPUs guess which instructions will come next and run them early. The researchers showed that these guesses left traces in the cache, and a normal program could measure those traces to read memory it was never allowed to see, including kernel memory. Operating systems were patched to separate kernel and user memory more strictly, which slowed down some programs that make many system calls. The lesson for you: the wall between kernel space and user space is a security boundary, and speed tricks in the hardware can quietly weaken it.
 
 ## 1.8 Programs, processes and threads
 
@@ -529,6 +543,8 @@ Future<List<dynamic>> parseHugeJson(String raw) {
   return Isolate.run(() => jsonDecode(raw) as List<dynamic>);
 }
 ```
+
+> **From the past:** Between 1985 and 1987 the **Therac-25**, a radiation therapy machine made by Atomic Energy of Canada Limited, gave several patients massive overdoses, and some of them died. One cause was a **race condition**: if an experienced operator typed and corrected the treatment settings very quickly, the software's tasks got out of step and set up the beam wrongly. Earlier models had hardware safety locks that would have stopped this, but the Therac-25 relied on software alone. The bug was hard to find because it only appeared with fast typing. The lesson for you: when several tasks share data, timing becomes part of your program's logic, and bugs that depend on timing often hide during testing.
 
 ## 1.10 Where your variables live: the stack and the heap
 
@@ -667,6 +683,8 @@ class _SearchBoxState extends State<SearchBox> {
 node --inspect dist/main.js   # then open chrome://inspect → take heap snapshots
 ```
 
+> **Looking ahead:** Memory bugs such as use-after-free are still a leading cause of security holes in software written in C and C++. Google and Microsoft have both reported that most of their serious security bugs are memory-safety problems, and the US government has published guidance urging a move to memory-safe languages. **Rust**, which prevents these bugs at compile time without a garbage collector, is now accepted in the Linux kernel and used in Android and Windows. Expect more system tools, drivers and runtimes to be written in Rust or other memory-safe languages. What to learn now: understand ownership, the stack and the heap well, because these ideas are the heart of how Rust works.
+
 ## 1.11 From your code to the CPU: compilers, interpreters and JIT
 
 The CPU understands only **machine code**: binary instructions written for its architecture (x86-64 or ARM64). Nobody writes machine code by hand any more. Every language needs a way to turn human-readable code into machine code.
@@ -758,6 +776,8 @@ SELECT name, blood_group FROM donors WHERE city = 'Gujrat';
 You never say "open this file, read line by line". PostgreSQL's **query planner** chooses the method: use an index, or scan the whole table. `EXPLAIN ANALYZE` shows the plan it chose (Part V).
 
 > **Difference:** **imperative vs declarative.** *Imperative* code gives step-by-step orders ("loop over every donor, check the city, add matches to a list"). *Declarative* code describes the result ("give me donors in Gujrat"). TypeScript, Dart and Python are mostly imperative. SQL, HTML, CSS, and Flutter's widget trees are declarative.
+
+> **Looking ahead:** **WebAssembly** (Wasm) is a compact binary format that browsers can run at close to native speed, and `flutter build web` can already target it. Code written in Rust, C++, Go and Dart can be compiled to Wasm, and the same format is now used outside browsers for plugins and small cloud functions. Expect Wasm to become a common second target next to JavaScript, especially for heavy work such as image editing and running small AI models in the browser. What to learn now: understand the difference between AOT, JIT and interpreted code in this section, because Wasm is simply one more compile target.
 
 ## 1.12 Files, paths and how project files connect
 

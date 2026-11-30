@@ -52,6 +52,8 @@ MongoDB is a **document database**. It answers the three pains like this:
 
 > **In one line:** NoSQL databases traded some of the strictness of relational databases for flexible shapes and easier horizontal scaling, and MongoDB is the leading document database in that family.
 
+> **Looking ahead:** The line between document and relational databases keeps getting thinner. PostgreSQL handles JSON well, and MongoDB has added multi-document transactions, schema validation and joins with `$lookup`. Projects that speak the MongoDB protocol on top of PostgreSQL, such as FerretDB, add to the overlap. Expect the choice between them to depend less on features and more on the shape of your queries, your team's skills and how you will run the database in production. What to learn now: learn both models well enough to explain, for a given app, which one fits and why.
+
 ## 30.2 The document model
 
 ### Databases, collections and documents
@@ -723,6 +725,8 @@ db.users.updateMany({}, [
 ```
 
 > **In one line:** Updates use operators such as `$set`, `$inc`, `$push`, `$addToSet` and `$pull`; each single-document update is atomic, and `upsert: true` inserts when nothing matches.
+
+> **From the past:** MongoDB's first storage engine, **MMAPv1**, used memory-mapped files and coarse locks: the earliest versions locked the whole server during a write, and later ones locked a whole database. Write-heavy apps hit this limit quickly. In December 2014 MongoDB bought **WiredTiger**, a storage engine company founded by Keith Bostic and Michael Cahill, who had earlier worked on Berkeley DB. WiredTiger brought document-level concurrency and compression, and it became the default engine in MongoDB 3.2. MMAPv1 was later removed. The lesson for you: the storage engine under a database decides how it behaves under load, so check how it locks before you trust it with heavy writes.
 
 ## 30.9 Delete
 
@@ -1510,6 +1514,8 @@ Benefits: far fewer documents and index entries, one read loads an hour of histo
 
 > **In one line:** Design MongoDB schemas around your queries: embed what is read together and bounded, reference what is shared or unbounded, and use patterns such as extended reference, bucket and computed to keep reads to one document.
 
+> **Looking ahead:** AI coding assistants are increasingly used to draft data models, and MongoDB is easy to start with because it accepts any shape. Expect more projects to begin with a schema suggested by an AI tool, and expect some of those designs to embed unbounded arrays or copy data without a plan to keep the copies in sync. Database tools are also likely to suggest more schema and index improvements on their own. What to learn now: the patterns in this section and the questions behind them, such as how big an array can grow and which reads happen together, so you can review a suggested schema before it reaches production.
+
 ## 30.14 Schema validation
 
 MongoDB can enforce rules on a collection with **JSON Schema** (`$jsonSchema`). This is your safety net when several apps or scripts write to the same database, or when someone edits data by hand.
@@ -1672,6 +1678,8 @@ await db.collection('payments').insertOne(doc, { writeConcern: { w: 'majority', 
 
 > **In one line:** One-document writes are always atomic; multi-document transactions (on replica sets) give all-or-nothing changes across documents, and write concern, read concern and read preference control durability, consistency and where reads go.
 
+> **From the past:** In MongoDB's early years, the official drivers sent writes without waiting for any reply from the server by default. These were **unacknowledged** writes: fast in benchmarks, but if a write failed because of a duplicate key or a crashed server, the application never found out. After years of complaints, MongoDB changed the default in November 2012, when it introduced the `MongoClient` class in its drivers, which waits for the server to acknowledge each write. Later versions went further and made `w: "majority"` the default. The lesson for you: defaults reflect the trade-offs a vendor chose at the time. Check the write concern your driver uses, and set it on purpose for data you cannot lose.
+
 ## 30.16 Replica sets and sharding
 
 ### Replica sets: copies for safety and uptime
@@ -1705,6 +1713,8 @@ Why use a replica set:
 A production replica set has at least **three** voting members, so a majority (two) can still elect a primary when one fails. Atlas creates a three-member replica set even on its free tier.
 
 > **Difference:** **replication vs backup.** Replication copies every change to other servers within milliseconds, including mistakes: if you run `deleteMany({})`, every secondary deletes the data too. A backup is a point-in-time copy you can go back to. You need both. Replication protects you from server failure; backups protect you from human and software errors.
+
+> **From the past:** In 2013 **Kyle Kingsbury** tested MongoDB replica sets with his **Jepsen** tool, which cuts the network between servers while clients keep writing. His results showed that during a network partition, MongoDB could lose writes it had already confirmed to the client. Two servers could briefly both act as primary, and when the network healed, the writes on one side were rolled back. MongoDB later redesigned parts of its replication protocol and worked with Jepsen to test the fixes. The lesson for you: "saved" means only what your write concern promises. Use `w: "majority"` for important data, and test how your app behaves during a failover.
 
 ### Sharding: splitting data across servers
 
@@ -1756,6 +1766,8 @@ Choosing a shard key is the most important sharding decision:
 > **Note:** Most apps never need sharding. A single well-indexed replica set handles a lot of data and traffic. Shard when you have measured that one replica set is not enough, not on day one. Atlas lets you move to a sharded cluster later, and resharding (changing the shard key) has been possible since MongoDB 5.0, though it is still a heavy operation.
 
 > **In one line:** A replica set keeps copies of the data on several servers with automatic failover; sharding splits a collection across several replica sets by a shard key when one set is no longer enough.
+
+> **From the past:** In October 2010 the location app **Foursquare** was down for most of a day. It stored check-ins in a sharded MongoDB cluster, and one shard had grown faster than the others until its data no longer fitted in memory. Requests then had to wait for the disk, and the shard slowed to a crawl. Adding a new shard did not help at once, because moving chunks took time and the old shard's data files stayed fragmented. The team at 10gen, MongoDB's company at the time, published a public account of what went wrong. The lesson for you: watch data size and memory on each shard, not just the cluster average, and add capacity before a shard is full.
 
 ## 30.17 MongoDB from Node.js: the official driver
 
@@ -2757,6 +2769,8 @@ Each change event has a **resume token** (`change._id`). Store the last one, and
 
 > **In one line:** Time series collections store measurements efficiently with automatic bucketing and expiry, and change streams let your app react to database changes in real time.
 
+> **Looking ahead:** More apps are being built around events: a change in the database triggers a notification, a search index update or an AI processing step. Change streams, and similar features such as logical replication in PostgreSQL, make the database itself a source of those events. Expect event-driven designs to become common even in small projects, often through managed services that turn database changes into triggers. What to learn now: how resume tokens work and how to write **idempotent** consumers, so a change processed twice after a restart does no harm.
+
 ## 30.23 MongoDB Atlas
 
 **Atlas** is MongoDB's managed cloud service. It runs on AWS, Google Cloud or Azure, and handles servers, replica sets, upgrades, backups and monitoring for you.
@@ -2812,6 +2826,8 @@ db.scans.aggregate([
 > **Real-world example:** ScamShield AI could store every confirmed scam with its embedding in Atlas. When a user pastes a new Urdu or English message, the API embeds it, runs `$vectorSearch` for the closest known scams, and gives those examples to the OpenAI model as context: "this looks like the 'Jazzcash verification' scam reported 214 times". The same database holds the scan history, the reports and the vectors, so there is one system to secure and back up.
 
 > **In one line:** Atlas is managed MongoDB with backups, monitoring, search and vector search; secure it with a least-privilege user, a strict IP access list and a secret connection string.
+
+> **Looking ahead:** MongoDB has moved search and vector search closer to the core database, and it has started to make these features available outside Atlas for self-managed servers too. Expect more AI apps to keep embeddings next to the documents they describe, so one query can filter by normal fields and search by meaning together. Dedicated vector databases will likely remain for very large or specialised workloads. What to learn now: how embeddings and similarity search work (Chapter 41), and how to design a document so that its text, metadata and vector stay in sync.
 
 ## 30.24 Security, operations and backups
 
@@ -2891,6 +2907,8 @@ db.system.profile.find().sort({ ts: -1 }).limit(5)   // the slowest recent ones
 
 > **In one line:** Secure MongoDB with authentication, private networking, least-privilege users and type-validated input (to stop NoSQL injection), back up with `mongodump` or Atlas, and test your restores.
 
+> **Looking ahead:** MongoDB already offers **Queryable Encryption**, which encrypts fields on the client so the server stores and searches data it cannot read, and it has been adding more query types to it. Privacy laws keep spreading, so expect more apps to encrypt sensitive fields such as phone numbers and health data on the client, in MongoDB and in other databases. What to learn now: the basics in this section, authentication, network rules and input validation, plus the idea of encrypting individual fields and keeping the keys outside the database.
+
 ## 30.25 MongoDB vs PostgreSQL
 
 | Topic | MongoDB | PostgreSQL |
@@ -2929,6 +2947,8 @@ db.system.profile.find().sort({ ts: -1 }).limit(5)   // the slowest recent ones
 > **Common mistake:** Choosing MongoDB "because it is easier to start" and then rebuilding a relational database inside it: references everywhere, `populate` on every endpoint, hand-written checks for things foreign keys would enforce, and transactions around every write. If you notice this, your data is relational. Move it to PostgreSQL, or redesign around embedding.
 
 > **In one line:** Choose MongoDB for document-shaped, fast-changing or very high-volume data, and PostgreSQL for relational data with integrity rules and transactions; many real systems use both.
+
+> **From the past:** In October 2018 MongoDB Inc. changed the licence of its community server from the AGPL to a new licence it had written, the **Server Side Public License** (SSPL). The SSPL requires any company that offers MongoDB as a service to publish the source code of its whole service stack, a rule aimed at large cloud providers. The Open Source Initiative did not approve it as an open-source licence, and Linux distributions such as Debian, Fedora and Red Hat Enterprise Linux dropped MongoDB from their packages. In January 2019 Amazon launched **DocumentDB**, its own database that is compatible with much of the MongoDB API. The lesson for you: a database's licence and owner are part of your technical choice, because they decide who can host it and what happens if the company changes course.
 
 ## 30.26 Putting it all together: the ScamShield AI scans module
 

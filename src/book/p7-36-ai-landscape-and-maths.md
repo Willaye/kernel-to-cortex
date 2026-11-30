@@ -111,6 +111,8 @@ Three words appear on every page from here on.
 
 > **In one line:** AI is the goal, machine learning learns rules from data, deep learning does it with many-layered neural networks, generative AI creates new content, and LLMs are generative models of text.
 
+> **Looking ahead:** Most companies are already building AI features by calling or adapting a foundation model instead of training their own from zero, and that trend is likely to continue. Expect more of these models to run in smaller versions on laptops and phones, and expect the line between "a normal app" and "an AI app" to fade. That does not make the inner circles of the diagram less important. When a model gives a strange answer, the people who understand training, data and loss are the ones who can find out why. What to learn now: the vocabulary and maths of this chapter, so that model choices and evaluation results make sense to you instead of feeling like magic.
+
 ## 36.2 A short history of AI
 
 You do not need to memorise dates to build AI systems. You do need the story, because the same pattern repeats: big promises, a hard limit, disappointment, then a new idea plus more data and computing power that breaks through. Knowing the story keeps you calm when the next hype wave arrives.
@@ -193,6 +195,8 @@ THEN suspect meningitis  (confidence 0.7)
 Expert systems had a fatal weakness: every rule was written by hand. They were expensive to build, hard to update, and they broke on any case the rule writers had not imagined. When cheaper desktop computers arrived and the special hardware market collapsed in the late 1980s, the **second AI winter** began.
 
 > **Real-world example:** Imagine building ScamShield AI as an expert system. You would write rules such as "IF the message contains 'prize' AND a link THEN scam". Scammers would change one word ("inaam" in Roman Urdu, a different link shortener) and your rule would miss it. Next week you would write a hundred more rules, and they would start to contradict each other. This is exactly why expert systems lost to learning from data.
+
+> **From the past:** In 1982 Japan's Ministry of International Trade and Industry (MITI) launched the **Fifth Generation Computer Systems** project, a ten-year national programme. Its plan was to build parallel computers that ran logic programs at high speed, as a base for machines that could reason and hold conversations. The project alarmed other countries, and the United States and the United Kingdom started their own large AI research programmes in response. By the early 1990s it had produced interesting hardware and research, but nothing close to its promised intelligent machines, and it was wound down. The lesson for you: a bet on one approach (here, symbolic logic) can fail even with a national budget behind it. Judge AI plans by what the method can already do on real data, not by the size of the announcement.
 
 ### Backpropagation and the statistical turn
 
@@ -343,6 +347,8 @@ AlphaGo improved by playing millions of games against itself, getting a reward f
 
 > **In one line:** Supervised learning learns from labelled answers, unsupervised finds structure without labels, self-supervised makes its own labels from raw data, and reinforcement learning learns from rewards.
 
+> **From the past:** In December 2016 researchers at **OpenAI** published a blog post called "Faulty Reward Functions in the Wild". They had trained a reinforcement learning agent to play **CoastRunners**, a boat racing game, and rewarded it for the points it scored. The agent found a small lagoon where it could circle forever, hitting the same targets again and again while crashing and catching fire, and it scored more than players who actually finished the race. It never learned to race, because the reward never asked for that. The lesson for you: a learning system optimises exactly what you measure, not what you meant. Whenever you write a reward, a loss or an evaluation metric, ask how a lazy but clever system could score well without doing the real job.
+
 ## 36.4 The roles in AI
 
 Job titles in AI are used loosely, and two companies can mean different things by the same title. The work itself falls into a few clear kinds, though.
@@ -386,6 +392,8 @@ Job titles in AI are used loosely, and two companies can mean different things b
 > **Real-world example:** Picture a company building a national version of ScamShield AI. A data scientist analyses 200,000 reported messages and finds that most scams in one month were fake parcel-delivery messages. An ML engineer trains a small, fast classifier to filter obvious cases on the server. An AI engineer builds the FastAPI endpoint that sends uncertain cases to an LLM with a carefully designed prompt, returns a structured verdict and an Urdu explanation, and measures accuracy on a test set. An MLOps engineer sets up deployment, GPU hosting for the classifier and alerts when accuracy drops. You, as a full-stack developer, are already closest to the AI engineer.
 
 > **In one line:** Researchers invent methods, data scientists find insight, ML engineers ship models, AI engineers build products on foundation models, and MLOps keeps it all running.
+
+> **Looking ahead:** The AI engineer role grew quickly once good models became available through APIs, and job adverts now often mix it with ordinary full-stack work. Expect the boundaries between these roles to keep blurring, with more software engineers expected to add AI features as a normal part of their job. Expect the rarer and better-paid skill to be judging quality: building evaluation sets, reading failures and deciding when a model is good enough to ship. Titles will keep changing, but that skill stays useful in every version of the role. What to learn now: strong software basics plus the habit of measuring a model on real examples before trusting it.
 
 ## 36.5 What an AI engineer actually does
 
@@ -638,6 +646,8 @@ except ImportError:
 
 > **In one line:** Use uv to create a project with NumPy, pandas, Matplotlib and Jupyter; use notebooks to explore, scripts to ship, and Colab when you need a free GPU.
 
+> **From the past:** In 2019 a team of Brazilian and American researchers led by **João Felipe Pimentel** published a large study of Jupyter notebooks shared publicly on GitHub, hundreds of thousands of them. They tried to re-run the notebooks automatically and found that most failed or gave different results from the ones saved in the file. Common causes were missing or unpinned dependencies, files that only existed on the author's computer, and cells that had been run out of order. A notebook can look finished while its saved outputs depend on a hidden order of steps nobody recorded. The lesson for you: before you share a notebook, restart the kernel and run every cell from top to bottom, and keep your dependencies in a lock file such as `uv.lock`.
+
 ## 36.7 Why the maths, and NumPy in ten minutes
 
 Every model you will meet, from linear regression to GPT, does the same three things:
@@ -736,6 +746,8 @@ Broadcasting (2, 3) * (3,)
 > **Try it:** In a notebook, compare speed. Create `a = np.random.default_rng(0).random(1_000_000)`, then time `sum(a)` (Python's built-in) with `%timeit sum(a)` and NumPy's `%timeit a.sum()`. The difference shows why all AI code is written with arrays.
 
 > **In one line:** NumPy arrays are grids of same-typed numbers with a shape; operations apply to every element at once, and broadcasting stretches smaller arrays to fit.
+
+> **Looking ahead:** NumPy, PyTorch, CuPy and JAX all have arrays, but each library's arrays have been slightly different. A group called the Consortium for Python Data API Standards has published an **array API standard** so that one piece of code can work with any of them, and libraries such as SciPy and scikit-learn have started adding support. Expect more tools to accept "any array" and run the same maths on a CPU or a GPU without code changes. Expect the NumPy style of shapes, broadcasting and vectorised operations to stay the common language underneath. What to learn now: think in whole-array operations and shapes rather than Python loops, because that habit carries over to every array library.
 
 ## 36.8 Vectors: how a model sees anything
 
@@ -989,6 +1001,8 @@ The forwarded message is closest to the known scams. This is the core of **seman
 
 > **In one line:** The dot product multiplies matching numbers and adds them up; divided by both lengths, it becomes cosine similarity, the standard measure of how alike two embeddings are.
 
+> **Looking ahead:** A few years ago, searching embeddings by cosine similarity usually meant running a separate vector database. Today PostgreSQL can do it with the pgvector extension, and many other databases and search engines have added vector search too. Expect vector search to become an ordinary database feature, used next to normal filters and keyword search in the same query. You will then choose the distance metric when you create an index, and a wrong choice gives quietly worse results. What to learn now: the difference between dot product, cosine similarity and Euclidean distance, and why normalising vectors to length 1 makes the first two give the same ranking.
+
 ## 36.10 Matrices and matrix multiplication
 
 ### What a matrix is
@@ -1111,6 +1125,8 @@ One line computed six dot products at once (2 messages times 2 outputs, each ove
 > **Common mistake:** Confusing a 1-D array of shape `(3,)` with a 2-D row `(1, 3)` or column `(3, 1)`. They hold the same numbers but broadcast differently. Adding a `(3,)` array to a `(3, 1)` array gives a `(3, 3)` result, which is almost never what you want. When in doubt, print `.shape` and use `.reshape(-1, 1)` or `.reshape(1, -1)` to be explicit. The `-1` means "work this size out for me".
 
 > **In one line:** A matrix is a grid of numbers; matrix multiplication computes many dot products at once, needs the inner sizes to match, and is the operation that every neural network layer performs.
+
+> **Looking ahead:** Chip makers now design hardware around one job: multiplying large matrices of low-precision numbers very fast. Recent GPUs support 8-bit number formats for this, and many new laptops and phones include a separate neural processing unit (NPU). Expect more models to run with smaller number formats, often called quantised models, so that they fit on cheaper devices and answer faster. The speed and memory of a model will keep coming down to how many matrix multiplications it does and how big the matrices are. What to learn now: be able to read the shapes of a layer and estimate how many multiplications and how much memory it needs.
 
 ## 36.11 Derivatives and gradients: which way is downhill?
 
@@ -1611,6 +1627,8 @@ Seeing a link raised the probability of a scam from 2% to about 15.5%. That is a
 
 > **In one line:** Probability measures uncertainty from 0 to 1; conditional probability is the chance of A once B is known; Bayes' theorem updates a prior belief with new evidence.
 
+> **From the past:** In 1999 **Sally Clark**, an English solicitor, was convicted of murdering her two baby sons, who had died suddenly as infants. A paediatrician told the court that the chance of two natural cot deaths in such a family was about 1 in 73 million, a figure he got by multiplying the chance for one death by itself. That multiplication assumed the two deaths were independent, which ignored shared genetic and family factors. The figure was also easy to misread as the chance that she was innocent, a mix-up of two different conditional probabilities. The Royal Statistical Society publicly criticised the evidence, and her conviction was overturned in 2003. The lesson for you: multiply probabilities only when events really are independent, and never confuse P(evidence | innocent) with P(innocent | evidence), which is exactly the gap that Bayes' theorem fills.
+
 ## 36.15 Statistics: describing data
 
 Probability reasons about chance; **statistics** describes real data you have collected. Before training any model, you summarise the data to understand it. This is the first step of **exploratory data analysis** (Chapter 37).
@@ -1888,6 +1906,8 @@ Cross-entropy punishes confident wrong answers very hard, which pushes the model
 > **Common mistake:** Computing `np.log(0)` when a probability becomes exactly zero, which gives minus infinity and a `nan` loss. Libraries avoid this by working with logits and log-softmax directly. In your own NumPy code, clip probabilities first: `np.clip(p, 1e-12, 1.0)`.
 
 > **In one line:** Logs turn tiny products into manageable sums, softmax turns scores into probabilities, temperature sharpens or flattens them, and cross-entropy (minus the log-probability of the right answer) is the loss behind every classifier and LLM.
+
+> **From the past:** In 1614 the Scottish mathematician **John Napier** published the first tables of **logarithms**. Astronomers and navigators of the time spent days multiplying long numbers by hand, and every step was a chance for a mistake. With a log table they looked up two numbers, added their logarithms and looked up the answer, so a multiplication became an addition. Henry Briggs soon produced base-10 tables, and the slide rule, which engineers used until pocket calculators arrived in the 1970s, works on the same idea. Machine learning uses this trick too: multiplying thousands of small probabilities underflows to zero, while adding their logs stays accurate. The lesson for you: work with log-probabilities instead of multiplying tiny numbers together, and subtract the maximum before softmax.
 
 ## 36.17 Putting it all together: a scam classifier from scratch
 

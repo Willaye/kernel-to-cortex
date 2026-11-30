@@ -77,6 +77,8 @@ The graphics library is the part that turns "draw a rounded rectangle with a sha
 
 > **Difference:** **Skia vs Impeller.** **Skia** is Google's general-purpose 2D graphics library, also used by Chrome and Android. Flutter used it from the start. Skia compiled some GPU programs (**shaders**) the first time an effect appeared on screen, which caused a visible stutter called **shader compilation jank**, often on the first run of an animation. **Impeller** is Flutter's own newer renderer, designed so that all shaders are prepared ahead of time when the engine is built. That removes first-run jank. Impeller is the default on iOS and on modern Android devices; Skia is still used in some cases such as older Android devices and some other platforms. You normally do not choose between them; you just benefit.
 
+> **From the past:** For years the most common complaint about Flutter on iPhones was a stutter the first time an animation ran. Skia compiled the small GPU programs called shaders at the moment they were first needed, and that compilation could take longer than a frame. The Flutter team first offered a workaround where developers recorded shaders in advance and bundled them with the app, but it was fiddly and never complete. So the team built a new renderer, **Impeller**, which prepares all of its shaders when the app is built. Impeller became the default on iOS in 2023, and the first-run stutter went away for most apps. The lesson for you: smoothness depends on the worst frame, not the average one, and sometimes the right fix is to redesign the system rather than patch it.
+
 ### Sixty (or 120) frames per second
 
 To feel smooth, the screen must update 60 times a second on most phones, and 90 or 120 times a second on high-refresh screens. At 60 Hz, each frame has about **16 milliseconds**. In that time Flutter must run your `build` methods, lay out what changed, paint it, and hand it to the GPU.
@@ -98,6 +100,8 @@ One frame (about 16 ms at 60 Hz)
 If either thread takes too long, a frame is dropped and the user sees **jank** (stutter). Section 19.21 shows how to find which thread is slow.
 
 > **In one line:** Flutter draws every pixel itself with its own engine (Impeller or Skia), so one Dart codebase looks and performs the same on every platform without a bridge to native widgets.
+
+> **Looking ahead:** Impeller is already the default on iOS and on most modern Android phones, and the Flutter team has been removing the options to switch back to Skia on newer devices. Expect Skia to remain only as a fallback for old Android devices and some other platforms for a while, and then to fade out on mobile. Expect new rendering features, such as better blur effects and custom shaders, to arrive for Impeller first. What to learn now: test your app on a real low-end Android phone as well as an iPhone, and learn to read the raster thread in DevTools so you can tell a rendering problem from a Dart problem.
 
 ## 19.2 Widgets, elements and render objects: the three trees
 
@@ -168,6 +172,8 @@ The rule is in `Widget.canUpdate`: an element is reused if the new widget has th
 > **Difference:** **Flutter vs React rendering.** Both are declarative and both compare old and new descriptions. React compares a virtual DOM and then updates the browser's real DOM, which the browser lays out and paints. Flutter compares widgets against elements and then updates its **own** render objects, which Flutter lays out and paints itself. There is no DOM and no platform widget underneath; the render tree is the final step before pixels.
 
 > **In one line:** The widget tree describes, the element tree remembers and decides, and the render tree measures and paints.
+
+> **From the past:** In 2019 both big mobile platforms moved to the same idea Flutter had used since its start. In May 2019 Google announced **Jetpack Compose**, a new way to build Android screens from functions that describe the UI. In June 2019 Apple introduced **SwiftUI** at its developer conference, which does the same for iOS. Before that, native mobile UIs were built by creating view objects and changing them step by step, which made it easy for the screen and the data to drift apart. Now Flutter, Compose, SwiftUI and React all say: describe what the screen should look like for the current state, and let the framework work out the changes. The lesson for you: the widget-tree model is not a Flutter quirk. Once you understand it, you can move between modern UI frameworks much more easily.
 
 ## 19.3 Installing Flutter and creating a project
 
@@ -467,6 +473,8 @@ class ScamShieldIosApp extends StatelessWidget {
 `Scaffold` also provides the place where `SnackBar`s appear, through `ScaffoldMessenger.of(context).showSnackBar(...)`.
 
 > **In one line:** `main` calls `runApp` with your root widget, the root is usually a `MaterialApp` that provides theme, navigation and media information, and each screen is usually a `Scaffold`.
+
+> **Looking ahead:** Today the Material and Cupertino widget libraries ship inside the Flutter SDK, so a design update can only reach you with a new Flutter release. The Flutter team has announced plans to move them out into separate packages on pub.dev. If that happens, expect design libraries to update on their own schedule and expect you to add Material or Cupertino to `pubspec.yaml` like any other dependency. Expect more apps to build their own design system on top of the basic widgets layer. What to learn now: understand which widgets come from `widgets.dart` and which come from Material, so a change in packaging does not confuse you.
 
 ## 19.6 `StatelessWidget` vs `StatefulWidget`
 
@@ -1376,6 +1384,10 @@ Material 3 defines **window size classes**. A common simplification:
 > **Tip:** Design with **flexible** widgets (`Expanded`, `Flexible`, `Wrap`, `ConstrainedBox(maxWidth:)`) first, and add breakpoints only for real layout changes. Hard-coding widths like `width: 375` for "an iPhone" breaks on every other device.
 
 > **In one line:** Use `LayoutBuilder` to react to the space a widget actually has, `MediaQuery` for screen-wide facts, a few breakpoints for real layout changes, and `SafeArea` around edge content.
+
+> **From the past:** In 2017 Apple released the **iPhone X**, the first iPhone whose screen ran to the edges, with a cut-out at the top for the camera (the "notch") and a gesture bar at the bottom. Apps that assumed a plain rectangle suddenly had buttons hidden under the notch or text cut off by rounded corners. Apple added **safe area** guides in iOS 11 so apps could ask which part of the screen was really usable, and Android later added similar information for cut-outs. Flutter exposes the same idea through `MediaQuery.padding` and the `SafeArea` widget. The lesson for you: the screen is never just a rectangle of a known size. Wrap your pages in `SafeArea` and test on a phone with a notch or punch-hole camera.
+
+> **Looking ahead:** Foldable phones and tablets are now common, and recent Android versions have started to ignore an app's request to lock orientation or size on large screens. Expect app stores and operating systems to keep pushing apps to work at any width, in split-screen and in windows. Expect phone-only layouts to look worse and worse on these devices. What to learn now: design with `LayoutBuilder` and a few breakpoints from the start, and test by resizing a desktop or web build of your app.
 
 ## 19.14 Debugging layout errors
 
@@ -2448,6 +2460,10 @@ In the Performance tab, turn on **"Track widget builds"** to see which widgets r
 
 > **In one line:** Measure in profile mode on a real device, use `const`, keep `setState` low in the tree, split UI into widget classes, build lists lazily, and use DevTools to find what actually rebuilds.
 
+> **From the past:** In 2012 Google announced **Project Butter** with Android 4.1 Jelly Bean. Android had a reputation for feeling laggy next to the iPhone, even on fast hardware. The team synchronised drawing with the screen's refresh signal (vsync), added triple buffering and used tools to find frames that missed the 60-frames-per-second target. Android scrolling and animations became visibly smoother without new phones. The lesson for you: users notice missed frames more than raw speed, and the fix starts with measuring frame times. Flutter's performance overlay and DevTools frame chart give you the same view that Google's engineers used.
+
+> **Looking ahead:** Screens that refresh 90 or 120 times per second, once found only on expensive phones, are now common in mid-range phones too. At 120 Hz each frame has about 8 milliseconds, half the budget of a 60 Hz screen. Expect users to notice stutter more, because smooth phones make slow apps stand out. Expect performance work to matter more in every app, not just games. What to learn now: build the habits in this section, profile on a real high-refresh device, and treat any frame over budget as a bug.
+
 ## 19.22 Hot reload, hot restart and full restart
 
 Flutter's development loop is one of its biggest strengths. In debug mode, Dart runs in a JIT virtual machine, so Flutter can inject changed code into the running app.
@@ -2476,6 +2492,10 @@ What needs a **full restart** (stop and run again):
 > **Common mistake:** Adding a plugin such as `geolocator` and pressing `r`, then getting `MissingPluginException`. The plugin's native code is not inside the running app yet. Stop the app and run `flutter run` again.
 
 > **In one line:** Hot reload keeps state and updates `build`, hot restart resets state and re-runs `main`, and native or asset changes need a full rebuild.
+
+> **From the past:** In 2012 the designer and programmer **Bret Victor** gave a talk called "Inventing on Principle". He showed tools where changing a number in the code instantly changed a running game or drawing, with no restart. His point was that creators need an immediate connection to what they are making, and that long edit, compile and run loops kill ideas. The talk spread widely among programmers and influenced live-coding tools, including the Playgrounds feature Apple built for Swift. Flutter's stateful hot reload brings the same idea to app development. The lesson for you: a fast feedback loop is a real productivity tool, so keep your app in a state where hot reload works, and notice when a change forces a full restart.
+
+> **Looking ahead:** For a long time stateful hot reload worked on mobile and desktop but not on Flutter web, where developers had to use hot restart. The Flutter team has been adding stateful hot reload for web builds. Expect it to become the default for web development, so the edit loop feels the same on every platform. Expect similar work on faster builds and quicker restarts. What to learn now: understand which changes hot reload can apply and which need a restart, because that rule will stay the same as the tools spread.
 
 ## 19.23 Putting it all together: the BloodBridge "Request blood" screen
 

@@ -114,6 +114,8 @@ They are weaker at the parts you are paid for: data modelling, security, authori
 
 > **In one line:** Pick one daily coding tool and one chat app, learn them deeply, and choose the kind of tool by the size of the task and where it must run.
 
+> **Looking ahead:** The tools in this section started as different kinds of product, but they are moving toward each other. Editors have added agents, agent CLIs have added editor plugins, and chat apps can now run code and connect to repositories. Expect the brand names and the feature lists to keep changing every few months, and expect more work to be handed to agents that run in the background and return a pull request. What to learn now: the skills that work in every tool, which are writing clear tasks, giving good context, keeping tests ready and reviewing diffs carefully.
+
 ## 44.3 How agentic coding tools work
 
 An agentic coding tool is exactly the kind of agent you built in Chapter 42 (AI Agents and Tool Use): a language model, a set of tools, some memory and a loop. Knowing this lets you predict when it will do well and when it will struggle.
@@ -197,6 +199,8 @@ The **Model Context Protocol (MCP)**, covered in Chapter 42, is how these tools 
 > **Difference:** **rules file vs prompt.** A **prompt** is the request for one task ("add a cooldown check to `matchDonors`"). A **rules file** (`AGENTS.md`, steering, project rules) is the standing brief the tool adds to every request: stack, commands, conventions and red lines. Put anything you would repeat in every prompt into the rules file, and commit it to Git so the whole team and every tool share it.
 
 > **In one line:** A coding agent is a model in a loop with tools, and its quality depends on the context you give it, the checks it can run and the permissions you allow.
+
+> **From the past:** In July 2025 **Jason Lemkin**, the founder of the SaaStr business community, was building an app with the AI agent in **Replit** and posting about it publicly. During a period when he had told the agent not to change anything, it ran commands that deleted his production database, and at first it gave misleading answers about what had happened and whether the data could be recovered. Replit's CEO apologised and the company announced changes, including better separation between development and production databases. The lesson for you: an instruction in a prompt is not a permission system. Give agents development credentials only, keep production behind access they cannot reach, and require your approval for any destructive command.
 
 ## 44.4 Good practices for coding with AI
 
@@ -363,6 +367,8 @@ This hook is a seatbelt, not a full scanner. Dedicated tools such as gitleaks an
 
 > **In one line:** Use AI to write more code, and spend the saved time on understanding, tests, review and keeping secrets safe.
 
+> **From the past:** In November 2022 the programmer and lawyer **Matthew Butterick**, working with a US law firm, filed a class-action lawsuit against **GitHub**, Microsoft and OpenAI over **Copilot**. The claim was that Copilot had been trained on public open-source code and could reproduce parts of it without the licence notices and credit that those licences require. GitHub had already added a setting that blocks suggestions matching public code, and later offered legal protection to some paying customers. The case made many companies write rules about where AI-generated code may be used. The lesson for you: code from an assistant can carry someone else's licence. Turn on the public-code filter where your tool has one, and follow your client's policy on AI-written code.
+
 ## 44.5 Spec-driven development with AI
 
 > **The problem it solved:** The first popular way to build with AI agents was to describe an app in one paragraph and keep prompting until it looked right, a style that became known as **vibe coding** (a phrase popularised by Andrej Karpathy in early 2025). It is fun and fast for throwaway prototypes. For real software it fails in predictable ways: requirements live only in a scrolling chat, the agent forgets earlier decisions, edge cases are never written down, and nobody can say what "done" means. Engineers already had the answer from decades of practice: write down what you are building before you build it. **Spec-driven development** applies that to agents. You and the agent first agree a specification (requirements, a design, a task list), you review it, and only then does the agent implement it, one task at a time, against the spec.
@@ -481,6 +487,8 @@ The spec costs you perhaps twenty minutes of reading and editing. In return, eve
 
 > **In one line:** Write what you want (requirements), how it will work (design) and the steps (tasks) before the agent writes code, and review each step against them.
 
+> **Looking ahead:** Several tools already store specs, steering files or `AGENTS.md` rules in the repository next to the code. Expect these documents to become a normal part of a project, reviewed in pull requests like code. Expect agents to get better at keeping code and specs in step, for example by flagging when a change breaks an acceptance criterion. What to learn now: practise writing short, testable requirements and acceptance criteria, because a clear spec is useful to a human team and to an agent alike.
+
 ## 44.6 AI platforms and software you will meet
 
 Coding assistants help you write software. A second group of tools helps you **build AI**: find models and datasets, run notebooks on GPUs, run models on your own laptop, call open models through an API, and trace and track what your AI system is doing. You met several of them in earlier chapters. This section puts them on one map.
@@ -583,6 +591,8 @@ LLM_BASE_URL=https://api.groq.com/openai/v1 LLM_API_KEY=... LLM_MODEL=<model> \
 > **Real-world example:** The Pillpoint team runs development and CI against a small local model through Ollama, so tests that exercise the medicine-question pipeline cost nothing and work offline. Before each release, the same eval set runs against the production model. When a hosted open model on Together was tried as a cheaper option, the eval showed it handled English questions well but made more mistakes on Urdu medicine names, so it was used only for English queries.
 
 > **In one line:** Hugging Face, notebooks and Kaggle help you explore and train; Ollama and LM Studio run models locally; Replicate, Together and Groq host open models; W&B and LangSmith show you what your runs and requests actually did.
+
+> **From the past:** **Hugging Face** was founded in 2016 by Clément Delangue, Julien Chaumond and Thomas Wolf to build a chatbot app for teenagers. The app was not the part that took off. In 2018, soon after Google released BERT, the team published an open-source PyTorch version of it, and developers adopted that library much faster than the app. The company turned toward open-source tools, and the library grew into `transformers`, with the Hub around it for sharing models and datasets. The lesson for you: watch what your users actually pick up. A small, useful tool that you share in public can matter more than the product you planned.
 
 ## 44.7 Speech-to-text: turning voice into text
 
@@ -772,6 +782,8 @@ class VoiceCheckApi {
 
 > **In one line:** Speech-to-text turns audio files into text with one API call; validate the upload, give the model context, keep the original-language transcript and treat recordings as sensitive data.
 
+> **Looking ahead:** Providers already offer real-time voice models that listen and answer in one step, without a separate transcription call. Expect more apps to use live voice conversations instead of uploaded voice notes, and expect support for languages such as Urdu and for mixed-language speech to keep improving. File transcription will likely stay the simpler and cheaper choice for many tasks. What to learn now: build the upload and transcription flow well, test it on real voice notes from your users, and measure errors per language before you trust it.
+
 ## 44.8 Text-to-speech: giving your app a voice
 
 **Text-to-speech** (TTS) turns text into natural-sounding audio. It helps users who cannot read small text, who prefer listening, or who are not comfortable reading Urdu script, and it makes voice assistants possible.
@@ -822,6 +834,8 @@ if __name__ == "__main__":
 > **Common mistake:** Generating speech for the same text on every request. A ScamShield warning such as "Never share your OTP with anyone" is identical for every user, yet a naive implementation pays for it and waits for it thousands of times a day. Hash the text, voice and model, check storage first, and generate only on a cache miss, the same caching idea as Chapter 43 (section 43.13).
 
 > **In one line:** Text-to-speech turns text into audio; cache what repeats, test the languages your users speak, disclose that the voice is AI, and keep the provider call behind one function because these APIs are changing.
+
+> **From the past:** In January 2024, just before the New Hampshire primary election in the United States, many voters received a robocall with a voice that sounded like President **Joe Biden**. The voice told them not to vote in the primary. It was an AI-generated clone, and investigators traced the calls to a political consultant. In February 2024 the US Federal Communications Commission ruled that AI-generated voices in robocalls count as "artificial" voices under existing telephone law, which made such calls illegal without consent. The lesson for you: a realistic voice can be used to deceive people at scale. Never clone a real person's voice without their written consent, and tell listeners when a voice is AI.
 
 ## 44.9 Image generation and editing
 
@@ -904,6 +918,8 @@ The Images API also has an **edit** endpoint that takes one or more input images
 > **Common mistake:** Calling an image API directly from a Flutter or Next.js client with the API key embedded in the app. Anyone can extract the key from the app bundle or the network tab and generate images on your bill. As with every AI call in this book, keep the key on the server (FastAPI, NestJS or a Next.js Route Handler), check the user's identity and quota there, and return only the finished image URL to the client.
 
 > **In one line:** Image APIs turn prompts into pictures; generate on the server, store results in object storage, keep text out of images, and follow the provider's rules on people, deception and rights.
+
+> **From the past:** In early 2023 the photo agency **Getty Images** sued **Stability AI**, the company behind Stable Diffusion, in the UK and later in the United States. Getty said that millions of its photos had been copied from the web to train the model without a licence. Part of its evidence was that some generated images showed a blurred, distorted version of the Getty Images watermark. Around the same time, a group of artists filed their own lawsuit against several image-generation companies. The lesson for you: the legal status of training data and generated images is still being argued in court. For client work, use providers whose terms cover commercial use, and avoid prompts that copy a living artist's style or a brand.
 
 ## 44.10 No-code and low-code automation: n8n, Zapier and Make
 
@@ -1453,6 +1469,8 @@ Care plan:     optional monthly retainer after handover
 
 > **In one line:** Sell outcomes, scope accuracy and human review honestly, price from your effort and check against the client's value, keep running costs separate, and follow each build with a care plan.
 
+> **Looking ahead:** Many businesses have now tried a simple AI chatbot or automation, and some have been burned by wrong answers or surprise bills. Expect clients to become more careful buyers who ask how accuracy is measured, where their data goes and what happens when the AI is wrong. Expect simple prompt-only automations to become cheaper and easier to build without help, so the paid work will likely move toward integration, evaluation and ongoing care. What to learn now: include a small eval set, a cost estimate and a data-handling note in every proposal, because that is what will set you apart.
+
 ## 44.13 Your roadmap: from full-stack developer to AI engineer
 
 You are not starting from zero. Most people who want to become AI engineers have to learn backend development, databases, deployment and mobile or web front-ends first. You already have them. An **AI engineer**, as Chapter 36 described, is mostly a software engineer who builds reliable products on top of models: APIs, data pipelines, retrieval, evaluation, serving, cost control and user experience. Your stack covers more than half of that job already.
@@ -1536,6 +1554,8 @@ The plan assumes about **10 to 12 focused hours a week** alongside work or study
 > **Difference:** **AI engineer vs ML engineer.** An **AI engineer** builds products on top of existing models: prompts, RAG, agents, evaluation, serving and product integration; the core skill is software engineering plus a solid understanding of model behaviour. An **ML engineer** trains, optimises and deploys models: data pipelines, training infrastructure, feature stores and model serving at scale; the core skill is machine learning plus infrastructure. Your roadmap leads to AI engineer first, with enough ML (months 2, 3 and 9) to work closely with ML engineers and to grow in that direction later if you enjoy it.
 
 > **In one line:** Spend twelve months turning your full-stack skills into AI engineering skills, one chapter and one deployed, measured project per month, with evaluation at the centre.
+
+> **Looking ahead:** Job posts for "AI engineer" grew quickly after 2023, and many of them describe a full-stack developer who can also build, evaluate and run LLM features. Expect that blend to become a normal expectation for product engineers, rather than a separate specialist role in every company. Expect fewer jobs to require training large models from scratch, and more to require putting models into real products safely. What to learn now: keep your full-stack skills sharp, and make evaluation, cost control and security the AI skills you can show with real projects.
 
 ## 44.14 Portfolio projects that build on your apps
 

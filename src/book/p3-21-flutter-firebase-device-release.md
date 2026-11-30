@@ -92,6 +92,8 @@ Firebase has two plans. **Spark** is free with daily limits and no billing accou
 
 > **In one line:** Firebase is a set of Google-run backend services your app uses directly; in your stack it handles delivery, crashes and analytics while NestJS and PostgreSQL keep the business data.
 
+> **Looking ahead:** Firebase has been growing beyond its original NoSQL roots. Google added **Data Connect**, which gives Firebase apps a PostgreSQL database through Cloud SQL, and has added AI features such as SDKs for calling Gemini models from the app and the Genkit framework for server-side AI code. Expect Firebase to keep moving toward a full app platform that mixes managed SQL, AI and the classic services. Expect the line between "use Firebase" and "run your own backend" to blur, as teams pick individual Firebase products next to their own servers. What to learn now: understand what each Firebase product does and costs, so you choose them one at a time instead of all or nothing.
+
 ## 21.2 Connecting Flutter to Firebase with the FlutterFire CLI
 
 **FlutterFire** is the official set of Flutter plugins for Firebase. The **FlutterFire CLI** is a command-line tool that registers your Android, iOS and web apps in a Firebase project and writes the configuration files for you. In the past you downloaded files by hand and edited Gradle scripts; the CLI replaces almost all of that.
@@ -459,6 +461,8 @@ Your PostgreSQL `users` table then stores the Firebase `uid` as a unique column,
 
 > **In one line:** Firebase Auth manages accounts and issues ID tokens; the app sends the token to NestJS, which verifies it with `firebase-admin` and trusts only the `uid` inside it.
 
+> **Looking ahead:** In 2022 Apple, Google and Microsoft committed to support **passkeys**, sign-in credentials stored on the phone and unlocked with a fingerprint or face scan instead of a typed password. Passkeys cannot be phished, because they only work on the real website or app they were made for. Expect more apps to offer passkeys first and passwords second, and expect Firebase and other auth services to make passkey sign-in easier to add. Expect passwords and SMS codes to stay as fallbacks for years, because not every user has a suitable device. What to learn now: understand how public-key sign-in differs from passwords, and design your auth flow so a new sign-in method can be added without rewriting the rest.
+
 ## 21.4 Cloud Firestore basics
 
 **Cloud Firestore** is Firebase's NoSQL **document database**. The app reads and writes it directly through the SDK, receives live updates when data changes, and keeps a local cache so it works offline. It is the opposite design to your NestJS + PostgreSQL stack, and knowing both helps you choose well.
@@ -721,6 +725,8 @@ firebase emulators:start         # run Firestore, Auth and more locally for test
 > **Real-world example:** **BloodBridge** uses PostgreSQL because its core query, "eligible donors of a compatible group within 10 km who last donated more than 90 days ago", needs PostGIS, joins and date arithmetic. A small chat between a hospital and a donor, on the other hand, would fit Firestore well: simple documents, real-time updates, offline support, and little need for reporting.
 
 > **In one line:** Firestore is a real-time document database the app uses directly, protected by security rules; it suits simple, live, per-user data, while relational, geospatial and reporting data belongs in PostgreSQL.
+
+> **From the past:** In July 2025 **Tea**, a dating-safety app for women, confirmed that attackers had downloaded thousands of user images, including selfies and photos of ID cards that users had uploaded to verify their accounts. The files were in an older storage system that the company had not locked down, and reports said it was a Firebase storage bucket that anyone who found its address could read. Firebase was not hacked. The storage was simply left without rules that limited who could read it. The lesson for you: with Firebase the client talks to the database directly, so security rules are your only wall. Start every project with rules that deny everything, add access one path at a time, and delete old data you no longer need.
 
 ## 21.5 Firebase Cloud Messaging in depth
 
@@ -1298,6 +1304,8 @@ adb shell setprop debug.firebase.analytics.app .none.
 
 > **In one line:** Crashlytics catches every Flutter and async error with context; Analytics records meaningful events; together they show you what is happening on phones you will never touch.
 
+> **From the past:** On 6 May 2020 many popular iPhone apps, including Spotify, TikTok, Pinterest and Venmo, began crashing the moment they opened. None of those companies had released an update. All of them included Facebook's iOS SDK for login or analytics, and a change on Facebook's servers sent the SDK data it did not expect, which crashed it during app start-up. The same thing happened again in July 2020. Crash reporting tools showed the spike within minutes, but the apps could not fix it until Facebook reverted the change. The lesson for you: every third-party SDK runs inside your app with your app's reputation. Add SDKs only when you need them, watch Crashlytics after any outside change, and make sure start-up code survives a failing dependency.
+
 ## 21.7 Runtime permissions with `permission_handler`
 
 Modern phones protect sensitive features behind **runtime permissions**: the app must ask, and the user can say no. This is the "licence" part of our mall analogy.
@@ -1428,6 +1436,8 @@ Future<bool> askWithExplanation(
 > **Tip:** Ask for the **smallest** permission that works. If you only need a photo the user picks, use the system photo picker (section 21.10), which on Android 13+ and iOS needs **no** permission at all. If approximate location is enough, do not ask for precise.
 
 > **In one line:** Declare each permission in the manifest or `Info.plist`, request it in Dart at the moment of use with an explanation, and handle granted, denied and permanently denied separately.
+
+> **Looking ahead:** Each new Android and iOS version has made permissions narrower: one-time access, approximate location, access to only selected photos, and system pickers that need no permission at all. Google Play now also asks apps to justify some broad permissions, such as full access to photos, and rejects apps that cannot. Expect this trend to continue, with more data reached through system pickers and more permissions that the store reviews. Expect apps that ask for too much to be rejected or distrusted. What to learn now: design each feature to work with the smallest permission, and handle "denied" and "limited" as normal states, not errors.
 
 ## 21.8 Location and GPS with `geolocator`
 
@@ -1617,6 +1627,8 @@ Google Play also asks you to declare each foreground service type you use in Pla
 > **Real-world example:** In **NOX**, the device app starts tracking from a visible "Start monitoring" screen, which launches the `geolocator` foreground service with a permanent notification. Each position goes into a local queue; a Socket.IO emitter sends the newest point every 10 seconds while connected and uploads the queue in bulk after reconnecting. When the server sees no position for five minutes, it sends a high-priority FCM alert to the group admin: "Device offline or tracking stopped".
 
 > **In one line:** Check the location service and permission, read positions with `getCurrentPosition` or a filtered stream, and for background tracking prefer a visible foreground service on Android and Background Modes on iOS, justified to the user and the stores.
+
+> **From the past:** In January 2018 an Australian student noticed that the global heatmap published by **Strava**, a fitness app, showed the running routes of soldiers at military bases in several countries. Each user had only shared their own workouts, but the combined map revealed the outlines and patrol routes of sites that were meant to be secret. Militaries reviewed their rules for fitness trackers, and Strava made it easier to opt out of the heatmap. The lesson for you: location data is sensitive even when each point seems harmless, and combining many points reveals much more. For an app like NOX, collect only what the feature needs, keep it for as short a time as possible, and never publish location data without thinking about what the combined picture shows.
 
 ## 21.9 Maps with `google_maps_flutter`
 
@@ -2870,6 +2882,8 @@ flutter build appbundle --release --flavor prod --dart-define-from-file=config/p
 
 > **In one line:** Sign releases with your own upload key (kept out of Git and backed up), let Google hold the app signing key, build an AAB for Play and APKs for direct installs, and meet Play's current target API level.
 
+> **From the past:** In July 2013 the mobile security company **Bluebox Security** revealed a flaw in Android that it called the "Master Key" bug. An APK is a ZIP file, and Android checked the signature against one copy of a file inside it but could install a different copy with the same name. An attacker could therefore change the code inside a real, signed app without breaking its signature, so the change looked like a genuine update. The flaw affected most Android devices of the time, and Google patched it and added checks to Google Play. The lesson for you: signing only protects users if the checking code is correct, which is one reason newer APK signature schemes sign the whole file. Keep your build tools updated and let Gradle use the current signature schemes.
+
 ## 21.18 iOS signing basics and builds
 
 iOS signing has more moving parts than Android, but Xcode's **automatic signing** handles most of them once you understand the vocabulary.
@@ -2909,6 +2923,8 @@ flutter build ipa --release
 > **Common mistake:** Push notifications work in a development build but not in TestFlight. Development builds use the APNs **sandbox** and TestFlight/App Store builds use **production** APNs. A single APNs **auth key** (`.p8`) in Firebase works for both, which is why it is preferred over the older per-environment certificates. Also check that the Push Notifications capability is in the release provisioning profile.
 
 > **In one line:** iOS needs a paid developer account, a bundle ID, a certificate and a provisioning profile with the right capabilities; let Xcode manage signing automatically, then `flutter build ipa` and upload to App Store Connect.
+
+> **From the past:** In September 2015 security researchers found malware called **XcodeGhost** inside apps on Apple's App Store, including a version of the very popular chat app **WeChat**. The developers had not written it. They had downloaded copies of Xcode from fast local file-sharing sites in China instead of from Apple, and those copies had been modified to add hidden code to every app they built. The apps were then signed correctly by their own developers and passed App Store review. Apple removed the affected apps and made official Xcode downloads easier to get in China. The lesson for you: code signing proves who built an app, not that the build tools were clean. Download Xcode, Android Studio and the Flutter SDK only from their official sources.
 
 ## 21.19 Publishing to Google Play
 
@@ -2965,6 +2981,8 @@ Under **Policy and programs**, **App content**, Play requires several forms befo
 
 > **In one line:** Publishing on Play needs a verified account, a complete listing, honest content declarations, a signed AAB on a testing track, and for new personal accounts a 14-day closed test with 12 testers before production.
 
+> **Looking ahead:** In 2025 Google announced that certified Android devices will only install apps from developers who have verified their identity with Google, including apps installed from outside the Play Store, rolled out in stages by country. Expect identity checks, organisation verification and closed testing rules to become a normal part of releasing any Android app. Expect the details and timelines to change as Google responds to feedback from developers and regulators. What to learn now: set up your developer account with accurate details early, keep your signing keys and package names under your control, and read Play Console policy emails carefully.
+
 ## 21.20 Publishing to the App Store
 
 The App Store process happens in **App Store Connect**:
@@ -2991,6 +3009,8 @@ Common App Review rejections for apps like yours:
 > **Difference:** **Google Play review vs App Store review.** Play's review is largely automated with human checks for sensitive cases; updates often go live within hours, and policy problems may be flagged after publishing. Apple reviews every build by a human before release, usually within a day or two, and rejects more often on design and guideline grounds. Both enforce privacy declarations and permission justifications.
 
 > **In one line:** On the App Store you create the app in App Store Connect, fill in privacy labels and listing, test with TestFlight, and pass a human review with a demo account and clear explanations.
+
+> **Looking ahead:** Under the European Union's Digital Markets Act, Apple began allowing alternative app marketplaces and some outside payment options for iPhone users in the EU in 2024, and courts and regulators in other countries have pushed for similar changes. Expect app distribution to slowly become less tied to one store per platform, with different rules in different regions. Expect Apple's review and signing to remain in place even for apps sold outside the App Store. What to learn now: master the standard App Store process first, and follow the rules for each country your app targets, because they are likely to keep changing.
 
 ## 21.21 CI for Flutter
 

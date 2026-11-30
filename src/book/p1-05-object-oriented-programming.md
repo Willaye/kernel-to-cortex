@@ -475,6 +475,8 @@ class Donor:
 
 > **In one line:** Access modifiers decide who may touch a member, getters and setters run code behind field syntax, and static members belong to the class instead of each object.
 
+> **Looking ahead:** JavaScript gained true private fields with the `#` prefix in ES2022. Unlike TypeScript's `private` keyword, they are enforced while the code runs, not only by the type checker. Expect more new TypeScript code and libraries to use `#name` for state that must never be reached from outside, while `private` stays common in frameworks such as NestJS because of its simpler syntax. Python is likely to keep its convention-based `_name` style. What to learn now: know which kind of privacy each language gives you (checked at compile time, enforced at runtime, or only a convention), so you know how far you can rely on it.
+
 ## 5.5 Encapsulation: the first pillar
 
 OOP is usually described with **four pillars**: encapsulation, abstraction, inheritance and polymorphism. They are not four separate features. They are four angles on one goal: code that is easy to change safely.
@@ -838,6 +840,8 @@ Inheritance is the most tempting and the most overused OOP feature. Problems app
 
 > **In one line:** Inheritance lets a child class reuse and override a parent's code, and works well only for true, shallow "is-a" relationships.
 
+> **From the past:** When Java 1.0 shipped in 1996, its `java.util.Stack` class was written as a subclass of `Vector`, Java's growable list. A stack should only allow push, pop and peek. Because `Stack` *is a* `Vector`, it also inherited every list method, so any code could insert or remove items in the middle of a "stack". The mistake could never be removed without breaking programs that relied on it. Java's own documentation now recommends the `Deque` interface instead of `Stack`. The lesson for you: inherit only when the child really can do everything the parent can, and when you only want to reuse some code, hold the other object as a field instead.
+
 ## 5.8 Polymorphism: the fourth pillar
 
 **Polymorphism** (Greek for "many forms") means one piece of code can work with objects of many different types, and each object responds in its own way. You write `notifier.send(...)` once; the push notifier pushes, the SMS notifier texts.
@@ -1104,6 +1108,8 @@ Python supports **multiple inheritance**, so a mixin there is a small class you 
 > **Difference:** **mixin vs parent class vs interface.** A **parent class** gives code and an "is-a" identity, and you get only one. An **interface** gives an identity and a contract but no code, and you can have many. A **mixin** gives **reusable code** without an "is-a" identity, and you can mix in many. Mixins are best for small, generic behaviour (timestamps, logging, animation tickers), not for core business logic.
 
 > **In one line:** Prefer building objects from smaller parts they hold (composition), and use mixins for small reusable behaviour, instead of deep inheritance.
+
+> **From the past:** Before Dart 3, almost any ordinary Dart class could be used as a mixin. The author of a class could never be sure how others were reusing it, so changing the class could break someone else's code. Dart 3, released in May 2023, added class modifiers such as `mixin class`, `base`, `interface`, `final` and `sealed`. In code written for Dart 3, a class can only be mixed in if it is declared as a `mixin` or a `mixin class`. The lesson for you: say clearly how your class is meant to be reused. A type designed for one kind of reuse is much easier to change safely than one that allows everything.
 
 ## 5.10 Coupling and cohesion
 
@@ -1507,6 +1513,8 @@ void main() {
 
 > **In one line:** Dependency injection means a class receives what it needs instead of creating it, which makes code swappable, testable and honest about its dependencies.
 
+> **Looking ahead:** Large DI containers that wire objects together at runtime are slowly sharing ground with simpler styles. Riverpod's code generation, compile-time DI tools such as Dagger on Android, and plain constructor injection in small services all point the same way. Expect more frameworks to check the dependency graph at build time, so a missing dependency fails the build instead of crashing the app on startup. The core idea will not change: a class receives what it needs. What to learn now: practise DI by hand first, as in the first example of this section, so that any container you meet later is a convenience on top of an idea you already understand.
+
 ## 5.13 Entities, value objects, immutability and equality
 
 ### Entities and value objects
@@ -1670,6 +1678,10 @@ class GeoPoint extends Equatable {
 
 > **In one line:** Entities are equal when their ids match; value objects are immutable and equal when their values match, which requires `==` and `hashCode` to agree.
 
+> **From the past:** Java's `java.net.URL` class, part of the language since its first release, has a famous flaw in its `equals` and `hashCode` methods. To decide whether two URLs point to the same host, they look up both host names on the network using DNS. Comparing two objects can therefore block while waiting for the network, and the answer can change when DNS answers change. Putting URLs into a `HashSet` becomes slow and unpredictable. Joshua Bloch's book *Effective Java* uses this as a warning, and Java later added the `URI` class, whose equality does not touch the network. The lesson for you: equality for a value object should depend only on its own fields, be fast, and always give the same answer.
+
+> **Looking ahead:** Writing `==`, `hashCode` and `copyWith` by hand is long and easy to get wrong, so Dart developers rely on code generators such as `freezed`. The Dart team spent years on a language feature called macros that was meant to replace these generators, then announced in January 2025 that it had stopped that work. Expect code generation to remain the normal approach in Flutter for some time, with smaller language and build-tool improvements around it. In TypeScript and Python, expect continued use of built-in helpers such as `readonly` types and frozen dataclasses. What to learn now: understand what the generated code does, because when equality breaks you will need to read it.
+
 ## 5.14 Design patterns: creational
 
 A **design pattern** is a named, reusable solution to a problem that keeps appearing in software design. It is not a library or finished code. It is a shape you adapt to your situation. The Gang of Four book described 23 patterns in three groups: **creational** (how objects are made), **structural** (how objects are combined) and **behavioural** (how objects communicate). This chapter covers the ones you will meet weekly in your stack.
@@ -1772,6 +1784,8 @@ const q = new DonorQueryBuilder().bloodType("B+").within(5).take(10).build();
 You use builders all the time without naming them: Prisma's query objects, `new DocumentBuilder().setTitle("BloodBridge API").addBearerAuth().build()` in NestJS Swagger, `Dio`'s `BaseOptions`, and SQL query builders such as Knex and Drizzle. In Dart, **named parameters** with defaults remove most of the need for builders, and the cascade operator (`..`) gives similar chaining on any object.
 
 > **In one line:** Creational patterns control how objects are made: Singleton ensures one instance, Factory hides which class is created, and Builder assembles complex objects step by step.
+
+> **From the past:** In 2008 **Miško Hevery**, a Google engineer who went on to co-create AngularJS, wrote a widely read blog post called "Singletons are Pathological Liars". His point was that a class which quietly reaches for a global singleton hides its real dependencies. Its constructor says it needs nothing, yet it fails in a test unless some global object was set up first, and tests start affecting each other through the shared state. His answer was dependency injection, which later became a core feature of AngularJS. The lesson for you: if you need exactly one instance, create it once at startup and pass it in, as in section 5.12, instead of letting classes fetch it from a global.
 
 ## 5.15 Design patterns: structural
 
@@ -1920,6 +1934,8 @@ new DonorSearch().nearby("O-").then(console.log);   // "nearby took 21.3 ms", th
 > **Difference:** **the Decorator pattern vs TypeScript decorators.** The **pattern** is an object that wraps another object at runtime and implements the same interface (`new RetryingSender(sender)`). A **TypeScript decorator** is compile-time syntax (`@Get()`) that runs a function when a class is defined, usually to attach metadata or replace a method. Python decorators (`@app.get("/")`, `@property`) are a third thing: functions that wrap functions, closer to the pattern.
 
 > **In one line:** Structural patterns combine objects: Adapter makes interfaces fit, Facade simplifies many classes behind one, and Decorator wraps an object to add behaviour without changing its interface.
+
+> **From the past:** TypeScript added decorators behind the `experimentalDecorators` flag in 2015, largely because the Angular team wanted them, and NestJS was later built on that version. Meanwhile the official JavaScript proposal changed its design several times. When it finally reached stage 3 at TC39 in 2022, standard decorators worked differently from the experimental ones. TypeScript 5.0 in 2023 supported the standard kind while keeping the old flag for existing code. Many frameworks, NestJS included, still depend on that flag. The lesson for you: a feature marked "experimental" can end up very different from the final standard, so check which kind of decorators your framework expects before you write your own.
 
 ## 5.16 Design patterns: behavioural
 
@@ -2211,6 +2227,8 @@ src/
 
 > **In one line:** Architectural patterns split an app into layers; Clean Architecture keeps business rules in the centre and makes frameworks and databases depend on them, never the reverse.
 
+> **Looking ahead:** AI coding agents now work inside real repositories: they read files, make changes and run tests. They do best in code where each layer has a clear job and dependencies point one way, because they can change one part without understanding the whole app. Expect clear architecture to matter more as teams hand routine changes to agents. Expect teams to write their layer rules down so that both people and tools can follow them. What to learn now: be able to explain which layer a piece of code belongs in and why, because you will be the one reviewing changes that break those rules.
+
 ## 5.19 OOP vs functional programming
 
 **Functional programming** (FP) builds programs from **pure functions** (the same input always gives the same output, with no side effects) and **immutable data**, combined with higher-order functions such as `map`, `filter` and `reduce` (Chapter 4). OOP builds programs from objects that bundle state and behaviour.
@@ -2242,6 +2260,8 @@ const nearbyAvailable = (donors: readonly Donor[], type: string, km: number) =>
 > **Difference:** **OOP vs FP.** OOP asks "**which object is responsible** for this behaviour and its data?". FP asks "**what transformation** turns this input into that output?". Use objects for things with identity, lifecycle and rules (a device connection, a database service, a screen's state). Use functions for calculations and data pipelines (filtering donors, formatting reports, reducers).
 
 > **In one line:** OOP organises code around responsible objects, FP around pure transformations of immutable data, and professional code uses both where each fits.
+
+> **Looking ahead:** The old split between "OOP languages" and "functional languages" keeps fading. Java added records and sealed classes, Dart 3 added records, patterns and sealed classes, Python added structural pattern matching, and TypeScript code often mixes classes with pure functions. Expect this mixing to continue. Immutable data, exhaustive matching and small service classes are likely to become the usual style in all three of your languages. What to learn now: get comfortable with both styles and choose by the problem. Use objects for things with identity and rules, and functions for transforming data.
 
 ## 5.20 Putting it all together: the BloodBridge request alert module
 

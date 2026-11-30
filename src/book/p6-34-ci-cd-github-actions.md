@@ -121,6 +121,8 @@ The order follows one rule: **fail fast and cheap**. A format error should be re
 
 > **In one line:** A pipeline runs your project's own commands in order from cheapest to most expensive, so mistakes are caught in seconds and only verified builds are deployed.
 
+> **From the past:** On 1 August 2012 the US trading firm **Knight Capital** deployed new trading software by hand to its eight production servers, and one server was missed. The new release reused an old feature flag, so on that one server the flag switched on long-dead code that began buying and selling shares at high speed. In about 45 minutes Knight lost around 440 million dollars and had to be rescued by outside investors. US regulators later found that the firm had no written procedure requiring a second person to check deployments. The lesson for you: a pipeline that deploys the same build the same way to every server is a safety system, not a luxury.
+
 ## 34.3 GitHub Actions: the big picture
 
 GitHub Actions is an automation system inside GitHub. You describe the automation in YAML files in your repository, and GitHub runs them on virtual machines when something happens: a push, a pull request, a schedule, a button click.
@@ -755,6 +757,8 @@ Expressions are pasted into the script **before** Bash sees it. If the value com
 
 > **In one line:** `${{ }}` expressions read contexts such as `github`, `secrets`, `matrix`, `steps` and `needs`; steps share data through `$GITHUB_OUTPUT` and `$GITHUB_ENV`, jobs through `outputs` and `needs`, and user input always goes through `env:`.
 
+> **From the past:** In 2020 **Felix Wilhelm** of Google Project Zero reported that the old `set-env` workflow command in GitHub Actions was easy to abuse. A step could set environment variables for all later steps just by printing a special line to its log, so any workflow that printed untrusted text, such as an issue title, could let an attacker set variables like `NODE_OPTIONS` and run code on the runner. GitHub deprecated `set-env` and `add-path` in October 2020 and replaced them with the `GITHUB_ENV` and `GITHUB_PATH` files described above, which a step must write on purpose. The lesson for you: any channel that turns text into behaviour is an injection risk, so keep untrusted input as data and pass it through `env:`.
+
 ## 34.9 Using actions safely: versions, pinning and lockfiles
 
 An **action** is a repository (or a folder in one) with an `action.yml` file that describes its inputs, outputs and how it runs. There are three kinds:
@@ -843,6 +847,8 @@ Once a workflow is onboarded, GitHub runs exactly the locked commits, even if so
 > **Common mistake:** Copying a workflow from a three-year-old blog post with `actions/checkout@v2` and `actions/upload-artifact@v3`. Old major versions run on retired Node runtimes and some have been shut down entirely (artifact v3 stopped working in 2025). Always check the current major version on the action's Releases page, or let Dependabot do it.
 
 > **In one line:** Use official actions at their current major versions, pin everything else to a full commit SHA, and add a workflow lockfile so moved tags cannot change what runs.
+
+> **Looking ahead:** Incidents with moved tags have pushed GitHub and the wider ecosystem toward actions that cannot change after release, through SHA pins, lockfiles and immutable releases that a publisher cannot edit or retag later. Expect more organisations to block unpinned third-party actions by policy, and expect tools that report what an action does, such as the network calls and permissions it needs, to become part of normal review. What to learn now: treat every action as a dependency that runs with your secrets, read its source before adopting it, and keep your list of third-party actions short.
 
 ## 34.10 Matrix builds
 
@@ -988,6 +994,8 @@ There are also `actions/cache/restore` and `actions/cache/save` sub-actions when
 > **Common mistake:** A cache key that never changes, such as `key: npm-cache`. The first run saves it, and because keys are immutable, it is **never updated** again: every later run restores the same old tarballs and downloads everything new. Always include `hashFiles()` of the lock file in the key.
 
 > **In one line:** Cache package-manager download folders keyed by a hash of the lock file, let the setup actions do it when they can, and keep privileged workflows away from caches untrusted runs can write.
+
+> **From the past:** In December 2024 attackers published several poisoned releases of **Ultralytics**, a popular Python package for the YOLO computer-vision models, to PyPI, and those releases installed a cryptocurrency miner. The releases came from the project's own GitHub Actions pipeline. An attacker had opened pull requests whose branch names contained shell commands, which a workflow triggered by `pull_request_target` ran with privileged access, and security researchers concluded that the attack also poisoned the Actions cache that the release workflow later restored. The lesson for you: a cache is input to every job that restores it, so never let untrusted runs write caches that your release or deploy jobs read.
 
 ## 34.12 Artifacts
 
@@ -1136,6 +1144,8 @@ Long-lived cloud keys in secrets are a risk: they do not expire and they leak. *
 
 > **In one line:** Secrets are encrypted and masked, variables are plain settings, environments add per-target secrets and approval rules, `GITHUB_TOKEN` is a short-lived token for this repository, and OIDC replaces stored cloud keys.
 
+> **From the past:** In January 2023 the CI provider **CircleCI** told all of its customers to rotate every secret stored on its platform. Malware on one engineer's laptop had stolen a valid session cookie, which let an attacker into internal systems and reach customer environment variables, tokens and keys. Thousands of teams had to find and replace every credential their pipelines used, often without knowing which ones mattered most. The lesson for you: a CI system that holds long-lived secrets is a single target for all of them, so store as few as possible, scope each one narrowly and prefer short-lived credentials such as OIDC.
+
 ## 34.14 Permissions and security hardening
 
 A CI system can push code, publish packages, deploy to production and read every secret. Attackers know this, so pipelines are a favourite target. This section collects the rules that keep yours safe.
@@ -1205,6 +1215,8 @@ When you write a `permissions:` block, every permission you do not list is set t
 > **Warning:** A workflow file is code that runs with your repository's power. A pull request that **modifies** a workflow runs the modified version for `pull_request` events. For contributors from forks this is safe because they get no secrets and a read-only token, but for collaborators with write access on branches inside your repository, a changed workflow can read repository secrets. Keep production secrets in environments that only `main` can use.
 
 > **In one line:** Give the token only the permissions each job needs, keep untrusted code away from secrets and privileged triggers, pin what you run, and review every change to workflow files.
+
+> **From the past:** In September 2021 a bug in **Travis CI** made the secret environment variables of public repositories available to builds started from forks. For several days, anyone who forked a public project and opened a pull request could potentially read its signing keys, access tokens and other credentials, which Travis normally hid from forked builds. Travis fixed the bug quickly, but its short security notice was criticised for not clearly telling users to rotate their secrets. The lesson for you: code from a fork is untrusted, so it must never run in a job that can see your secrets, whatever your CI provider promises.
 
 ## 34.15 Concurrency
 
@@ -1967,6 +1979,8 @@ docker buildx imagetools inspect ghcr.io/willaye/nox-api:main
 
 > **In one line:** Build once per commit, run the tests inside the image, push with a SHA tag plus readable tags, attest the digest, and give deploy jobs the digest so they run exactly what was tested.
 
+> **Looking ahead:** Signed build attestations are moving from a security extra toward a deploy requirement. Frameworks such as **SLSA** (Supply-chain Levels for Software Artifacts) describe how far a consumer can trust a build, and Kubernetes admission controllers can already refuse images without a valid signature. Expect cloud platforms and package registries to verify provenance automatically, and expect customers to ask their suppliers for it. What to learn now: make `gh attestation verify` part of your deploy job, so that a deploy fails if the image did not come from your own workflow.
+
 ## 34.21 Deploying to Vercel, and preview deployments
 
 ### Two ways to deploy to Vercel
@@ -2296,6 +2310,8 @@ The tag here must match a tag the image job pushed. `type=sha` produces the shor
 > **Real-world example:** When a NOX release broke alert delivery, rollback was one command on the server: `cp .env.previous .env && docker compose up -d --wait api`. The previous image was still in the registry under its SHA tag, so nothing had to be rebuilt, and the rollback took under a minute. Later the team added a `workflow_dispatch` input `tag` to the deploy workflow, so a rollback is just "Run workflow" with the old SHA.
 
 > **In one line:** Deploy to Railway with its Git integration or `railway up`, and to a VPS by pushing an image and running one restricted, input-checked deploy script over SSH with a pinned host key.
+
+> **Looking ahead:** Long-lived deploy keys and cloud passwords stored as secrets are slowly being replaced by short-lived credentials. AWS, Google Cloud, Azure, PyPI and npm already accept OpenID Connect tokens from GitHub Actions, so a workflow can prove who it is and receive access for a few minutes without any stored secret. Expect more hosting platforms to accept these tokens, and expect SSH access for deploys to move toward short-lived certificates instead of keys copied into secrets. What to learn now: set up OIDC for one cloud deploy, and learn how to limit its trust policy to one repository, branch and environment.
 
 ## 34.23 Database migrations in pipelines, safely
 
@@ -2676,6 +2692,8 @@ on:
 
 > **In one line:** Protect `main` with a ruleset that requires pull requests, approvals and named status checks, require a single always-running gate job, and add `merge_group` when you use a merge queue.
 
+> **Looking ahead:** As AI tools help each developer open more pull requests, the number of merges per day into `main` is likely to rise, and rebasing and re-running CI after every merge will not keep up. Expect merge queues, which test approved changes together in order, to become a normal setting even for medium-sized teams, and expect CI to be judged by how quickly it gets a change safely through the queue. What to learn now: keep your required checks fast and reliable, add `merge_group` to them, and remove flaky tests that would block everyone in the queue.
+
 ## 34.27 Dependabot
 
 Your projects depend on hundreds of packages, and each one releases fixes and security patches. **Dependabot** is GitHub's built-in bot that opens pull requests to update them.
@@ -3044,6 +3062,8 @@ Run it in CI too, so a broken workflow file is caught on the PR that introduces 
 > **Common mistake:** Adding `continue-on-error: true` or `|| true` to make a red step green. The pipeline turns green while the problem stays, and soon nobody trusts the tick. If a check is not useful, delete it; if it is useful, fix what it found.
 
 > **In one line:** Find the first error in the failing step, reproduce it locally with the same versions, use groups, annotations and debug logging to see more, run actionlint before pushing, and fix flaky tests instead of re-running them.
+
+> **Looking ahead:** CI providers and coding assistants have started to explain failing jobs and suggest fixes straight from the logs, and some agents can push a fix commit to the pull request. Expect much of the routine work in this section, finding the first error and matching it to a known cause, to be automated. The judgement will stay with you: whether the fix is right, whether a test is flaky or catching a real bug, and whether a change to a workflow file is safe. What to learn now: practise the debugging method by hand, so you can check an automated suggestion instead of simply trusting it.
 
 ## 34.31 Putting it all together: the NOX pipeline end to end
 

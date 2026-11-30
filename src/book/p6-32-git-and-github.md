@@ -178,6 +178,8 @@ feat(donors): add 10 km radius search
 
 > **Try it:** In a scratch folder run `git init`, create a file, `git add` it and `git commit -m "first"`. Then run `git cat-file -p HEAD` and follow the tree hash with `git cat-file -p <tree-hash>`, then the blob hash. You have just walked the object database by hand.
 
+> **From the past:** In February 2017 researchers from Google and the CWI institute in Amsterdam announced **SHAttered**, the first public SHA-1 collision: two different PDF files with exactly the same SHA-1 hash. It took a huge amount of computing power, but it proved that SHA-1 could no longer be trusted as a unique fingerprint. Git names every object with a hash, so the result worried many people. Within months Git switched to a hardened SHA-1 implementation that detects this kind of collision attack and refuses such objects, and work on SHA-256 repositories sped up. The lesson for you: a security design is only as strong as its oldest building block, and good projects plan their move away from a weak algorithm before attacks on it become cheap.
+
 ### Refs and HEAD: labels on commits
 
 Hashes are hard to remember, so Git gives commits human names called **refs** (references). A ref is a tiny file containing a commit hash.
@@ -213,6 +215,8 @@ git branch -v                # every local branch with its latest commit
 If you check out a commit directly (`git switch --detach 3b8f0d4`) or a tag, `HEAD` points straight at a commit instead of a branch. Git calls this **detached HEAD**. It is safe for looking around. If you commit in this state, the new commits have no branch label and can be lost when you switch away. To keep them, create a branch: `git switch -c rescue-work`.
 
 > **In one line:** Git is a content-addressed database of snapshots (blobs, trees, commits) named by their hashes, with branches and `HEAD` as small movable labels pointing into it.
+
+> **Looking ahead:** Git already supports repositories that use SHA-256 instead of SHA-1, and the Git project has discussed making SHA-256 the default for new repositories in a future major release. The hard part is not Git itself but the hosts and tools around it, such as GitHub, CI systems and editors, which often assume 40-character hashes. Expect a slow transition over several years, with tools that can handle both formats side by side. What to learn now: never hard-code the length of a commit hash in your scripts, and use `git rev-parse` to turn names into hashes instead of parsing them yourself.
 
 ## 32.3 The three areas: working tree, staging area and repository
 
@@ -1329,6 +1333,8 @@ git rebase -i --exec "npm test" main     # stop at the first commit that fails t
 
 > **In one line:** `git rebase -i` rewrites your unpushed commits with pick, reword, edit, squash, fixup and drop, so your pull request tells a clean story.
 
+> **Looking ahead:** New version control tools are being built on top of Git's storage instead of replacing it. **Jujutsu** (`jj`), started by Martin von Zweigbergk and now developed at Google, works inside an ordinary Git repository, treats your working copy as a commit and makes rewriting a series of commits much less error-prone than interactive rebase. Tools for "stacked" pull requests, where one large change becomes a chain of small dependent PRs, are also gaining users. Expect Git's object format and GitHub to stay the standard while the commands people type on top of them keep changing. What to learn now: understand commits, trees and refs well, because all of these tools are built on the same model.
+
 ## 32.16 `cherry-pick`, `stash` and `worktree`
 
 ### `git cherry-pick`: copy one commit to another branch
@@ -1715,6 +1721,8 @@ git push
 
 > **In one line:** Remotes are named URLs; `fetch` downloads safely, `pull` downloads and integrates, and `push` uploads your commits, refusing to overwrite work you have not seen.
 
+> **Looking ahead:** Repositories keep growing, especially monorepos and AI projects that keep data and model files next to the code. Git already has partial clone (`git clone --filter=blob:none`), which skips old file contents until you need them, and sparse checkout, which puts only some folders on disk. Expect hosting services and CI systems to use these options by default for large repositories, so that a fresh clone downloads only what a job needs. What to learn now: try a blob-less clone of a big open-source project and compare its size and speed with a full clone.
+
 ## 32.21 GitHub: repositories, SSH keys and the `gh` CLI
 
 ### Repositories on GitHub
@@ -1812,6 +1820,8 @@ SECURITY.md                  how to report vulnerabilities privately
 ```
 
 > **In one line:** GitHub hosts your repository online; authenticate with an SSH key (or a token over HTTPS), and use the `gh` CLI to create repositories, pull requests and releases from the terminal.
+
+> **Looking ahead:** Supply-chain attacks have made "who really wrote this commit?" a serious question, and signing keeps getting easier. Git can sign with an ordinary SSH key, and the open-source **Sigstore** project offers `gitsign`, which signs commits with short-lived certificates tied to your login instead of a long-lived key. Expect more organisations to require signed commits on protected branches, and expect developer tools to turn signing on by default instead of treating it as an extra step. What to learn now: set up SSH commit signing on your own machine, add the signing key to GitHub and check that your commits show as Verified.
 
 ## 32.22 Pull requests and code review
 
@@ -1914,6 +1924,8 @@ Good review etiquette (more in Chapter 10):
 - Praise good solutions too.
 - As an author, reply to every comment, push fixes as new commits during review (easier to re-review), and do not take feedback personally.
 
+> **Looking ahead:** AI assistants already write code, open pull requests and leave review comments on GitHub, and their share of the work is growing quickly. Expect reviewers to spend less time on style and typos, which tools will catch, and more time judging whether a change is correct, safe and actually needed. Expect pull requests written by AI agents to become common, which makes small PRs, clear descriptions and required human approval more important, not less. What to learn now: practise reading other people's diffs carefully, asking why each change exists, and running the code yourself before you approve it.
+
 ### Merging a pull request
 
 GitHub offers three merge buttons (an admin can disable any of them):
@@ -1945,6 +1957,8 @@ git fetch --prune
 > **Real-world example:** You are the only developer on ScamShield AI. Pull requests still help: you open a PR for each feature, GitHub Actions runs `pytest` and `flutter analyze`, you read your own diff on the PR page (you will spot mistakes you missed in the editor), and the merged PR history becomes documentation of every change. When a second developer joins, the process is already in place.
 
 > **In one line:** A pull request is a reviewed, tested proposal to merge a branch; keep it small and well described, review the code kindly, and merge with the strategy your team agreed on.
+
+> **From the past:** In 2021 the Linux kernel maintainers learned that researchers at the **University of Minnesota** had studied whether deliberately flawed patches could slip past code review, for a paper about so-called "hypocrite commits". When a new batch of questionable patches arrived from the same university, **Greg Kroah-Hartman**, a senior kernel maintainer, banned contributions from its addresses and announced that its earlier patches would be reviewed again. The researchers later apologised to the kernel community. The episode showed that review is a human process that can be fooled, and that trust in contributors matters as much as the diff itself. The lesson for you: review code from strangers, and from tools, with care, and never approve a change you do not understand.
 
 ## 32.23 Issues, projects and forks
 
@@ -2150,6 +2164,8 @@ Everyone integrates into `main` (the "trunk") at least daily, through very small
 
 > **In one line:** GitHub flow (short branches into an always-deployable `main`) suits most web projects; Git flow suits scheduled versioned releases; trunk-based development integrates tiny changes daily behind feature flags.
 
+> **From the past:** In 2010 the Dutch developer **Vincent Driessen** published a blog post called "A successful Git branching model", which introduced Git flow and became one of the most copied diagrams in software. Ten years later, in 2020, he added a note to the top of the same post. He explained that web apps, which are delivered continuously and rarely need several versions supported at once, are usually better served by a simpler workflow such as GitHub flow. He still recommended Git flow for explicitly versioned software. The lesson for you: a process is a tool for a specific situation, so choose your branching model for how you release, not because a popular article recommended it.
+
 ## 32.27 Removing a committed secret
 
 You committed `.env` with your OpenAI API key and pushed it to GitHub. This happens to experienced developers too. The order of steps matters.
@@ -2197,6 +2213,8 @@ Every commit hash after the first affected commit changes. Teammates must re-clo
 
 > **In one line:** For a leaked secret, rotate it first, then stop tracking the file, then rewrite history with `git filter-repo` if required, and turn on push protection so it does not happen again.
 
+> **From the past:** In October 2022 **Toyota** disclosed that part of the source code of T-Connect, its connected-car service, had been uploaded to a public GitHub repository by a development contractor in 2017. The code contained an access key to a server holding customer data, and it stayed public for almost five years before anyone noticed. Toyota said customer email addresses and customer numbers may have been exposed, and it replaced the key. The lesson for you: a secret pushed to a public repository is open to anyone who looks for as long as it stays there, so rotate leaked keys at once and let push protection stop them before they leave your laptop.
+
 ## 32.28 Large files and Git LFS
 
 Git stores every version of every file forever, and every clone downloads all of it. Committing a 200 MB video, a 50 MB design file that changes weekly, or a 1 GB machine learning model makes the repository slow for everyone, forever, even after you delete the file. GitHub warns about files over 50 MB and rejects files over 100 MB.
@@ -2235,6 +2253,8 @@ git lfs migrate import --include="*.psd,*.onnx" --everything
 > **Tip:** Many "large file" problems are really "this should not be in Git at all" problems. Build output, APKs, database dumps, `node_modules` and uploaded user images belong in `.gitignore`, CI artifacts, GitHub Releases or object storage, not in the repository.
 
 > **In one line:** Keep big binary files out of normal Git; use Git LFS for large assets that must be versioned with the code, and object storage for everything else.
+
+> **From the past:** In 2017 **Microsoft** announced that it had moved the source code of Windows into Git. The repository held millions of files and hundreds of gigabytes of history, and a plain `git clone` or `git status` on it was far too slow to be usable. Microsoft built the **Git Virtual File System** (GVFS, later renamed VFS for Git), which downloaded a file only when a developer opened it, and it contributed many speed improvements back to Git itself. Its later work moved toward features now built into Git, such as partial clone and sparse checkout. The lesson for you: Git can handle enormous projects, but only if you stop downloading everything, so learn the tools that fetch just what you need.
 
 ## 32.29 Git hooks: Husky, lint-staged and commitlint
 

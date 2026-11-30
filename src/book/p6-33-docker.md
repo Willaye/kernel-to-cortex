@@ -154,6 +154,8 @@ Containers need a Linux kernel. macOS and Windows do not have one, so **Docker D
 
 > **In one line:** A container is a normal process that namespaces hide from the rest of the system and cgroups limit, sharing the host's kernel instead of booting its own.
 
+> **From the past:** In February 2019 researchers disclosed a flaw in **runc**, the low-level tool that Docker, containerd and most Kubernetes setups use to start containers. A malicious container whose process ran as root could overwrite the runc program on the host, and the next time runc ran, the attacker's code ran as root on the host itself. Patches came out quickly, but every container platform had to be updated. The bug was a sharp reminder that containers share the host's kernel and some of its tools, so the wall around a container is thinner than the wall around a virtual machine. The lesson for you: run containers as a non-root user and keep Docker and the host patched, because isolation bugs do happen.
+
 ## 33.3 Images, layers, containers and registries
 
 These four words are the vocabulary of Docker. Get them clear and the rest of the chapter is easy.
@@ -282,6 +284,8 @@ Because the CLI talks to the daemon through an API, the daemon can be on another
 > **Warning:** Access to `/var/run/docker.sock` is equal to **root access** on the host. Anyone who can talk to the daemon can start a container that mounts `/` from the host and changes any file. Adding a user to the `docker` group gives them this power. Never mount the Docker socket into a container you do not fully trust, and never expose the daemon on a network port without TLS.
 
 > **Note:** **Podman** is an alternative container engine from Red Hat with a nearly identical CLI (`podman run`, `podman build`). It runs without a central daemon and rootless by default. Because both follow the OCI standards, images built with one run on the other.
+
+> **Looking ahead:** WebAssembly (Wasm), first built to run fast code in browsers, can also run on servers as a tiny sandboxed program that starts in milliseconds and runs on any CPU. Docker has added experimental support for running Wasm modules next to normal containers, and containerd-based runtimes can schedule them on Kubernetes. Expect Wasm to grow for small functions, plug-ins and edge code, while Linux containers remain the default for full applications and databases. What to learn now: notice that the ideas in this chapter, images, registries and runtimes, are not tied to Linux processes, so your skills will transfer if part of your work moves to Wasm.
 
 ## 33.5 Installing Docker and running your first container
 
@@ -942,6 +946,8 @@ docker build --secret id=npmrc,src=$HOME/.npmrc -t bb-api:dev .
 
 > **In one line:** Order instructions from least to most frequently changed, exclude junk and secrets with `.dockerignore`, and use BuildKit cache and secret mounts for fast, safe builds.
 
+> **From the past:** In April 2021 the code-coverage company **Codecov** disclosed that attackers had changed its Bash Uploader, a script that a great many CI pipelines downloaded and ran on every build. Codecov said the attackers got in by extracting a credential from the process it used to create one of its Docker images. For about two months the modified script sent the environment variables of customers' CI jobs, which often contain secrets, to a server the attackers controlled. Many companies had to rotate every key their pipelines could see. The lesson for you: anything passed into an image build can end up readable in a layer or a log, so use build secrets instead of `ARG` or `COPY` for credentials, and treat every image as if it were public.
+
 ## 33.10 Multi-stage builds: NestJS
 
 ### Build tools vs runtime
@@ -1280,6 +1286,8 @@ CMD ["dist/main.js"]
 
 The build stages must use a Debian-based Node image (`node:22-slim` here) so that native modules match the distroless runtime's glibc and Node major version.
 
+> **From the past:** In May 2019 researchers at Cisco Talos reported that official **Alpine Linux** Docker images had been published for years with an empty password for the root user. The problem had been fixed once in 2015, then came back by accident in a later build change, and it stayed in many image versions until the report. On its own an empty root password inside a container is rarely exploitable, but combined with software that checks local passwords it could let a normal user become root. The lesson for you: a base image is code someone else wrote, so pin it, scan it and rebuild your images when it is updated.
+
 ### Run as a non-root user
 
 By default, a container's process runs as **root (UID 0)** inside the container. Namespaces limit what that root can do, but if an attacker exploits your API, root inside the container can read every file in the image, install tools, and is one kernel bug away from root on the host.
@@ -1317,6 +1325,8 @@ docker run --cap-drop ALL --security-opt no-new-privileges bloodbridge-api:dev
 docker run --memory 512m --cpus 1 --pids-limit 200 bloodbridge-api:dev
 ```
 
+> **Looking ahead:** Chainguard, Google with its distroless images, and Docker itself now publish base images that contain little more than the runtime, are rebuilt often and come with a list of their contents. Scanners report fewer vulnerabilities on them because there is less software inside to be vulnerable. Expect minimal, frequently rebuilt base images to become the normal choice for production, and expect security teams to ask why a container ships a full operating system. What to learn now: build the same app on a full, a slim and a distroless base, then compare the image size and the scanner report for each.
+
 ### Scanning images for vulnerabilities
 
 ```bash
@@ -1351,6 +1361,8 @@ docker history --human --format 'table {{.Size}}\t{{.CreatedBy}}' bloodbridge-ap
 > **Tip:** The open-source tool **dive** (`dive bloodbridge-api:dev`) shows each layer's files interactively and highlights wasted space, such as files added in one layer and deleted in the next.
 
 > **In one line:** Use multi-stage builds on slim, Alpine or distroless bases, run as a non-root user, keep secrets out of layers, pin versions and scan every image in CI.
+
+> **Looking ahead:** Docker can already run in **rootless mode**, where the daemon and its containers run as a normal user, and Podman was designed to work without root from the start. Kubernetes has been adding support for user namespaces, so that root inside a pod maps to an unprivileged user on the node. Expect running without host root to become the default in more tools and platforms, because it limits the damage of container escapes. What to learn now: make every image you build run as a non-root user, and avoid designs that need `--privileged` or access to the Docker socket.
 
 ## 33.14 Data: volumes, bind mounts and tmpfs
 
@@ -2004,6 +2016,8 @@ The API container publishes port 3000 on the host. How the Flutter app reaches i
 
 > **In one line:** In development, either run only databases in Docker and the code on your host, or run the code in a `dev` stage with bind mounts or Compose Watch for hot reload.
 
+> **Looking ahead:** The **Dev Container** specification, started by Microsoft for VS Code and also used by GitHub Codespaces, describes a whole development environment in a file stored in the repository. At the same time, AI coding agents increasingly run their commands inside throwaway containers, so a mistake or a bad package cannot touch the developer's real machine. Expect "open the repository and get a ready environment in a container" to become normal for teams, and expect containers to become the standard sandbox for automated tools. What to learn now: write a Compose file and a dev stage that let a new teammate run your project with one command.
+
 ## 33.19 Debugging containers
 
 When a container misbehaves, work through the same questions in order: **Is it running? What did it say? What does it see? Can it reach its neighbours?**
@@ -2147,6 +2161,8 @@ docker pull ghcr.io/willaye/bloodbridge-api:1.4.0
 
 > **Difference:** **Docker Hub vs GHCR.** Docker Hub is the default public registry where official images live; it limits how often anonymous and free users can pull. GHCR lives next to your GitHub repositories, uses GitHub permissions, and lets GitHub Actions push with the built-in `GITHUB_TOKEN`. For your own projects on GitHub, GHCR is usually the simplest choice; for widely shared public images, Docker Hub is where people look first.
 
+> **From the past:** In November 2020 **Docker, Inc.** began enforcing pull rate limits on Docker Hub for anonymous and free users. Many CI pipelines pulled base images such as `node` or `postgres` anonymously on every run, often from shared cloud runners whose IP addresses many customers had in common, and builds in many companies started failing with "toomanyrequests" errors. Teams fixed it by logging in to Docker Hub in CI, caching images or copying their base images to another registry. The lesson for you: a free public registry is a service with its own rules and limits, so authenticate your pulls and know where every image in your pipeline comes from.
+
 ### CPU architectures and multi-platform images
 
 An image is built for one CPU architecture. A MacBook with Apple Silicon builds `linux/arm64` images; most cloud servers and VPSs are `linux/amd64`. Running an arm64 image on an amd64 server fails with `exec format error`.
@@ -2239,6 +2255,8 @@ jobs:
 
 > **In one line:** Tag images with versions or commit SHAs, push them to a registry such as GHCR, build for the server's CPU architecture, and let CI test and push the same image that production runs.
 
+> **Looking ahead:** BuildKit can already attach a **software bill of materials** (SBOM, a list of every package in the image) and **provenance** (a record of how and where the image was built) to the images it pushes, and GitHub can create signed attestations for them. Expect registries, cloud platforms and large customers to start requiring these records, and to refuse images they cannot trace back to a trusted build. What to learn now: turn on SBOM and provenance in your build workflow, and learn how to verify an image's attestation before you deploy it.
+
 ## 33.21 Kubernetes overview, and when you need it
 
 Docker Compose runs containers on **one** machine. When you need many machines, automatic replacement of failed containers across them, rolling updates and autoscaling, you need a **container orchestrator**. The standard one is **Kubernetes** (often written **K8s**).
@@ -2330,6 +2348,8 @@ You can practise locally with **kind** (Kubernetes in Docker), **minikube** or *
 > **Key idea:** Kubernetes solves the problems of running many containers across many machines. If you do not have those problems yet, it adds cost and complexity without benefit. Learn the concepts, because job interviews ask about them, but ship NOX, BloodBridge and client projects on Compose or a PaaS until scale actually demands more.
 
 > **In one line:** Kubernetes orchestrates containers across a cluster with pods, deployments and services; reach for it when one machine and Compose are no longer enough.
+
+> **From the past:** In 2018 the cloud security company RedLock reported that attackers had found a **Kubernetes** administration console belonging to **Tesla** that was not protected by a password. Inside the cluster they found access keys for Tesla's Amazon Web Services account, and they used Tesla's computing power to mine cryptocurrency while hiding their traffic to avoid detection. Tesla fixed the problem quickly after the report. The lesson for you: an orchestrator controls every container and often holds cloud credentials, so its dashboards and APIs must never face the internet without strong authentication.
 
 ## 33.22 Putting it all together: the BloodBridge back end in Compose
 

@@ -209,6 +209,8 @@ A **checkpoint** is the moment when the checkpointer has written all dirty pages
 
 > **In one line:** PostgreSQL changes pages in a shared memory cache, writes a description of every change to the write-ahead log before confirming the commit, and flushes the real data files later at checkpoints.
 
+> **Looking ahead:** PostgreSQL has long relied on the operating system to read pages ahead and to write them in the background. Recent releases have started adding **asynchronous I/O**, where PostgreSQL asks for many pages at once instead of waiting for each read in turn, which suits cloud disks with high latency. Expect this work to spread to more operations over the next few releases, together with more interest in direct I/O that bypasses the operating system's cache. What to learn now: the basics in this section, shared buffers, the WAL and checkpoints, because new I/O features change how fast those pieces work, not what they do.
+
 ## 29.2 MVCC and VACUUM
 
 ### The problem: readers and writers at the same time
@@ -385,6 +387,8 @@ ALTER TABLE devices SET (fillfactor = 80);
 > **Real-world example:** In NOX, each of 20,000 trackers sends a position every 10 seconds. If every position were an `UPDATE` on one `devices` row with an index on `last_seen_at`, that is 2,000 updates per second, each producing a dead tuple and an index entry. A better design: `INSERT` every position into an append-only `device_positions` table (partitioned by day, section 29.13), and update only a small `device_latest` table with no index on the changing columns, so its updates can be HOT. Autovacuum is tuned aggressively on `device_latest`.
 
 > **In one line:** MVCC keeps old row versions so readers and writers never wait for each other, and VACUUM (usually autovacuum) cleans the dead versions so tables do not bloat.
+
+> **From the past:** In February 2019 **Mandrill**, the transactional email service run by Mailchimp, had a long outage. One of its PostgreSQL databases reached the safety limit for **transaction ID wraparound**, and PostgreSQL stopped accepting writes to protect the data, exactly as designed. The way out was a long `VACUUM` to freeze old rows, and on a large, busy database that took many hours. The lesson for you: wraparound is not theory. Watch `age(datfrozenxid)` in `pg_database`, alert long before the limit, and make sure autovacuum can keep up with your write rate.
 
 ## 29.3 Indexes in depth
 
@@ -664,6 +668,8 @@ ORDER BY pg_relation_size(s.indexrelid) DESC;
 > **Remember:** Equality first, range or sort last. Index foreign keys. Use `CONCURRENTLY` in production. Every index makes writes slower, so each one should earn its place.
 
 > **In one line:** An index is a separate sorted (or inverted, or summarised) structure that lets PostgreSQL find rows without reading the whole table, at the cost of slower writes and extra storage.
+
+> **Looking ahead:** Choosing indexes by hand is slowly getting help. Some cloud databases already suggest or even create indexes from the queries they see, and the `hypopg` extension lets you test an imaginary index before you build it. Expect AI assistants and managed services to propose indexes more often, based on `pg_stat_statements` and query plans. Each suggestion will still cost write speed and storage. What to learn now: read query plans and understand composite column order, so you can accept the good suggestions and reject the ones that only help a rare query.
 
 ## 29.4 Reading query plans with EXPLAIN
 
@@ -1274,6 +1280,8 @@ export async function withSerializableRetry<T>(
 
 > **In one line:** Isolation levels decide which concurrency anomalies a transaction can see; PostgreSQL defaults to read committed, and stronger levels prevent more anomalies at the price of retrying failed transactions.
 
+> **From the past:** In 2020 **Kyle Kingsbury**, who tests databases under failure through his Jepsen project, published an analysis of PostgreSQL 12.3. He found a bug that let transactions at the `SERIALIZABLE` level produce results that no one-at-a-time order of those transactions could have produced. The bug had been present for years, and the PostgreSQL developers fixed it in the next minor releases. He also pointed out that PostgreSQL's repeatable read is really **snapshot isolation**, which still allows write skew. The lesson for you: even mature databases have isolation bugs. Keep up with minor releases, and when a rule really matters, back it with a constraint or a lock instead of trusting isolation alone.
+
 ## 29.7 Locking, deadlocks and SELECT ... FOR UPDATE
 
 MVCC means plain reads take no row locks. Writes do. When two transactions try to change the **same row**, the second one waits until the first commits or rolls back.
@@ -1502,6 +1510,8 @@ SELECT pg_terminate_backend(12345);
 > **Difference:** **pg_cancel_backend vs pg_terminate_backend.** `pg_cancel_backend` stops the current query; the connection stays open and the client gets an error it can handle. `pg_terminate_backend` closes the connection completely and rolls back its open transaction. Try cancel first; use terminate for an `idle in transaction` session holding locks, because it has no running query to cancel.
 
 > **In one line:** Writers lock the rows they change; `SELECT ... FOR UPDATE` locks rows you are about to change, `SKIP LOCKED` builds safe queues, and consistent lock order plus short transactions prevent deadlocks.
+
+> **From the past:** In 2016 **GitHub** released **gh-ost**, an open-source tool for changing the schema of large MySQL tables while the site stayed online. A plain `ALTER TABLE` on a busy table could block it for a long time, and the older online tools copied changes with database triggers, which added load and lock contention that GitHub found hard to control. gh-ost instead builds a new copy of the table, follows the binary log to replay ongoing changes, and swaps the tables in a short final step. It can also be paused when the server is busy. The lesson for you: schema changes on big tables are operations, not one-line edits. In PostgreSQL, use `CREATE INDEX CONCURRENTLY`, `lock_timeout` and small, staged migrations for the same reason.
 
 ## 29.8 Constraints: let the database refuse bad data
 
@@ -1821,6 +1831,8 @@ Then work out the budget across your app:
 
 > **In one line:** Database connections are expensive processes, so keep a small, shared pool in each app and put a pooler such as PgBouncer in front of PostgreSQL when many processes or serverless functions connect.
 
+> **Looking ahead:** Serverless functions and edge runtimes open and close connections far more often than long-running servers do. Hosting platforms have responded with poolers built into the database service and with drivers that talk to PostgreSQL over HTTP or WebSockets. Expect pooling to become something most developers configure rather than run themselves, and expect poolers to support more session features in transaction mode. PostgreSQL's own cost per connection is unlikely to vanish soon. What to learn now: know the difference between session and transaction pooling, and which features, such as prepared statements and `SET`, can break under each mode.
+
 ## 29.10 Roles, privileges and least privilege
 
 In PostgreSQL, users and groups are both **roles**. A role with `LOGIN` can connect, so it acts as a user. A role without `LOGIN` acts as a group that other roles join. **Privileges** (`SELECT`, `INSERT`, `UPDATE`, `DELETE`, `CREATE`, `USAGE` and so on) are granted to roles.
@@ -1985,6 +1997,8 @@ On managed services this is a button: RDS, Neon, Supabase (on paid plans) and ot
 
 > **In one line:** Use `pg_dump`/`pg_restore` for portable logical backups and base backups plus archived WAL for point-in-time recovery, and test restores regularly because an untested backup may not work.
 
+> **From the past:** In 1998, during the making of **Toy Story 2** at **Pixar**, a delete command was run by mistake on the server that held the film's files, and characters, sets and scenes began to disappear. By the time someone stopped it, much of the film was gone. The team turned to its backups and found that they had been failing for some time without anyone noticing. The film was saved because **Galyn Susman**, the supervising technical director, had been working from home after having a baby and kept a recent copy on her home computer. The team carefully brought that computer to the studio and restored the film from it. The lesson for you: a backup is only real once you have restored it, so test restores on a schedule and alert when a backup job fails.
+
 ## 29.12 Replication and read replicas
 
 **Replication** keeps copies of a database on other servers. It gives you **high availability** (a standby can take over if the primary dies) and **read scaling** (send read queries to replicas).
@@ -2038,6 +2052,8 @@ Prisma supports replicas through the `@prisma/extension-read-replicas` extension
 > **Difference:** **Physical vs logical replication.** Physical (streaming) replication copies the whole cluster block by block, the replica is read-only and must run the same major version; it is used for failover and read replicas. Logical replication copies row changes for selected tables to a writable database that may run a different version; it is used for upgrades, partial copies and feeding other systems.
 
 > **In one line:** Replication streams WAL or row changes to other servers for failover and read scaling, but replicas lag slightly and never replace backups.
+
+> **Looking ahead:** Several managed services, such as Amazon Aurora and Neon, already split PostgreSQL into compute nodes and a shared storage layer that keeps the WAL and pages. This design makes replicas faster to add, lets compute scale to zero, and allows copy-on-write **branches** of a whole database for testing. Expect more providers to offer it, and expect database branching to become a normal part of development workflows. What to learn now: understand classic streaming replication and replication lag, because the same ideas, the WAL and read-your-writes, still explain how these newer systems behave.
 
 ## 29.13 Partitioning
 
@@ -2201,6 +2217,8 @@ FROM scam_examples ORDER BY embedding <=> $1 LIMIT 5;
 > **Real-world example:** ScamShield AI can store thousands of labelled Urdu and English scam messages with embeddings. Before asking the OpenAI API for a verdict, the FastAPI service fetches the 5 most similar known scams with pgvector and includes them in the prompt, all in the same PostgreSQL database that holds users and reports.
 
 > **In one line:** Extensions turn PostgreSQL into a geospatial, fuzzy-search and vector database, so many apps never need a second database.
+
+> **Looking ahead:** pgvector has become one of the most widely offered PostgreSQL extensions, and most managed PostgreSQL services now include it. Its index types and filtering have improved quickly, and other extensions compete with it on speed. Expect PostgreSQL to stay the default choice for vector search in small and medium AI apps, with dedicated vector databases kept for very large collections. What to learn now: how embeddings, distance operators and approximate indexes work, which Chapter 41 covers, and how to combine a vector search with normal `WHERE` filters in one query.
 
 ## 29.15 Full-text search
 
@@ -2445,6 +2463,8 @@ RETURNING id;
 > **Difference:** **PostgreSQL vs MySQL.** Both are mature, fast, open-source relational databases that run huge production systems, and Prisma supports both. PostgreSQL is stricter and more feature-rich (types, indexes, extensions, transactional DDL); MySQL is simpler in some areas and very widely hosted. For new projects in this book's stack, PostgreSQL is the default; for client projects, follow what is already in place unless there is a strong reason to move.
 
 > **In one line:** MySQL with InnoDB is a capable relational database with different syntax and defaults (case-insensitive text, repeatable read, no `RETURNING`, no transactional DDL), and PostgreSQL is the better default for new projects that need advanced features.
+
+> **From the past:** In July 2016 **Uber** published a widely read engineering post explaining why it had moved its main storage from PostgreSQL to MySQL. Its reasons included **write amplification**, where an update to one column could force changes to every index on the table, physical WAL replication that was hard to manage across its data centers, and difficult major-version upgrades. PostgreSQL developers answered in public, agreeing with some points and arguing that others came from Uber's unusual design. Some of the pain points were later reduced, for example when built-in logical replication arrived in PostgreSQL 10. The lesson for you: every database has trade-offs that appear only at a certain scale and access pattern. Choose for your own workload, and read migration stories as evidence, not as verdicts.
 
 ## 29.20 Putting it all together: BloodBridge's production database
 

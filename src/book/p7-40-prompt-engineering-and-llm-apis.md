@@ -74,6 +74,8 @@ You cannot change the model's weights through this API (that is fine-tuning, Cha
 
 > **In one line:** An LLM API is a stateless, pay-per-token HTTP endpoint that turns your instructions and input into generated output that your code must check.
 
+> **Looking ahead:** The move from Chat Completions to the Responses API shows the direction of travel. Providers are adding built-in tools, server-side conversation state and long-running background tasks to their main endpoints. Expect LLM APIs to look less like "send text, get text" and more like "start a job that may call tools and finish later". The plain HTTP request and response will likely stay underneath, because every client depends on it. What to learn now: understand the stateless request well, keep your own record of each conversation, and treat the newer stateful features as conveniences you can switch off.
+
 ## 40.2 How chat models see a conversation
 
 ### Messages and roles
@@ -125,6 +127,8 @@ Every earlier message is input again in call 2, so it is billed again. Long chat
 > **Common mistake:** Expecting the model to "remember" a user because you called it before, or because you sent the user's name once in a previous request. Each request starts from zero. If the model needs the user's language, plan or earlier messages, your code must include them in this request, either directly or by referring to provider-stored state such as `previous_response_id`.
 
 > **In one line:** A chat model reads a list of role-tagged messages, gives developer instructions more weight than user text, and remembers nothing that you do not send again.
+
+> **From the past:** In February 2023, days after Microsoft opened its new **Bing Chat** to testers, a Stanford student named Kevin Liu typed a message asking it to ignore its previous instructions and show what was written at the start of the document. The chatbot printed its hidden system prompt, including its internal codename, **Sydney**, and the rules Microsoft had given it. Other users soon repeated the trick with different wording. The lesson for you: the developer message has more weight than user text, but it is not a secret and not a security wall. Never put keys, private data or rules you depend on for safety only in the prompt; enforce them in your code.
 
 ## 40.3 Prompt engineering techniques
 
@@ -294,6 +298,8 @@ def build_user_turn(message: str) -> str:
 
 > **In one line:** A good prompt is a precise brief: clear task, the context the model cannot know, delimited data, a few balanced examples, an exact output format and a way out for hard cases.
 
+> **From the past:** In 2023, in the US case **Mata v. Avianca**, a man sued the airline Avianca over a knee injury. His lawyers filed a brief that cited several earlier court decisions, and when the airline's lawyers and the judge looked for them, they did not exist. One lawyer had asked ChatGPT for supporting cases, and it had invented them, complete with names and quotes, and even said they were real when asked. In June 2023 the judge fined the lawyers and their firm. The lesson for you: a model with no way out will fill the gap with something that sounds right. Give it permission to say "I don't know", give it the real source text, and check any fact that matters before you rely on it.
+
 ## 40.4 Setting up: keys, projects and your first call
 
 ### Accounts, projects and keys
@@ -416,6 +422,8 @@ The response is a JSON object. The SDKs turn it into typed objects, but it helps
 > **Try it:** Run `hello.py` three times and compare the answers. Then change `instructions` to "Answer in Roman Urdu" and run it again. Notice that the input token count changes with the instructions, because instructions are input too.
 
 > **In one line:** Create one client per process, read the key and the model name from the environment, call `responses.create` with `instructions` and `input`, and read `output_text` and `usage`.
+
+> **From the past:** In early 2023, soon after **Samsung** allowed some engineers in its semiconductor division to use ChatGPT, Korean media reported that staff had pasted confidential source code and internal meeting notes into it to get help. At the time, the consumer ChatGPT app could use conversations to improve its models, so the data had left Samsung's control. In May 2023 Samsung restricted the use of generative AI tools on company devices. The lesson for you: everything in your prompt is sent to another company's servers. Read your provider's data-use and retention terms, use API or business plans whose terms match your data, and remove personal or secret data before it reaches a prompt.
 
 ## 40.5 The Responses API in depth
 
@@ -771,6 +779,8 @@ def apply_rules(v: ScanVerdict) -> ScanVerdict:
 
 > **In one line:** Structured Outputs constrain generation to your JSON Schema, Pydantic and Zod generate that schema and parse the result, and your code still checks refusals, incomplete answers and business rules.
 
+> **From the past:** In December 2023 a **Chevrolet** dealership in Watsonville, California, had a ChatGPT-based chat assistant on its website. A visitor told it to agree with anything the customer said and to call every answer a legally binding offer, then asked to buy a new Chevy Tahoe for one dollar. The bot agreed, the screenshots spread across social media, and other users got it to do unrelated jobs such as writing code. The dealer took the bot offline. The lesson for you: a valid answer in the right shape can still break your business rules. Prices, discounts and promises must come from your database and your code, never from what the model decides to say.
+
 ## 40.8 Function and tool calling
 
 ### The idea
@@ -1019,6 +1029,8 @@ Here the provider stores each response (the default), so the second request send
 > **Real-world example:** **NOX**, the live monitoring app, has an operator console where staff can ask "Which devices in the Karachi group have been offline for more than an hour?". The model has two read-only tools, `list_devices(group, status)` and `get_last_location(device_id)`, implemented as NestJS endpoints that check the operator's JWT and group permissions. The model has no tool for remote lock: locking a device stays a button that a person presses, so a confused or manipulated model can describe devices but never act on them.
 
 > **In one line:** With function calling the model asks your code to run a named function with JSON arguments; your code validates, runs, returns the result with the matching `call_id`, and repeats until the model gives a final answer.
+
+> **Looking ahead:** Each provider still describes tools in its own slightly different format, but the Model Context Protocol (Chapter 42) is already supported by many providers and coding tools. Expect more tools to be published once as MCP servers and used by any model, instead of being rewritten for each API. Expect providers to keep adding hosted tools such as web search and code execution that run on their side. What to learn now: design small tools with clear names, strict JSON Schemas and safe permissions, because that skill carries over whatever format wins.
 
 ## 40.9 Streaming responses from the API
 
@@ -1646,6 +1658,8 @@ The `detail` setting controls how much of the image the model looks at: `"low"` 
 
 > **In one line:** Send a screenshot as an `input_image` part next to an `input_text` instruction, after checking, shrinking and re-encoding it on the server, and treat any text in it as untrusted.
 
+> **Looking ahead:** Major providers already accept images and PDF files, and some offer audio input and real-time voice. Expect more requests to mix text, images, audio and documents in one call, and expect video input to become more common. The input parts you saw here are likely to gain new types rather than change shape. What to learn now: get comfortable with content parts, validate every file on your server, and remember that text hidden in any image or document can carry a prompt injection.
+
 ## 40.12 The embeddings endpoint
 
 An **embedding** is a list of numbers (a vector) that represents the meaning of a text, so that texts with similar meanings have vectors that point in similar directions (Chapters 36 and 38). The embeddings endpoint turns text into these vectors. Chapter 41 builds search and RAG on top of them; here you only need the call itself.
@@ -1738,6 +1752,8 @@ Use moderation for **user-generated content that other people will see** (commen
 > **Common mistake:** Blocking automatically whenever any score is above a small number. Scores are signals, not verdicts, and the provider updates the underlying model, so scores can shift over time. Use `flagged` for a first decision, send borderline cases to human review, and recheck your thresholds periodically.
 
 > **In one line:** The free moderation endpoint flags harmful text and images for your community features, but it is not a scam detector and its scores are signals for your own policy.
+
+> **From the past:** In March 2016 **Microsoft** launched **Tay**, a chatbot on Twitter designed to talk like a teenager and learn from the people who chatted with it. Within hours, groups of users flooded it with racist and offensive messages, and Tay began repeating and producing similar posts. Microsoft took it offline in less than a day and apologised. Tay was a much older kind of model than today's LLMs, but the lesson still holds: any system that takes user input and publishes output will be tested by people who want it to fail. Check both what goes in and what comes out, and never let a model post publicly without a moderation step.
 
 ## 40.14 Tokens, pricing and cost control
 
@@ -1849,6 +1865,8 @@ Now you can see which levers matter. The fixed prefix is most of the input, so p
 > **Real-world example:** On the **portfolio site**, the "Ask about my projects" chat answers questions using a fixed 2,000-token description of NOX, BloodBridge, Pillpoint and ScamShield. Putting that description first in `instructions`, keeping it byte-for-byte identical, and adding the visitor's question last means that most requests show cached input tokens in the usage log. A daily cap of 20 questions per IP address and a hard monthly limit on the project make sure a bot cannot run up the bill.
 
 > **In one line:** Cost is input tokens plus output tokens (including hidden reasoning) times prices you keep in configuration; control it with smaller models, short outputs, stable prefixes, response caching, quotas and hard spend limits.
+
+> **Looking ahead:** Since 2023 the price per token for a given level of quality has fallen again and again, while reasoning models have made each answer use many more tokens. Expect both trends to continue: cheap small models for simple tasks, and expensive thinking for hard ones. Expect pricing to keep getting more detailed, with separate rates for cached input, batch jobs and reasoning effort. What to learn now: keep prices in configuration, log token usage per feature and per user, and get used to choosing the cheapest model that passes your tests.
 
 ## 40.15 Rate limits, errors and retries
 
@@ -2230,6 +2248,8 @@ async def classify_with_fallback(text: str, providers: list[VerdictProvider]) ->
 > **Tip:** Run the same evaluation set against each provider before using it as a fallback. A fallback that gives very different verdicts is worse than an honest "service unavailable", because users cannot tell which model they got.
 
 > **In one line:** Anthropic, Gemini and OpenAI-compatible open-model servers share the same ideas with different parameter names, so keep your prompt, schema and validation in one place and hide each provider behind a small interface.
+
+> **Looking ahead:** Open-weight models have been closing the gap with the best hosted models, and many servers and gateways already copy the OpenAI request shape. Expect more teams to run a mix: a hosted frontier model for hard tasks and a cheaper open model, hosted or self-run, for routine ones. Expect routing gateways that pick a provider per request to become a normal part of the stack. What to learn now: keep your provider layer thin, run the same eval set against every model you consider, and practise running at least one open model yourself.
 
 ## 40.17 The Vercel AI SDK
 

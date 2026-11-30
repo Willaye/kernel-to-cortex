@@ -124,6 +124,8 @@ history | grep prisma   # find that long Prisma command you ran last week
 
 > **Common mistake:** Pressing Ctrl+C to copy text in a Linux terminal. In a terminal, Ctrl+C sends a "stop" signal to the running program. Use **Ctrl+Shift+C** to copy and **Ctrl+Shift+V** to paste.
 
+> **Looking ahead:** A new kind of tool has arrived in the terminal: AI coding assistants that read your files, suggest commands and can run them for you. Several large AI companies now ship command-line assistants of this kind, and many developers already use them every day. Expect more of your terminal work to start as a plain-English request that an assistant turns into commands. What to learn now: the basics in this chapter, so you can read every command an assistant proposes and refuse the dangerous ones before they run.
+
 ## 3.3 Moving around the file system
 
 Recall the Linux folder tree from Chapter 1: one tree starting at `/`, with your personal files under `/home/willaye`, also written `~`. At any moment, your shell is "standing" in one folder, called the **current working directory**.
@@ -196,6 +198,8 @@ mkdir -p src/{controllers,services,dto}     # three folders in one command
 cp *.png ~/Pictures/                        # copy every PNG here
 echo src/*.ts                               # see what a pattern expands to before using it
 ```
+
+> **From the past:** On 31 January 2017 an engineer at **GitLab** was working late to fix a problem with database replication. He meant to delete a data folder on a broken secondary server, but ran `rm -rf` in a terminal connected to the main production database instead. He stopped the command within seconds, but a large part of the data was already gone. When the team turned to its backups, they found that several of the backup methods had not been working. GitLab restored from a copy taken about six hours earlier and lost the changes made in between. The lesson for you: before any `rm -rf`, check which machine and which folder you are in, and test that your backups can actually be restored.
 
 ## 3.5 Reading and editing files
 
@@ -368,6 +372,8 @@ sudo -i          # open a root shell (use rarely; type exit to leave)
 
 > **Key idea:** **Principle of least privilege.** Every user, process and service should have only the permissions it needs, nothing more. Your NestJS app should not run as root. Your database user for the app should not be a superuser. If something is hacked, the damage stays small.
 
+> **From the past:** In January 2021 the security company **Qualys** disclosed a bug in sudo that it named **Baron Samedit**. A mistake in how sudo handled backslashes in command-line arguments let any local user overflow a memory buffer and become root, even users who were not allowed to use sudo at all. The bug had been in sudo for about ten years before anyone reported it. Linux distributions shipped fixed versions within days. The lesson for you: the tool that guards administrator power is itself code that can have bugs, so keep servers updated and give accounts no more access than they need.
+
 ### Reading permissions
 
 Each file has three sets of permissions, for three kinds of people:
@@ -418,6 +424,8 @@ chown willaye:willaye file.txt # change owner and group (usually needs sudo)
 > **Common mistake:** Running `sudo npm install -g <package>`. It installs files owned by root inside your Node folder, and later normal `npm` commands fail with `EACCES` permission errors. Install Node with **nvm** (section 3.11), which keeps everything inside your home folder, so you never need `sudo` for npm.
 
 > **Real-world example:** SSH refuses to use a private key that other users can read, with the error `WARNING: UNPROTECTED PRIVATE KEY FILE!`. The fix is `chmod 600 ~/.ssh/id_ed25519`. Here, a strict permission is a deliberate safety feature.
+
+> **Looking ahead:** Many core Linux tools, including sudo and the basic commands such as `ls` and `cp`, are written in C, where memory bugs like Baron Samedit are easy to make. Projects have rewritten them in Rust, a memory-safe language: **sudo-rs** replaces sudo, and **uutils** replaces the core commands. Ubuntu has announced a move to both. Expect more distributions to follow, while the commands you type stay the same. What to learn now: learn the standard options well, and when something behaves slightly differently on a new system, check which version of the tool you are running.
 
 ## 3.9 Environment variables and PATH
 
@@ -510,6 +518,8 @@ PORT=3000
 
 > **Common mistake:** In Next.js, only variables starting with `NEXT_PUBLIC_` are available in browser code, and their values become **visible to anyone** who opens your site. Never put secrets in a `NEXT_PUBLIC_` variable. In Flutter, any value compiled into the app (`--dart-define`) can also be extracted from the APK. Real secrets belong only on the server.
 
+> **From the past:** In September 2014 the researcher **Stéphane Chazelas** found a bug in Bash that became known as **Shellshock**. Bash allowed functions to be passed to child shells inside environment variables, and it would also run any extra commands written after such a function. Many web servers passed parts of an HTTP request, such as the User-Agent header, into environment variables before running a script, so an attacker anywhere on the internet could run commands on the server. The flaw had been in Bash for decades, and attackers began scanning for it within hours of the announcement. The lesson for you: environment variables are input like any other, and values from users should never reach a shell without being checked.
+
 ## 3.10 Processes, jobs and services
 
 Chapter 1 explained processes. Here is how you manage them in daily work.
@@ -592,6 +602,8 @@ apt list --installed | grep node
 
 Other systems have their own: `dnf` (Fedora, Red Hat), `pacman` (Arch), `brew` (macOS), `winget` or `choco` (Windows), and `snap` or `flatpak` (cross-distribution Linux apps).
 
+> **From the past:** In March 2024 **Andres Freund**, a Microsoft engineer who works on PostgreSQL, noticed that SSH logins on his Debian test machine were using more CPU and taking about half a second longer than usual. He traced it to **xz**, a small compression library installed on almost every Linux system. Over about two years, a contributor using the name "Jia Tan" had earned the trust of the tired lone maintainer, become a co-maintainer, and then hidden a backdoor in new releases that targeted the SSH server. It was caught before it reached the stable versions of most major distributions. The lesson for you: the packages you install with apt are only as safe as the people maintaining them, and noticing small, odd behaviour can stop a large attack.
+
 ### Language package managers
 
 | Ecosystem | Package manager | Registry | Project file | Lock file | Installed into |
@@ -660,6 +672,8 @@ fvm use 3.24.0
 
 > **Tip:** `flutter doctor` checks your entire Flutter setup (SDK, Android toolchain, Xcode, connected devices, licences) and tells you exactly what is missing. Run it first whenever Flutter misbehaves after an installation or update.
 
+> **Looking ahead:** Python has long needed several separate tools: pyenv for versions, venv for environments, pip for packages and more for publishing. **uv**, released by the company Astral in 2024 and written in Rust, does all of these jobs and is much faster than pip, and it has spread quickly through Python projects. JavaScript shows a similar trend, with fast all-in-one tools such as Bun appearing next to npm. Expect fewer, faster tools per language, with one command that installs the language version and the packages together. What to learn now: understand the ideas behind them (registry, lock file, virtual environment, version pinning), because those stay the same whichever tool wins.
+
 ## 3.12 Remote servers: SSH, scp and rsync
 
 > **The problem it solved:** Before 1995, people logged in to remote machines with **Telnet** and **rlogin**, which sent everything, including passwords, as readable text over the network. In 1995, after a password-sniffing attack at his university in Finland, **Tatu Ylönen** created **SSH** (Secure Shell), which encrypts the whole session. Today SSH is how developers log in to servers, how Git pushes to GitHub, and how files are copied securely.
@@ -688,6 +702,8 @@ ssh -T git@github.com               # test the GitHub connection
 
 On the server, accepted public keys are listed in `~/.ssh/authorized_keys`.
 
+> **From the past:** In 2006 a **Debian** maintainer removed two lines from the OpenSSL package because a code-checking tool had warned about them. Those lines fed randomness into the key generator. For almost two years, every SSH key and TLS key made on Debian and Ubuntu came from a tiny set of possible values, small enough for an attacker to try them all. The researcher **Luciano Bello** discovered the problem in May 2008, and administrators everywhere had to throw away and regenerate their keys. The lesson for you: a key is only as strong as the randomness behind it, so generate keys with standard tools on up-to-date systems and replace them when a flaw is announced.
+
 ### Shortcuts with ~/.ssh/config
 
 ```text
@@ -712,6 +728,8 @@ rsync -avz --exclude node_modules ./ bb-prod:~/app/   # sync a folder, sending o
 > **Difference:** **`scp` vs `rsync`.** `scp` copies files completely every time, simply and securely. `rsync` compares both sides and transfers only what changed, can resume, and can delete files that were removed locally. For deploying or backing up folders, `rsync` is much faster.
 
 > **Warning:** On a public server, disable password logins and root login in `/etc/ssh/sshd_config` (`PasswordAuthentication no`, `PermitRootLogin no`) once your key works. Bots try thousands of passwords against every public SSH server every day.
+
+> **Looking ahead:** A private key stored as a file can be copied by malware or leaked in a backup. Since 2020 OpenSSH has supported keys kept on hardware security keys, such as a YubiKey, with types like `ed25519-sk`, where the secret never leaves the device and you touch it to log in. GitHub accepts these keys, and many companies now use short-lived SSH certificates instead of long-lived keys. Expect hardware-backed and short-lived credentials to become the normal way to reach production servers. What to learn now: master ordinary SSH keys first, then try generating an `-sk` key or reading how your cloud provider issues temporary SSH access.
 
 ## 3.13 Archives and disk space
 
@@ -861,6 +879,8 @@ Most developer tooling is built for Unix-like systems. Linux and macOS are both 
 > **Tip:** On Windows, install **WSL 2** (Windows Subsystem for Linux). It runs a real Ubuntu inside Windows, so every command in this book works exactly as written. Git Bash is a lighter alternative that provides Bash and the common Unix tools.
 
 > **Common mistake:** A shell script written on Windows fails on Linux with `/bin/bash^M: bad interpreter`. The `^M` is the Windows carriage return (`\r`) at the end of each line. Convert the file to LF line endings (`dos2unix script.sh`, or click "CRLF" in the VS Code status bar and choose "LF"), and add `* text=auto eol=lf` to a `.gitattributes` file in the project.
+
+> **Looking ahead:** Microsoft has moved steadily toward Linux for developers: WSL 2 runs a real Linux kernel, Windows Terminal is the default terminal, and in 2025 Microsoft made WSL open source. Cloud development environments such as GitHub Codespaces also give you a Linux terminal in the browser. Expect the Linux command line to become the shared working environment for developers on every operating system. What to learn now: practise the commands in this chapter until they feel natural, because they will work the same on your laptop, your server and your containers.
 
 ## 3.16 The terminal in a full-stack developer's day
 

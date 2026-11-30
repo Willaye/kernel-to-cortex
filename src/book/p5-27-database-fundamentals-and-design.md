@@ -176,6 +176,8 @@ The story has come full circle. Relational databases learned from NoSQL: Postgre
 
 > **In one line:** Databases moved from hand-navigated pointers to Codd's declarative tables, then branched out into NoSQL for massive scale, and are now converging again.
 
+> **From the past:** In June 2009 **Johan Oskarsson**, a developer at Last.fm, organised a meetup in San Francisco for people building open-source, distributed, non-relational databases. Teams behind several of the new databases gave talks. Oskarsson wanted a short hashtag for the event, and Eric Evans of Rackspace suggested **NoSQL**. The name spread fast, even though it was never a design or a standard, only a label for one meetup. Many people later reread it as "Not only SQL", which describes what happened better: most companies kept their relational databases and added other kinds next to them. The lesson for you: judge a database by the data shape and guarantees it offers, not by the movement its marketing belongs to.
+
 ## 27.3 Types of databases
 
 There is no single best database. Each type is shaped around one way of organising data and one kind of question. Learn the shapes, and you can pick the right tool in any interview or design meeting.
@@ -292,6 +294,8 @@ Built around an **inverted index**: for each word, the list of documents contain
 > **Tip:** The professional default is "**PostgreSQL first**". It is relational, strongly consistent, free, runs everywhere, and with `jsonb`, PostGIS, full-text search, TimescaleDB and pgvector it covers document, geospatial, search, time-series and vector needs well enough for most products. Add a specialised store only when you have measured a real need.
 
 > **In one line:** Each database type is built around one shape of data and one kind of question; pick the shape that matches your data, and start with relational when unsure.
+
+> **Looking ahead:** The categories in this section are blurring. PostgreSQL already has extensions for vectors, time series and geographic data, MongoDB has added vector search and transactions, and search engines now store vectors too. Expect more general-purpose databases to absorb features that once needed a specialised product, especially vector search for AI apps. Specialised databases will likely remain for very large or very demanding workloads. What to learn now: understand the shape of data each type is built for, so you can tell when one PostgreSQL database is enough and when a second system really pays for itself.
 
 ## 27.4 The relational model
 
@@ -518,6 +522,10 @@ id uuid PRIMARY KEY DEFAULT uuidv7()
 > **Warning:** Sequential IDs in public URLs invite **enumeration**: an attacker changes `/api/requests/1041` to `/api/requests/1042` and reads someone else's blood request, including phone numbers and hospital names. Random IDs make this harder, but they are **not** access control. Always check in your NestJS service that the current user is allowed to see that row (Chapter 24).
 
 > **In one line:** Give every table a stable surrogate primary key, keep real-world identifiers unique with `UNIQUE`, and link tables with foreign keys the database enforces.
+
+> **From the past:** In 2010 **Twitter** was planning to move tweet storage away from MySQL, whose auto-increment IDs only work when one server hands them out. Twitter needed IDs that many machines could create at once without asking each other, and that still sorted roughly by time. Its engineers built **Snowflake**, which packs a timestamp, a machine number and a sequence counter into one 64-bit integer. One side effect surprised API users: the numbers were too large for JavaScript to represent exactly, so JavaScript apps rounded some IDs and pointed at the wrong tweets. Twitter added a string copy of every ID, `id_str`, to its API responses. The lesson for you: choose your key type with the whole system in mind, including every client that will read it.
+
+> **Looking ahead:** In 2024 the IETF published RFC 9562, which standardised **UUID version 7**: a UUID whose first bits are a timestamp, so new IDs sort by creation time and land near each other in a B-tree index. It combines the main benefit of Snowflake-style IDs with the familiar UUID format. Databases, ORMs and ID libraries have started to add support for it. Expect UUIDv7 to become a common default for new tables that need IDs created outside the database. What to learn now: know why random UUIDv4 keys spread writes across an index, and check whether your database and ORM can generate UUIDv7.
 
 ## 27.6 Relationships
 
@@ -1166,6 +1174,8 @@ The expression can only use the row's own columns and functions whose result nev
 
 > **In one line:** Choose the narrowest type that matches the real meaning of the data: exact decimals for money, `timestamptz` for events, text for identifiers, and real columns for anything you query.
 
+> **From the past:** In January 1982 the **Vancouver Stock Exchange** launched a new index with a starting value of 1,000. The index was recalculated after every trade, and each time the program cut the result to three decimal places instead of rounding it. Each cut lost only a tiny fraction, but thousands of trades a day added up. By late 1983 the index had fallen to roughly half its starting value, and when it was recalculated correctly it was above 1,000 again. The lesson for you: how a number is stored and rounded is a design decision. Use exact `numeric` types for money and similar values, and choose rounding rules on purpose.
+
 ## 27.11 Constraints
 
 A **constraint** is a rule the database enforces on every insert and update, from every client, forever. Your NestJS DTO validation protects one API. Constraints protect the data itself, including from scripts, migrations, admin panels, a second service written in Python and your own bugs.
@@ -1441,6 +1451,8 @@ PostgreSQL's default level is **Read Committed**: you never see uncommitted data
 
 > **In one line:** A transaction makes several changes count as one, and ACID guarantees it is all-or-nothing, rule-abiding, shielded from concurrent work and permanent once committed.
 
+> **From the past:** In March 2014 **Flexcoin**, a small Canadian bitcoin bank, shut down after an attacker emptied its online wallet. The attacker sent many transfer requests at almost the same moment. Each request checked the balance before any of the others had updated it, so the same coins could be moved again and again. This is a **race condition**: every request was valid on its own, but together they broke the rule that a balance cannot go below zero. Running the check and the update in one properly isolated transaction, or letting a `CHECK` constraint and a row lock do the work, would have stopped it. The lesson for you: any "read, check, then write" logic needs isolation, not just correct code.
+
 ## 27.13 The CAP theorem and BASE
 
 So far we assumed one database server. Large systems copy data across several servers (**replicas**), often in different data centres, for speed and to survive failures. That brings a new, unavoidable trade-off.
@@ -1500,6 +1512,8 @@ ACID is the philosophy of strict, single-copy correctness. Many AP systems descr
 > **Real-world example:** In **NOX**, the remote lock/unlock command and alert acknowledgements live in PostgreSQL on a single primary: they must be correct (CP). The live map's "last seen" positions come from Redis and Socket.IO events. If a supervisor's screen shows a truck's position from three seconds ago, nothing bad happens (AP, eventually consistent). Splitting the data by how much consistency it really needs lets each part use the right tool.
 
 > **In one line:** In a distributed database, a network partition forces a choice between always-correct answers (CP) and always-available answers (AP); BASE systems choose availability and become consistent eventually.
+
+> **From the past:** On 21 October 2018 **GitHub** was replacing failing network equipment when the link between its main US East Coast data center and a nearby network hub dropped for 43 seconds. During that gap its automatic failover tool promoted MySQL servers on the West Coast to be the new primaries. Some writes had reached the East Coast servers but had not yet been copied west, so the two sides now held different data. GitHub chose consistency over availability: it paused some features and ran in a degraded state for about a day while engineers restored and reconciled the data. This is CAP in real life, where a short partition forced a choice between serving possibly wrong data and serving less. The lesson for you: decide in advance which side your system takes when the network splits.
 
 ## 27.14 OLTP vs OLAP
 
@@ -1561,6 +1575,8 @@ Data moves from the OLTP database to the warehouse through an **ETL** (extract, 
 > **Tip:** For a small startup, you do not need Snowflake on day one. Run analytics on a PostgreSQL **read replica** (Chapter 29) or use materialised views refreshed nightly. **DuckDB** is a free, embedded column store that can query PostgreSQL tables or exported Parquet files from your laptop, which is perfect for exploring BloodBridge data with Python.
 
 > **In one line:** OLTP runs the application with many small transactions on normalised row stores; OLAP answers big analytical questions with scans over denormalised column stores.
+
+> **Looking ahead:** The wall between OLTP and OLAP is getting thinner. Extensions that embed the DuckDB analytics engine inside PostgreSQL, columnar storage extensions, and cloud databases that copy operational data into a column store automatically are all becoming common. Expect small and medium teams to run more analytics close to their main database instead of building a separate warehouse on day one. Large companies will likely still use dedicated warehouses and data lakes. What to learn now: understand why row and column storage suit different queries, so you can judge which hybrid tool fits a workload.
 
 ## 27.15 Designing the BloodBridge schema step by step
 
@@ -2096,6 +2112,8 @@ The API tells the database who the current user is at the start of each transact
 
 > **In one line:** Soft deletes keep important rows recoverable by marking them with `deleted_at`; audit columns and an audit log record when, and by whom, data changed.
 
+> **Looking ahead:** Privacy laws such as the EU's GDPR already give people a right to have their personal data erased, and similar laws keep appearing in more countries. A soft delete keeps the data, so on its own it may not satisfy an erasure request. Expect more apps to need a two-stage design: a soft delete for safety, then a scheduled job that truly deletes or anonymises personal fields after a set period. Expect audit logs to need the same care, because they often copy personal data. What to learn now: know which columns in your schema hold personal data, and design deletion and retention rules together with the tables.
+
 ## 27.17 Multi-tenancy basics
 
 A **tenant** is a customer organisation that uses your software and must see only its own data. **Multi-tenancy** means one deployment of your app serves many tenants. NOX is a natural example: each transport company, school or security firm is a tenant with its own devices, users and alerts. If Company A can ever see Company B's vehicle locations, that is a serious security incident.
@@ -2186,6 +2204,8 @@ SELECT * FROM devices;          -- returns only that organisation's devices
 > **Real-world example:** In **NOX**, each supervisor's JWT carries their `organisationId`. A NestJS interceptor opens a transaction per request, calls `set_config('app.org_id', ...)`, and RLS policies on `devices`, `alerts`, `gps_points` and `commands` do the rest. Socket.IO rooms are named by organisation (`org:<id>`), so live GPS events never reach another tenant's dashboard either. The database and the real-time layer enforce the same boundary.
 
 > **In one line:** Multi-tenancy serves many customer organisations from one system; the common design is a tenant ID on every row, enforced with composite foreign keys and Row-Level Security.
+
+> **Looking ahead:** Serverless PostgreSQL and SQLite platforms now make it cheap to create a small database in seconds, and some of them present one database per customer as a normal pattern. Expect more SaaS products to mix models: shared tables with a tenant ID for most customers, and a separate database for large or regulated ones. Row-Level Security is also likely to become more common as platforms such as Supabase put it in front of beginners. What to learn now: master the shared-table design with tenant IDs and RLS, because it remains the default, and learn what you give up when you split tenants into separate databases.
 
 ## 27.18 Putting it all together: running the BloodBridge schema
 

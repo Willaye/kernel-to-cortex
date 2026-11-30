@@ -84,6 +84,8 @@ Every database implements the SQL standard plus its own extras. The core (`SELEC
 
 > **In one line:** SQL is the declarative language for asking a relational database for data, and PostgreSQL is the open-source database server we use to run it.
 
+> **Looking ahead:** Large language models can now turn a plain-English question into SQL, and database tools, dashboards and coding assistants are building this in. Expect more of the SQL in your projects to be drafted by AI, from quick reports to migrations. The risk moves from writing SQL to checking it: a generated query can run, return plausible numbers and still be wrong, for example by joining on the wrong column or forgetting about `NULL`. Expect teams to give AI tools read-only database roles for this reason. What to learn now: read SQL fluently and know how to verify a result, because you will review far more queries than you type.
+
 ## 28.2 Installing PostgreSQL and connecting
 
 You need two things: the **server** (the program that stores data and runs queries, usually listening on port 5432) and a **client** (a program that sends SQL to the server). `psql` is the official command-line client. GUI clients such as pgAdmin, DBeaver, TablePlus and the VS Code PostgreSQL extensions are also clients.
@@ -275,6 +277,8 @@ deleted_at  |
 > **Try it:** Connect to any database and run `\l`, `\conninfo`, `\timing` and then `SELECT now();`. Notice that `\timing` prints how long the query took.
 
 > **In one line:** `psql` runs SQL ending in `;` on the server, and backslash commands such as `\l`, `\c`, `\dt`, `\d` and `\x` are its own shortcuts for exploring and formatting.
+
+> **From the past:** In August 2020 the committee that names human genes, the **HGNC**, renamed a set of genes such as `SEPT1` and `MARCH1` to `SEPTIN1` and `MARCHF1`. The reason was Microsoft Excel. When scientists opened gene lists in Excel, it silently turned those names into dates such as 1 September and 1 March, and a 2016 study found these errors in the supplementary data of many published papers. The scientists could not change the tool everyone used, so they changed the data instead. The lesson for you: a tool that guesses types will eventually guess wrong. When you import CSV into PostgreSQL, the target table's column types decide how each value is read, so create the table with the right types first and check the imported rows.
 
 ## 28.4 The BloodBridge practice database
 
@@ -942,6 +946,8 @@ SELECT 7 / 2,            -- 3   (integer division!)
 > **Common mistake:** Computing a percentage as `fulfilled / total * 100` with integer columns and getting `0`. Integer division throws away the fraction before multiplying. Cast first: `fulfilled * 100.0 / total` or `fulfilled::numeric / total`.
 
 > **In one line:** A `SELECT` picks columns, filters rows with `WHERE` (where `NULL` needs `IS NULL`), sorts with an explicit `ORDER BY`, and pages with `LIMIT`, preferably using a keyset cursor for deep or live lists.
+
+> **From the past:** In 2016 the security researcher **Joseph Tartaro** registered a California vanity number plate that read `NULL`, half as a joke about databases. In 2019 he told the DEF CON conference what happened next. Parking tickets for cars whose plate number had not been recorded started arriving at his address, because a system had stored the missing value as the text `NULL` and then matched it to his real plate. He received fines worth thousands of dollars for cars that were not his. The lesson for you: a real `NULL` and the string `'NULL'` are different things. Never store "unknown" as a magic word, and test your code with values that look like keywords.
 
 ## 28.8 Aggregate functions, GROUP BY and HAVING
 
@@ -1641,6 +1647,8 @@ SELECT depth, path FROM tree ORDER BY path;
 
 > **In one line:** A CTE names the steps of a query with `WITH`, and a recursive CTE repeats a step on its own output to walk trees and sequences of any depth.
 
+> **Looking ahead:** The SQL:2023 standard added **SQL/PGQ** (property graph queries), a way to describe tables as a graph of nodes and edges and to query paths with a pattern syntax close to graph languages such as Cypher. Oracle has shipped it, and patches to add it to PostgreSQL have been proposed. Expect graph-style queries to reach more mainstream relational databases over the next few years, which may replace some recursive CTEs for path questions. What to learn now: master recursive CTEs, because they work in every major database today and show you how graph traversal works underneath.
+
 ## 28.12 Window functions
 
 `GROUP BY` collapses rows: ten donations become one total. Sometimes you want the total **and** the individual rows: "each donation, with the donor's running total", "each user, with their rank in their city". **Window functions** compute a value over a set of related rows (the **window**) without collapsing them.
@@ -1840,6 +1848,8 @@ ORDER BY id;
 > **Real-world example:** NOX stores a GPS row every few seconds per device. To detect "the device jumped more than 5 km between two pings" (a sign of GPS spoofing or a faulty sensor), a query uses `LAG(lat)` and `LAG(lng)` partitioned by `device_id` and ordered by `recorded_at`, computes the distance to the previous point, and keeps rows above the threshold. The whole check is one query over the last hour of data, instead of loading every ping into Node.js.
 
 > **In one line:** A window function adds a value computed over related rows (`OVER (PARTITION BY ... ORDER BY ...)`) while keeping every row, which gives you rankings, running totals and previous/next comparisons.
+
+> **From the past:** Window functions and recursive CTEs were in the SQL standard by 2003, but **MySQL**, one of the most used databases on the web, supported neither until MySQL 8.0 was released in 2018. SQLite added window functions the same year. For about fifteen years, developers on those databases wrote self joins, session variables or application loops to compute rankings and running totals. Many tutorials from that period still show these workarounds. The lesson for you: a feature being in the standard does not mean your database has it. Check your database and its version before you copy a query, and when you see an old workaround, ask whether a window function now does the job.
 
 ## 28.13 Set operations: UNION, INTERSECT, EXCEPT
 
@@ -2079,6 +2089,8 @@ SELECT make_date(2026, 2, 28);
 
 > **In one line:** Store moments as `timestamptz` (UTC inside), store calendar days as `date`, do maths with `interval`, and convert for display with `AT TIME ZONE` or, better, in the client.
 
+> **From the past:** On 29 February 2012 **Microsoft Azure** suffered a major outage. When a virtual machine started, Azure created a security certificate valid for one year, and the code worked out the end date by adding one to the year. On leap day that produced 29 February 2013, a date that does not exist, so certificate creation failed and the failures spread across the platform for many hours. The fix was to use real date arithmetic. The lesson for you: never build dates by editing their parts by hand. In SQL, add an `interval` such as `interval '1 year'` and let the database handle leap years, month lengths and time zones.
+
 ## 28.16 String functions
 
 | Function | Example | Result |
@@ -2268,6 +2280,8 @@ Chapter 29 explains GIN and expression indexes in depth.
 
 > **In one line:** `jsonb` stores flexible JSON in PostgreSQL that you read with `->`/`->>`, filter with `@>` and `?`, expand with `jsonb_array_elements`, build with `jsonb_build_object`, and index with GIN.
 
+> **Looking ahead:** The SQL standard now includes a family of SQL/JSON functions, such as `JSON_TABLE`, `JSON_QUERY` and `JSON_EXISTS`, and recent PostgreSQL releases have been adding them next to the older `->` and `@>` operators. Other major databases support the same standard functions. Expect the standard functions to become the portable way to query JSON, while the PostgreSQL operators stay popular for short queries. What to learn now: learn the operators in this section for everyday work, and recognise the standard functions when you meet them in newer code or in other databases.
+
 ## 28.18 Views and materialized views
 
 ### Views
@@ -2332,6 +2346,8 @@ REFRESH MATERIALIZED VIEW CONCURRENTLY city_stats; -- readers keep the old data 
 
 > **In one line:** A view is a named query that runs every time, and a materialized view is a named query whose result is stored until you refresh it.
 
+> **Looking ahead:** A materialized view in PostgreSQL is recalculated in full on every refresh, which gets slow as data grows. Streaming databases such as Materialize and RisingWave, and extensions such as `pg_ivm`, keep views up to date incrementally by applying only the changed rows. Expect incremental view maintenance to become a more common feature in mainstream databases, because dashboards and AI features want fresh results without heavy refresh jobs. What to learn now: understand the trade-off between a live view and a stored result, and learn how to refresh concurrently and on a schedule today.
+
 ## 28.19 The logical order of a SQL query
 
 You **write** a `SELECT` in one order, but the database **logically evaluates** it in another. This single idea explains most confusing SQL errors.
@@ -2385,6 +2401,8 @@ SELECT city, count(*) AS n FROM users GROUP BY city HAVING count(*) > 1; -- fix
 > **Remember:** FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY, LIMIT. A clause can only use names created by the clauses before it.
 
 > **In one line:** SQL runs `FROM` first and `LIMIT` last, so aliases from `SELECT` are only visible in `ORDER BY`, aggregates need `HAVING`, and window results need an outer query to filter.
+
+> **Looking ahead:** In 2024 Google researchers published a paper proposing **pipe syntax** for SQL, where a query is written in the order it runs, starting with `FROM` and adding steps with `|>`. Google added it to BigQuery, and Databricks has added a similar syntax. Expect more engines to experiment with queries written in logical order, because it matches how people think and how AI tools build a query step by step. Standard SQL will not go away. What to learn now: the logical order in this section, which is exactly the order pipe syntax makes visible.
 
 ## 28.20 SQL injection and parameterised queries
 
@@ -2600,6 +2618,8 @@ For Prisma's raw queries, `Prisma.sql` and `Prisma.raw` let you compose fragment
 > **Tip:** Defence in depth: also validate inputs at the API boundary (NestJS `ValidationPipe` with DTOs, Zod in Next.js, Pydantic in FastAPI), connect with a database role that has only the privileges the app needs (Chapter 29), and never show raw database error messages to users.
 
 > **In one line:** Never build SQL by joining user input into strings; send values separately as parameters (`$1` in `pg`, `%s` in psycopg, `${}` in Prisma's tagged `$queryRaw`), and whitelist anything that must change the SQL text itself.
+
+> **From the past:** In October 2015 attackers broke into the UK telecom company **TalkTalk** using SQL injection. The vulnerable pages were old web pages that TalkTalk had inherited when it bought another company, Tiscali, and they had not been kept up to date. The attackers took personal data of about 157,000 customers, including bank details for some of them. In 2016 the UK's Information Commissioner's Office fined TalkTalk £400,000, a record fine at the time, and said basic security measures would have prevented the attack. The lesson for you: injection is not only a risk in new code. Every old endpoint that still runs must use parameters too, so find and remove code nobody maintains.
 
 ## 28.21 Putting it all together: BloodBridge donor matching
 

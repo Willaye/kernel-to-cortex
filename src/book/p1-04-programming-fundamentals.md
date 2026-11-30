@@ -270,6 +270,10 @@ ids = [1, 2, 3]             # inferred list[int]
 
 > **In one line:** Static typing checks before running, dynamic typing checks while running; strong typing refuses silent conversions, weak typing performs them.
 
+> **From the past:** In September 1999 NASA lost the **Mars Climate Orbiter** as it arrived at Mars. Software built by the contractor Lockheed Martin reported thruster impulse in pound-force seconds, while NASA's navigation software expected newton-seconds. Both sides passed plain numbers, so nothing in the code noticed that the units did not match. The small errors added up over months of flight, and the spacecraft came in far too low and was destroyed. A type such as `number` or `double` says what kind of value something is, but not what it means. The lesson for you: when a mistake would be expensive, give values more specific types, or at least names such as `distanceKm`, so a mismatch becomes visible.
+
+> **Looking ahead:** In 2025 Microsoft announced that it is porting the TypeScript compiler and type checker to the Go language, and early builds checked large projects many times faster. Python is seeing the same trend, with new type checkers written in Rust appearing alongside mypy. Expect type checking to become fast enough to run on every keystroke and every commit, even in very large codebases. That removes one of the last excuses for skipping static types. What to learn now: turn on strict mode in TypeScript, add type hints to your Python, and get used to reading type errors, because the tools will check more and check faster.
+
 ## 4.4 Null and null safety
 
 `null` means "there is no value here". It is useful: a donor may have no phone number, a search may find nothing. It is also dangerous: calling a method on nothing crashes the program.
@@ -347,6 +351,8 @@ print(phone or "No phone")         # careful: 'or' also replaces "" and 0 (secti
 > **Real-world example:** In BloodBridge, `lastDonationDate` is `DateTime?` because new donors have never donated. The eligibility check must handle that case explicitly: "no previous donation" means eligible, not "crash". The type system forces you to think about it when you write the code, instead of discovering it when the first new user signs up.
 
 > **In one line:** Null safety makes "might be empty" part of the type, so the compiler forces you to handle it before it can crash.
+
+> **Looking ahead:** Null safety has spread from newer languages such as Kotlin, Swift and Dart into older ones. C# added nullable reference types in 2019, and the `tsconfig.json` that `tsc --init` creates turns on `strict`, which includes `strictNullChecks`. Expect null safety to be treated as the normal default in new projects and new languages. Expect reviewers to question every `!` or `as` that silences the checker. What to learn now: model "might be missing" with `?` types from the start, and practise the narrowing patterns in this section until handling null feels automatic.
 
 ## 4.5 Operators, equality and truthiness
 
@@ -435,6 +441,8 @@ if donors:                 # False: empty list is falsy in Python
 
 > **In one line:** Use strict equality, prefer `??` over `||` for defaults, and remember that Python treats empty collections as false while JavaScript does not.
 
+> **From the past:** On 31 December 2008, Microsoft **Zune** 30 GB music players around the world froze during start-up at the same moment. The clock code turned a count of days into a year with a loop: while more than 365 days remained, subtract one year's worth of days. In a leap year it only subtracted when more than 366 days were left. On 31 December 2008, the 366th day of a leap year, the count was exactly 366, so neither branch changed anything and the loop ran forever. The players worked again once the date moved on to 1 January 2009. The lesson for you: `>` and `>=` differ in exactly one value, so test the boundary cases (zero, the limit and the limit plus one) of every comparison you write.
+
 ## 4.6 Strings and interpolation
 
 A **string** is a sequence of characters. Chapter 1 explained how characters are stored as Unicode code points and encoded as UTF-8. In all three languages, strings are **immutable**: methods such as `toUpperCase()` return a **new** string and never change the original.
@@ -496,6 +504,8 @@ raw = r"C:\new\folder"
 > **Warning:** Never build SQL, shell commands or HTML by interpolating user input: `` `SELECT * FROM users WHERE email = '${email}'` `` is an **SQL injection** hole. Use parameterised queries (Chapter 28) or an ORM such as Prisma (Chapter 31), and let React or Flutter escape text for you.
 
 > **In one line:** Strings are immutable sequences of characters; build them with interpolation, not with `+`, and never interpolate untrusted input into code.
+
+> **From the past:** In December 2008 the Python team released **Python 3.0**, which was deliberately not backwards compatible with Python 2. The biggest change was about strings. In Python 2 the `str` type held raw bytes, and mixing it with Unicode text caused errors that often appeared only when a user typed a non-English character. Python 3 made `str` always mean Unicode text and moved raw bytes into a separate `bytes` type. Many companies took years to migrate, and the core team kept Python 2 supported until 1 January 2020. The lesson for you: text and bytes are different things, and a language that keeps them apart catches encoding bugs early. It also shows how costly a breaking change to a basic type can be.
 
 ## 4.7 Conditionals, switch and pattern matching
 
@@ -636,6 +646,8 @@ print(describe({"type": "location", "lat": 31.52, "lng": 74.35}))
 > **Real-world example:** NOX receives many Socket.IO event kinds: location updates, battery warnings, geofence alerts, lock and unlock confirmations. Modelling them as a sealed class in the Flutter app and a discriminated union in NestJS means a new event kind cannot be silently ignored on either side.
 
 > **In one line:** Pattern matching tests the shape of a value and extracts its parts at once, and exhaustiveness makes the compiler find unhandled cases.
+
+> **From the past:** On 15 January 1990 the long-distance telephone network of **AT&T** in the United States failed for about nine hours, and millions of calls could not be connected. A recent software update to its switching computers contained a C `break` statement inside an `if` that sat within a `switch`. The programmer expected `break` to leave only the `if`, but in C it leaves the whole `switch`, so the code skipped work it should have done. When one switch restarted and announced that it was back, its messages made neighbouring switches fail and restart too, and the fault spread across the country. The network recovered after engineers went back to the previous version of the software. The lesson for you: know exactly where `break`, `continue` and `return` send control in every language you use, and test the rare paths as well as the normal one.
 
 ## 4.8 Loops
 
@@ -1200,6 +1212,8 @@ finally:
 
 > **In one line:** Throw when you cannot continue, catch only where you can handle it, and never swallow an error silently.
 
+> **From the past:** On 21 September 1997 the US Navy cruiser **USS Yorktown** was testing a "Smart Ship" system that ran much of the ship from networked Windows NT computers. A crew member entered a zero into a field of a database application. The program then divided by that zero, and the error was not contained: it crashed the application, spread across the network, and the ship lost propulsion. The Yorktown sat dead in the water for a few hours until the systems were restarted. The lesson for you: validate input where it enters the program, and handle errors at a boundary that stops one bad value from bringing down everything else.
+
 ## 4.15 Synchronous and asynchronous code
 
 **Synchronous** code runs one line after another; each line waits for the previous one to finish. **Asynchronous** code starts a slow task (a network request, a database query, a timer), **does not wait** for it, and continues with other work. When the slow task finishes, the code that needs its result runs.
@@ -1469,6 +1483,8 @@ Python's `asyncio` has a single ready queue instead of separate micro and macro 
 
 > **In one line:** The event loop runs your synchronous code, then every microtask, then one macrotask, and repeats, which is why promises resolve before timers.
 
+> **Looking ahead:** Python has long had a Global Interpreter Lock (GIL) that lets only one thread run Python code at a time, which is one reason `asyncio` became popular for network work. PEP 703 was accepted in 2023, and CPython now offers an optional build without the GIL. JavaScript keeps its single-threaded event loop and adds parallel work through worker threads instead. Expect Python libraries to become safe for true multi-threading over the next few years, while the event-loop style stays the normal way to handle many network requests. What to learn now: understand the difference between concurrency (waiting on many things) and parallelism (computing many things at once), because you will soon choose between them in Python too.
+
 ## 4.18 Modules and imports
 
 A **module** is a file whose names are private by default, except the ones it **exports**. Other files **import** what they need. Modules let you split a project into small files with clear dependencies instead of one huge file where everything can see everything.
@@ -1524,6 +1540,8 @@ if __name__ == "__main__":       # True only when this file is run directly
 Chapter 8 (Anatomy of a Project) explains ES modules vs CommonJS (`import` vs `require`), `package.json` `"type": "module"`, and path aliases such as `@/components`.
 
 > **In one line:** A module keeps its names private and exports only what others should use; imports make dependencies between files explicit.
+
+> **Looking ahead:** Recent versions of Node.js can run `.ts` files directly by stripping out the type annotations, and runtimes such as Deno and Bun have run TypeScript for years. A TC39 proposal to let JavaScript itself accept type annotations, which the engine would ignore like comments, is also under discussion at an early stage. Expect the build step between writing TypeScript and running it to shrink for scripts and servers, with ES modules as the normal format. Type checking will likely stay a separate step, because stripping types does not check them. What to learn now: write ES modules with explicit `import` and `export`, and keep `tsc --noEmit` or your editor's checker running.
 
 ## 4.19 Generics, recursion and naming
 
@@ -1676,6 +1694,8 @@ Dart numbers the frames from `#0`, the innermost call. Find the first frame with
 > **Common mistake:** Fixing the line where the error **appeared** instead of the place where the bad value was **created**. Adding `?.` at line 12 hides the crash, but the real bug may be an API that returns a donor without a `name`. Follow the value back to its source.
 
 > **In one line:** Read the error type and message, find the first frame in your own code, then trace the bad value back to where it came from.
+
+> **Looking ahead:** AI coding assistants can already read a stack trace, find the matching line in your project and suggest a fix, and editors are building this into the place where errors appear. Expect this to become a normal part of debugging. Expect also that the suggestions will sometimes be wrong, especially when the real cause is a bad value created far from the line that crashed. Language error messages are getting friendlier too, as the "Did you mean" hints in recent Python versions show. What to learn now: practise reading traces yourself with the steps in this section, so you can tell whether a suggested fix addresses the cause or only hides the symptom.
 
 ## 4.21 Putting it all together: a donor eligibility service
 

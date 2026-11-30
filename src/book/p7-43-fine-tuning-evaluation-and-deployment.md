@@ -96,6 +96,8 @@ Each step is more expensive and harder to undo than the one before it. Each step
 
 > **In one line:** Prompt for instructions, RAG for knowledge, fine-tuning for habits, and measure before you climb to the next step.
 
+> **Looking ahead:** Small open models have improved quickly, and phones and laptops now ship with chips built for running neural networks. Expect more products to use a small fine-tuned model for one narrow job, sometimes running on the user's device, with a large hosted model only for the hard cases. Expect the order prompt, then RAG, then fine-tuning to stay the same, because it follows cost and effort. What to learn now: build an eval set early, so that when a small fine-tuned model becomes an option you can prove whether it is good enough.
+
 ## 43.2 What fine-tuning actually changes
 
 ### From pre-training to your model
@@ -579,6 +581,8 @@ Hosted fine-tuning has its own cost model: you pay per training token (dataset t
 
 > **In one line:** Hosted fine-tuning is upload, create job, monitor and call the new model ID; it is convenient, but the provider owns the weights and the timeline.
 
+> **Looking ahead:** Hosted platforms have moved from plain supervised fine-tuning toward preference tuning and reinforcement fine-tuning, where you supply a grader that scores answers instead of a correct answer for every example. Expect this shift to continue, because writing a good grader is often easier than writing thousands of perfect answers. Expect providers to keep retiring older base models, which will force you to retrain on newer ones. What to learn now: keep your training data and eval set in your own storage, write graders as normal tested code, and treat any fine-tuned model ID as something you may need to rebuild.
+
 ## 43.6 Fine-tuning an open model with Hugging Face on Colab
 
 Now you will fine-tune an open-weight model yourself with QLoRA, on a free or cheap Google Colab GPU. You own every file this produces.
@@ -928,6 +932,8 @@ Notice that the teacher gets a long, detailed rubric, but the student's training
 
 > **In one line:** Distillation uses a large teacher to produce training data or soft labels so that a small, cheap student can do the same narrow task almost as well.
 
+> **From the past:** In March 2023 researchers at **Stanford** released **Alpaca**, a version of Meta's 7-billion-parameter LLaMA model fine-tuned to follow instructions. They did not write the training data by hand. They used one of OpenAI's models as a teacher to generate about 52,000 instruction and answer pairs, then trained the small model on them, for a reported cost of a few hundred dollars. In simple tests Alpaca behaved surprisingly like the much larger teacher, and many open projects copied the recipe. The team also noted its limits: it repeated the teacher's mistakes, and OpenAI's terms restricted using its outputs to build competing models. The lesson for you: distillation is cheap and powerful, but the student inherits the teacher's errors, so check the teacher's labels and the provider's terms before you train.
+
 ## 43.8 Evaluating LLM systems: eval sets and metrics
 
 Every decision in this chapter so far ended with "evaluate it". This section shows how. **Evaluation** (often shortened to **evals**) means measuring the quality of an AI system on a fixed set of cases, in a way you can repeat after every change.
@@ -1059,6 +1065,8 @@ The per-tag report is where the insight usually is. An overall F1 of 0.93 can hi
 > **Tip:** Save every eval run's report and raw outputs with the git commit hash, model ID and prompt version in the file name. When someone asks "when did lookalike messages start failing?", you can answer in a minute instead of a day. Section 43.11 does this with MLflow.
 
 > **In one line:** An eval set is a fixed, versioned file of realistic and hard cases, and an eval harness scores any version of your system on it with the metrics your product actually cares about.
+
+> **From the past:** In February 2023 **Google** introduced its chatbot **Bard** with a short promotional demo. In it, Bard said that the James Webb Space Telescope took the very first pictures of a planet outside our solar system. Astronomers quickly pointed out that this was wrong, because the first such image was taken years earlier by a different telescope. The error was widely reported, and Alphabet's share price fell sharply the same day. The lesson for you: one confident wrong answer in a public demo can cost more than months of work. Before anything ships, run it against an eval set that includes factual questions with known answers, and check the examples you show the world.
 
 ## 43.9 LLM-as-judge, human evaluation and A/B tests
 
@@ -1312,6 +1320,8 @@ jobs:
 
 > **In one line:** Treat prompts as code: version them in git and run a smoke eval with real model calls in CI that fails the pull request when critical cases, JSON validity, recall or latency regress.
 
+> **Looking ahead:** Open-source eval tools and tracing platforms already plug into GitHub Actions and other CI systems. Expect eval runs on every pull request to become as normal for AI features as unit tests are for ordinary code. Expect regulators and enterprise clients to ask more often for written evidence of how a model was tested before release. What to learn now: keep your eval cases in the repository, make the eval job fail the build on clear regressions, and save each run's scores so you can show the history later.
+
 ## 43.11 MLOps and LLMOps
 
 **MLOps** (machine learning operations) is the set of practices that make training and deploying models repeatable, traceable and safe, in the same way that DevOps (Part VI) does for ordinary software. **LLMOps** is the same idea applied to LLM systems, where the "model" is often a mix of a base model, a prompt, an adapter, a retrieval index and tool definitions.
@@ -1487,6 +1497,8 @@ Drift alerts do not mean "retrain now". They mean "look now". Sample 100 recent 
 > **Real-world example:** In NOX, the same monitoring pattern applies to a non-LLM model: an anomaly detector on GPS traces. When a phone manufacturer changed its location-sampling interval, the distribution of "distance between points" shifted and the detector started flagging normal journeys. A PSI alert on that one feature found the cause in an hour, long before customers lost trust in the alerts.
 
 > **In one line:** MLOps makes every model version traceable to its data, code, settings and eval scores, lets you promote or roll back with one pointer change, and watches production data for drift.
+
+> **From the past:** In 2018 the US property site **Zillow** launched **Zillow Offers**, a business that bought homes directly from sellers, using its price-prediction models to decide what to pay, and then resold them. In 2021 the housing market changed quickly, and the models' estimates no longer matched what homes would actually sell for. Zillow had bought many homes for more than it could get back. In November 2021 the company shut Zillow Offers down, took large losses and cut about a quarter of its staff. The lesson for you: a model that tested well on past data can quietly go wrong when the world changes. Monitor live predictions against real outcomes, and have a plan to slow down or switch off a model when drift appears.
 
 ## 43.12 Serving models
 
@@ -1683,6 +1695,8 @@ ollama run scamshield "Aap ka SIM block hone wala hai, foran 1234 par call karei
 
 > **In one line:** Serve open models with a batching inference server such as vLLM behind your own FastAPI gateway, use Ollama locally, and use serverless GPUs when traffic is too low or spiky to keep a GPU busy.
 
+> **Looking ahead:** Inference servers such as vLLM keep adding speed tricks, for example speculative decoding, where a small model drafts tokens and the large model checks them, and prefix caching for repeated prompts. Expect self-hosting to keep getting cheaper per token as these methods and newer GPUs spread. Expect more serving to happen on users' own devices for small models. What to learn now: understand batching, the KV cache and quantisation, because they explain the cost and speed of every serving option, and keep the OpenAI-compatible gateway so you can swap servers without touching your app.
+
 ## 43.13 Latency and cost optimisation
 
 Two numbers decide whether an AI feature survives in production: how long users wait, and how much each request costs. Both are mostly driven by **tokens**: input tokens processed, output tokens generated, and how many requests reach the model at all.
@@ -1794,6 +1808,8 @@ Halving the bits roughly halves the memory for weights, which lets you run a big
 
 > **In one line:** Cut tokens first (shorter outputs, smaller prompts, caching), then send each request to the cheapest model that passes your evals, and use streaming, batching and quantisation to make the rest faster.
 
+> **From the past:** On 20 March 2023 **OpenAI** took ChatGPT offline after some users saw the titles of other people's conversations in their history sidebar. The cause was a bug in the open-source Python Redis client that ChatGPT used for caching. When a request was cancelled at the wrong moment, the shared connection could be left in a bad state, and the next request could receive data meant for a different user. OpenAI's investigation found that some ChatGPT Plus subscribers' payment details, such as names, email addresses and the last four digits of card numbers, may also have been visible during the same window. The lesson for you: a cache is a place where one user's data can reach another user. Include the user or tenant in every cache key where it matters, and test what happens when requests are cancelled or time out.
+
 ## 43.14 Responsible AI
 
 **Responsible AI** is the practice of building AI systems that are fair, protect privacy, are safe to use, are honest about what they are, and follow the law. It is engineering work with tests and checklists, in the same way security is.
@@ -1855,6 +1871,8 @@ This is an engineering overview, not legal advice. Laws change and clients must 
 
 > **In one line:** Responsible AI means measuring quality per group, minimising and protecting data, testing for harm, telling users what the AI is and does, and knowing which laws apply where your users live.
 
+> **From the past:** In 2022 a man named Jake Moffatt asked the chatbot on **Air Canada**'s website about bereavement fares after his grandmother died. The chatbot told him he could buy a full-price ticket and claim the discount afterwards, which was not the airline's real policy. When Air Canada refused the refund, he took the case to a tribunal in British Columbia. Air Canada argued that the chatbot was responsible for its own words, and in February 2024 the tribunal rejected that argument and ordered the airline to pay. The lesson for you: your users and the law will treat what your AI says as what your company says. Ground answers in your real policies, test the answers that carry money or legal weight, and own the result.
+
 ## 43.15 Security for AI systems
 
 AI features add new attack surfaces to an ordinary web application. Everything from Chapter 24 (NestJS in Production: Authentication, Security, Files and Testing) still applies; this section adds what is specific to LLMs.
@@ -1909,6 +1927,8 @@ def build_user_turn(message: str) -> str:
 > **Difference:** **Jailbreaking vs prompt injection.** Jailbreaking is a user trying to make the model break its own safety rules, for example to produce harmful content. Prompt injection is untrusted content hijacking the application's instructions, for example a scam SMS that changes the verdict or a web page that makes an agent leak data. Jailbreaks mainly threaten the model provider's policies; injections threaten your application and your users.
 
 > **In one line:** Treat every input and every model output as untrusted, keep the model's powers small, enforce rules in code, and test the OWASP LLM risks like any other bug.
+
+> **Looking ahead:** Prompt injection has no complete fix yet, and agents that browse the web, read email and call tools give it more places to hide. Expect more defences built around the model rather than inside it, such as separating trusted and untrusted text, limiting which tools can run after reading untrusted content, and asking a human to approve risky actions. Expect security reviews of AI features to become a standard part of client contracts and audits. What to learn now: design every AI feature as if its model can be talked into anything, and make sure the worst thing it can do is small.
 
 ## 43.16 Putting it all together: shipping ScamShield AI v2
 

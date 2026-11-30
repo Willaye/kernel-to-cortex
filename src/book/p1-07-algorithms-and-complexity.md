@@ -84,6 +84,8 @@ When n is 10, that is 22 steps. When n is 1,000,000, it is 2,000,002 steps. The 
 
 > **In one line:** Complexity describes how work grows with input size, not how many milliseconds one run took.
 
+> **Looking ahead:** For decades processors have become faster much more quickly than main memory has, and that gap is still growing. Big-O counts steps as if every step cost the same, but on real hardware reading data that is already in the CPU cache is far cheaper than fetching it from memory. Expect more of the performance work you see in databases, runtimes and AI libraries to be about memory layout: arrays instead of linked structures, data packed close together, and work done in batches. Big-O will still be the first question, and memory access will often be the second. What to learn now: understand why an array scan beats a linked list scan with the same complexity, and always measure with a profiler before you trust a guess.
+
 ## 7.3 Big-O, Big-Θ and Big-Ω
 
 > **The problem it solved:** Mathematicians needed a short way to say "this function grows roughly like that one" while ignoring details. **Paul Bachmann** introduced the O symbol in 1894 in a book on number theory, and **Edmund Landau** made it popular, which is why it is sometimes called Landau notation. Computer scientists used it loosely for decades, often writing O when they meant something stricter. In 1976 **Donald Knuth** published a short paper arguing for three separate symbols, O, Ω and Θ, with exact meanings. Those are the meanings used today.
@@ -332,6 +334,8 @@ console.log(hits1, hits2); // 10000 10000
 > **Real-world example:** Imagine the Pillpoint stock search page marks each result as a "favourite pharmacy" with `favourites.includes(pharmacy.id)` inside `results.map(...)`. With 20 favourites nobody notices. A pharmacy chain account with 400 branches makes the page stutter on every keystroke. Converting the favourites to a `Set` once, outside the render loop (and memoising it with `useMemo`, Chapter 16), removed the problem without changing any behaviour.
 
 > **In one line:** Add sequential steps, multiply nested ones, halving gives log n, and always count the loops hidden inside library calls and network calls.
+
+> **Looking ahead:** AI coding assistants already write a large share of everyday code, and they are likely to write even more of it. They produce code that works on small test data but often hides an `includes` inside a loop or a database call inside a `map`. As more code is generated, the valuable skill shifts from typing a loop to reading one and spotting its real cost. Expect code review, by people and by tools, to ask "what happens when n is a million?" more often. What to learn now: practise reading unfamiliar code and stating its time and space complexity, including the hidden loops this section describes.
 
 ## 7.7 Recursion and the call stack
 
@@ -753,6 +757,8 @@ If the pivot splits the array roughly in half, there are log n levels and quicks
 
 > **Difference:** **merge sort vs quicksort.** Merge sort is O(n log n) **guaranteed** and stable, but needs O(n) extra memory. Quicksort is O(n log n) **on average**, usually faster in practice because it works in place with good cache use, but has an O(n²) worst case and is not stable. Libraries that need stability use merge-based sorts; libraries that need low memory use quicksort variants with protection against bad pivots.
 
+> **From the past:** In 1999 **Doug McIlroy** of Bell Labs published a paper called "A Killer Adversary for Quicksort". His program did not feed quicksort a fixed bad input. Instead it watched the comparisons as they happened and answered them in the way that would choose the worst pivot every time. Many standard library `qsort` functions of the time slowed down to O(n²) against it. The lesson is that an average case is only a promise about typical input, and an attacker does not send typical input. This is one reason modern libraries use **introsort**, a quicksort that switches to heap sort when the recursion gets too deep, so the worst case stays O(n log n).
+
 ### Heap sort
 
 **Heap sort** builds a max-heap (Chapter 6) inside the array, then repeatedly swaps the largest element to the end and restores the heap. It is O(n log n) in every case and needs O(1) extra space, but it is not stable and jumps around memory, so it is usually slower than quicksort in practice. Its main real use is as a safety net: **introsort** (used by many C++ standard libraries) starts with quicksort and switches to heap sort if recursion gets too deep.
@@ -1015,6 +1021,8 @@ console.log(subarraySumEqualsK([1, 1, 1], 2)); // 2
 
 > **In one line:** Two pointers and sliding windows avoid re-checking pairs and ranges, prefix sums make range totals O(1), and hashing remembers what you have seen in O(1).
 
+> **From the past:** In 2001 **Paul Viola** and **Michael Jones** presented a face detector fast enough to run on live video. It judged each window of an image by comparing the brightness of neighbouring rectangles, and it had to do this many thousands of times per picture. The trick that made it fast was the **integral image**, a two-dimensional prefix sum in which each cell stores the total of all pixels above and to its left. With that table, the sum of any rectangle needs only four lookups, whatever its size. Their method became the standard face detector of the 2000s, and the OpenCV library still includes it. The lesson for you: pay O(n) once to precompute prefix sums, and every range question afterwards costs O(1).
+
 ## 7.11 Divide and conquer, greedy algorithms and backtracking
 
 These are three general strategies for designing algorithms.
@@ -1026,6 +1034,8 @@ These are three general strategies for designing algorithms.
 The cost follows a pattern. If you split into 2 halves and combining takes O(n), the work is O(n) per level and there are log n levels: O(n log n). If you only recurse into 1 half with O(1) work, it is O(log n).
 
 > **Real-world example:** Divide and conquer is how big systems work too. Rendering a long BloodBridge donor list in Flutter with `ListView.builder` only builds the visible part. Splitting a big export job into chunks of 1,000 donors that worker processes handle in parallel and then combine (a "map-reduce") is divide and conquer at the architecture level (Chapter 9).
+
+> **From the past:** In 1960 the Soviet mathematician **Andrey Kolmogorov** ran a seminar in Moscow where he suggested that multiplying two n-digit numbers must take about n² steps, the way you learned at school. A 23-year-old student, **Anatoly Karatsuba**, found a faster method within about a week. His trick splits each number into two halves and needs only three half-size multiplications instead of four, which gives roughly O(n^1.58). The method was published in 1962 and opened a whole field of faster multiplication algorithms, which cryptography libraries still use for very large numbers. The lesson: "the obvious way is the only way" is a claim to test, and divide and conquer is often the tool that breaks it.
 
 ### Greedy algorithms
 
@@ -1132,6 +1142,8 @@ Sudoku solvers, the N-queens puzzle, timetable generators and "find a word in a 
 > **Difference:** **greedy vs dynamic programming vs backtracking.** *Greedy* makes one choice per step and never looks back: fast, but only correct for special problems. *Backtracking* tries every choice and undoes the bad ones: always correct, but exponential. *Dynamic programming* (next section) also considers every choice, but notices when different paths reach the same sub-problem and reuses the answer, which often turns exponential work into polynomial work.
 
 > **In one line:** Divide and conquer splits and combines, greedy takes the best-looking step and hopes it is right, and backtracking tries everything but abandons dead ends early.
+
+> **Looking ahead:** Single CPU cores are no longer getting much faster each year; extra speed now comes from more cores and from GPUs with thousands of simple units. Divide and conquer fits this world well, because independent halves can run at the same time. Expect more libraries, from data frames to databases, to split work across cores for you, and expect GPU computing to keep spreading beyond AI into sorting, search and analytics. The algorithms themselves will look familiar; the new questions are which parts can run in parallel and how much data must move between them. What to learn now: get comfortable spotting independent sub-problems, and learn the basics of async work and worker threads in your own languages.
 
 ## 7.12 Dynamic programming
 
@@ -1272,6 +1284,8 @@ O(n × capacity) time, O(capacity) space.
 | Maximum subarray (Kadane) | best sum ending at i | O(n), O(1) space |
 
 > **In one line:** Dynamic programming is recursion plus a memory of solved sub-problems; define the state, write the recurrence, set the base cases, and fill the table in order.
+
+> **From the past:** In 1976 **James Hunt** and **Douglas McIlroy** at Bell Labs published the algorithm behind the Unix `diff` command. It treats each file as a sequence of lines and finds a longest common subsequence: the lines that stayed, so everything else must have been added or removed. The plain DP table you saw above would need memory proportional to the product of the two file lengths, which was far too much for the machines of the time, so their method only looked at lines that actually matched. In 1986 **Eugene Myers** published another diff algorithm, and a version of it is the default in Git today. Every pull request you review is a dynamic programming result, made practical by careful attention to memory.
 
 ## 7.13 Graph algorithms
 
@@ -1476,6 +1490,8 @@ Dijkstra expands outwards in every direction, like a ripple. **A\*** (A-star, 19
 
 > **Difference:** **BFS vs Dijkstra vs A\*.** BFS finds the fewest **edges** and ignores weights: O(V + E). Dijkstra finds the smallest **total weight** with non-negative weights, exploring outward evenly: O((V + E) log V). A* is Dijkstra plus a heuristic that steers the search towards one goal, so it explores less when you have a single destination and a good estimate.
 
+> **From the past:** A\* was created in 1968 by **Peter Hart**, **Nils Nilsson** and **Bertram Raphael** at the Stanford Research Institute. They were working on **Shakey**, one of the first mobile robots that could plan its own actions, and it needed to find paths around obstacles in a room without trying every direction. Their paper also proved when A\* is guaranteed to find the shortest path: the heuristic must never overestimate the remaining distance. That rule is why straight-line distance is a safe heuristic on a map, since no road can be shorter than a straight line. The same algorithm later became the standard way characters find paths in video games.
+
 ### Union-find (disjoint set union)
 
 **Union-find** tracks which items belong to the same group, and supports two operations: `find(x)` (which group is x in?) and `union(a, b)` (merge the groups of a and b). With two optimisations, **path compression** and **union by rank**, both operations are effectively O(1) on average (the exact bound grows so slowly it is below 5 for any real input).
@@ -1603,6 +1619,8 @@ LIMIT 20;
 
 > **In one line:** Use Haversine for distance on a sphere, filter with a cheap bounding box first, and let a spatial index in the database do the searching.
 
+> **Looking ahead:** The "find the nearest" problem you just solved for donors is now everywhere in AI. Search with embeddings (Chapter 41) asks for the nearest vectors among millions, each with hundreds of dimensions instead of two. Exact search is too slow at that size, so tools such as pgvector use **approximate** nearest neighbour indexes like HNSW, which accept a small chance of missing the true nearest item in exchange for huge speed-ups. Expect more applications to mix both kinds of search, for example "nearest donors within 10 km whose notes match this request". What to learn now: understand the trade-off between exact and approximate answers, and learn how a bounding-box filter and an index work together, because the same ideas carry over.
+
 ## 7.15 String algorithms: the basics
 
 Strings are arrays of characters (with the UTF-16 and Unicode subtleties from Chapter 1), so most array patterns apply. A few string-specific ideas are worth knowing.
@@ -1671,6 +1689,8 @@ Interviewers judge **how you think** as much as whether your final code passes. 
 > **Tip:** When you are stuck, say so and think out loud: "A hash map would give me O(1) lookups, so let me see what I would need to look up." Interviewers can only give hints if they know where you are. Silence looks the same as being lost.
 
 > **Common mistake:** Starting to type immediately. Most failed interview answers solve the wrong problem or miss an edge case that two minutes of questions and examples would have revealed. Spend the first few minutes on steps 1 and 2.
+
+> **Looking ahead:** Because AI assistants can now solve most classic puzzle problems instantly, many companies are already rethinking take-home tests and online coding rounds. Expect more interviews to happen live, with more weight on explaining trade-offs, reading and debugging existing code, and reasoning about why a solution is fast or slow. Some companies may even let candidates use AI tools and judge how well they check the output. The patterns in this chapter will still matter, because you cannot judge an answer you do not understand. What to learn now: practise saying your reasoning out loud and explaining the complexity of code you did not write.
 
 ## 7.17 Thirteen classic interview problems, solved
 

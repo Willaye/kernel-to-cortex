@@ -69,6 +69,8 @@ mtr google.com            # ping + traceroute live (sudo apt install mtr)
 
 > **Difference:** **latency vs bandwidth.** **Latency** is how long one packet takes to arrive (the length of the road). **Bandwidth** is how much data can travel per second (the number of lanes). A satellite link can have high bandwidth but terrible latency. For chat messages and API calls, latency matters most; for downloading a movie, bandwidth matters most.
 
+> **From the past:** On 24 February 2008 the Pakistani government ordered internet providers to block YouTube inside the country. **Pakistan Telecom** did this by announcing a route for YouTube's addresses so that local traffic would go nowhere. That announcement leaked to its upstream provider, which passed it on to the rest of the world. Routers everywhere trust these announcements through a protocol called **BGP**, and because the fake route was more specific than YouTube's own, much of the world's YouTube traffic was sent to Pakistan for about two hours. The lesson for you: the routers between you and your server work largely on trust, so one wrong message far away can make your site disappear for users who did nothing wrong.
+
 ## 2.3 IP addresses: where a computer lives
 
 Every device on a network needs an address so packets can find it. This is its **IP address** (Internet Protocol address).
@@ -82,6 +84,8 @@ An **IPv4** address is 32 bits, written as four numbers from 0 to 255 separated 
 > **The problem it solved:** 4.3 billion addresses seemed endless in 1981. But then every person got a laptop, a phone, a smart TV and a smart watch. In February 2011 the global pool of unassigned IPv4 addresses officially ran out. **IPv6** uses 128 bits, enough for about 3.4 × 10³⁸ addresses, more than enough to give an address to every grain of sand on Earth many times over. It is written in hex: `2a00:1450:4018:80a::200e`.
 
 Both versions are used today, side by side.
+
+> **Looking ahead:** Google's public statistics show the share of its users reaching it over IPv6 rising slowly but steadily for more than a decade, and mobile networks are often ahead of home broadband. Cloud providers have started charging for public IPv4 addresses, with AWS doing so since 2024, which pushes companies to use fewer of them. Expect IPv6 to become the normal way phones and servers connect, with IPv4 kept alive behind translation layers for a long time. What to learn now: be able to read an IPv6 address, make sure your servers listen on IPv6 as well as IPv4, and add AAAA records for your domains.
 
 ### Public and private addresses
 
@@ -253,6 +257,8 @@ cat /etc/hosts              # local overrides, checked before DNS
 
 > **Common mistake:** `getaddrinfo ENOTFOUND api.example.com` in Node.js means the **DNS lookup failed**: the name does not exist, is misspelled, or there is no internet connection. It is not a problem with your server. Check the spelling and run `dig +short api.example.com`.
 
+> **From the past:** On 4 October 2021 **Facebook**, Instagram and WhatsApp disappeared from the internet for about six hours. During routine maintenance, a command accidentally cut the connections between Facebook's data centres. Facebook's DNS servers were designed to stop announcing their routes if they could not reach the data centres, so they did exactly that, and the rest of the world could no longer find Facebook's names. Many of the company's internal tools depended on the same systems, so engineers had to reach the servers physically to fix them. The lesson for you: when DNS fails, everything that depends on names fails with it, so keep a way to reach your systems that does not depend on the systems you are trying to repair.
+
 ## 2.8 URLs: the full address of a resource
 
 A **URL** (Uniform Resource Locator) tells a program exactly where a resource is and how to get it.
@@ -323,6 +329,10 @@ print(urlencode({"group": "O+", "radius": 10}))   # group=O%2B&radius=10
 | HTTP/3 | 2022 | Runs over QUIC (UDP) for faster connections, especially on mobile |
 
 The meaning of requests and responses (methods, status codes, headers) has stayed the same across all versions. Only the way they travel has improved, so everything below applies to all of them.
+
+> **From the past:** HTTP/2 and HTTP/3 both started as experiments at Google. In 2009 Google announced **SPDY**, a faster way to carry HTTP that sent many requests over one connection and compressed headers, and it tested SPDY on real users through Chrome and its own sites. The IETF, the group that writes internet standards, used SPDY as the starting point for HTTP/2, and Google then retired SPDY. Google's next experiment, **QUIC**, went through the same process and became the base of HTTP/3. The lesson for you: web standards often begin as one company's working code, and they change shape when the wider community reviews them.
+
+> **Looking ahead:** Major browsers, Cloudflare and other big CDNs already support HTTP/3, and a large share of traffic to big sites uses it. Many backend frameworks and load balancers still speak only HTTP/1.1 and HTTP/2, so HTTP/3 usually ends at the CDN or proxy in front of your app. Expect HTTP/3 to become the default between users and the edge, especially on mobile, while traffic inside data centres stays on older versions for a while. What to learn now: know that HTTP methods, headers and status codes do not change between versions, and learn how to check which version a request used in the browser's Network tab.
 
 ### The structure of a request
 
@@ -488,6 +498,8 @@ TLS combines both. It uses asymmetric cryptography to agree on a shared secret s
 
 How does your phone know that the public key really belongs to `bloodbridge.com.pk` and not to an attacker? Through a **certificate**: a document that says "this public key belongs to this domain", digitally signed by a trusted **Certificate Authority (CA)** such as Let's Encrypt or DigiCert. Every operating system and browser ships with a list of CAs it trusts.
 
+> **From the past:** In 2011 an attacker broke into **DigiNotar**, a Dutch certificate authority, and issued fake certificates for well-known domains, including one for Google. The fake Google certificate was used to spy on Gmail users in Iran, because browsers trusted anything DigiNotar signed. It was noticed partly because Chrome had a built-in list of the certificates Google really used, and it warned users when it saw a different one. Browser makers removed DigiNotar from their trusted lists, and the company went bankrupt within weeks. The lesson for you: HTTPS is only as trustworthy as the certificate authorities behind it, which is why public logs of every issued certificate (Certificate Transparency) are now required by major browsers.
+
 ### The TLS handshake, simplified
 
 1. **Client hello.** The client says which TLS versions and encryption methods it supports.
@@ -503,6 +515,8 @@ TLS 1.3 (2018) does all of this in a single round trip.
 > **Common mistake:** Since Android 9, apps block plain `http://` requests by default (called "cleartext traffic"). If your Flutter app works in the iOS simulator but fails on Android with a cleartext error while calling `http://192.168.1.5:3000`, this is why. For local development you can allow cleartext in the Android network security configuration, but production APIs must use HTTPS.
 
 > **Warning:** HTTPS protects data **while it travels**. It does not protect data on the server, it does not validate input, and it does not make a site trustworthy. A phishing site can have a perfectly valid HTTPS certificate.
+
+> **Looking ahead:** A large enough quantum computer could break the public-key maths that TLS uses today, and an attacker could record encrypted traffic now and decrypt it years later. In 2024 the US standards body NIST published its first post-quantum encryption standards, and Chrome, Firefox and Cloudflare have already turned on a hybrid key exchange that mixes the old method with a post-quantum one. Expect post-quantum key exchange to become the default in TLS over the next few years, mostly handled by browsers, CDNs and libraries for you. What to learn now: keep your TLS libraries, Node.js and Python versions up to date, and understand the handshake well enough to read what your browser's security panel reports.
 
 ## 2.11 Data formats: JSON and friends
 
@@ -701,6 +715,8 @@ def search_donors(group: str | None = None, city: str | None = None):
 
 > **Difference:** **REST vs GraphQL vs WebSocket.** **REST** has many URLs, one per resource, and the server decides the shape of each response. **GraphQL** (Facebook, 2015) has one URL; the client sends a query describing exactly which fields it wants, which avoids over-fetching but adds complexity on the server. **WebSocket** is not a request-response style at all; it is a permanent two-way connection for live data (section 2.15). Many real systems use REST for normal data and WebSockets for live updates.
 
+> **Looking ahead:** APIs are no longer called only by apps written by people. AI assistants and agents now call APIs on a user's behalf, and open protocols such as the **Model Context Protocol** (MCP), released by Anthropic in late 2024, describe how an AI model can discover and use tools. Expect more APIs to ship with machine-readable descriptions, such as OpenAPI files, so that both developers and AI agents can use them correctly. What to learn now: design clear, consistent REST endpoints with good error messages, and learn to write an OpenAPI description, because a well-described API is easier for every kind of client (Part VII covers agents).
+
 ## 2.13 Remembering users: cookies, sessions and tokens
 
 HTTP is stateless, yet you stay logged in to websites for weeks. There are two main techniques.
@@ -744,6 +760,8 @@ The server signs the token with a secret key. Later, it checks the signature: if
 > **Difference:** **session vs JWT.** With a **session**, the server stores who is logged in and the client holds only a random ID; logging someone out is instant (delete the session). With a **JWT**, the token itself contains the user information and the server stores nothing; it scales easily across many servers, but a stolen token stays valid until it expires. This is why JWTs use a short-lived **access token** (minutes) and a longer-lived **refresh token** to get new ones. Browsers work very well with session cookies; mobile apps usually use tokens stored in secure storage (Part IV covers both in NestJS).
 
 > **Difference:** **cookie vs localStorage.** A **cookie** is sent automatically with every request to its site and can be made `HttpOnly` so JavaScript cannot read it. **localStorage** is never sent automatically and is always readable by JavaScript, so any XSS bug can steal a token stored there. For browser login, an `HttpOnly` cookie is the safer choice. In Flutter, store tokens with `flutter_secure_storage`, not in plain shared preferences.
+
+> **Looking ahead:** Safari and Firefox already block third-party cookies by default, the kind set by a site other than the one in the address bar and often used to track people across the web. Google planned for years to remove them from Chrome and then changed course in 2024, but browsers keep adding limits such as cookies partitioned per site. Expect privacy laws and browser rules to keep tightening around tracking, while normal first-party login cookies keep working. What to learn now: keep your login cookie on your own domain, set `HttpOnly`, `Secure` and `SameSite` correctly, and never build a login flow that depends on third-party cookies.
 
 ## 2.14 CORS: why the browser blocks your request
 
@@ -855,6 +873,8 @@ When the browser has a copy with an `ETag`, it can ask: "I have version `33a64df
 A **CDN** (Content Delivery Network) is a large set of servers around the world that keep copies of your files close to your users. When someone in Karachi opens a site whose server is in the United States, a CDN can serve the images and scripts from a nearby city instead, cutting latency from about 250 ms to perhaps 20 ms. Vercel, Cloudflare, AWS CloudFront and Netlify all run CDNs. When you deploy a Next.js site to Vercel, its static files are automatically served from Vercel's edge network.
 
 > **Difference:** **caching vs CDN.** **Caching** is the general idea of reusing a stored copy; it happens in browsers, phones, servers, databases (Redis) and CDNs. A **CDN** is one specific kind of cache: a worldwide network of servers that stores copies close to users.
+
+> **From the past:** On 8 June 2021 many big websites, including Amazon, Reddit, the New York Times and the UK government's gov.uk, showed error pages at the same time for about an hour. They all used the CDN **Fastly**. A single customer had made a normal, valid change to its settings, and that change triggered a hidden bug Fastly had shipped weeks earlier, which made most of its network return errors. Fastly found the cause quickly and rolled out a fix. The lesson for you: a CDN makes your site faster, but it also becomes a part your whole site depends on, so know what happens to your users if it fails.
 
 ## 2.17 Putting it all together: what happens when you type a URL and press Enter
 

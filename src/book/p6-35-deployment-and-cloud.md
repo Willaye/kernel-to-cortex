@@ -698,6 +698,8 @@ datasource db {
 
 > **In one line:** A managed database rents you backups, upgrades and failover; choose one in your API's region, keep the connection string secret, and use a pooler for serverless code.
 
+> **Looking ahead:** Neon and similar services already separate storage from compute, scale idle databases down to zero and can branch a full copy of a database in seconds. Expect more managed PostgreSQL offerings, including those of the big clouds, to add these features, and expect platforms to create a database branch for every pull request next to its preview deployment. What to learn now: keep every schema change in migrations and your test data in seed scripts, so that a fresh database branch can be prepared automatically.
+
 ## 35.6 A VPS from scratch: the server
 
 Platforms hide the server. Now we open it up. In the next four sections you will take a brand-new Ubuntu server and turn it into a production host for a NestJS API with Socket.IO, behind Nginx, with HTTPS. Even if you use PaaS for most clients, doing this once teaches you what every platform does for you, and it is the cheapest way to host several small apps.
@@ -1419,6 +1421,8 @@ sudo certbot certificates                # list certificates and their expiry da
 
 > **Common mistake:** Closing port 80 in the firewall "because we only use HTTPS". Renewal with the HTTP-01 challenge needs port 80, so three months later the certificate expires, every app and browser shows a security error, and the Flutter app stops working. Keep port 80 open; Nginx redirects it to HTTPS anyway. Add an uptime monitor that alerts on certificate expiry (section 35.16).
 
+> **Looking ahead:** Certificate lifetimes keep getting shorter. Major browsers stopped trusting new public certificates valid for more than about 13 months in 2020, and the CA/Browser Forum, the group of browser makers and certificate authorities that sets the rules, has agreed to cut the maximum lifetime further in steps over the next few years. Let's Encrypt has also announced certificates that last only days. Expect a world where renewing certificates by hand is simply not possible. What to learn now: make renewal automatic, test it with `certbot renew --dry-run` and set up a monitor that warns you before any certificate expires.
+
 ### HSTS
 
 **HSTS** (HTTP Strict Transport Security) is a response header that tells browsers "only ever use HTTPS for this domain, for the next N seconds". After the first visit, a browser will not even try plain HTTP, which protects users on hostile networks.
@@ -1433,6 +1437,8 @@ add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" alway
 > **Real-world example:** **ScamShield AI** has a Flutter app that sends suspicious messages to a FastAPI service. On a VPS, `uvicorn` runs the API on `127.0.0.1:8000` under systemd, Nginx proxies `api.scamshield.pk` to it, and Certbot provides the certificate. The Flutter app only uses `https://` URLs, so messages users paste, which may contain their phone numbers and bank names, are encrypted all the way to the server.
 
 > **In one line:** Let's Encrypt gives free certificates to anyone who proves domain ownership; Certbot obtains them, edits Nginx and renews them automatically, as long as DNS points to the server and port 80 stays open.
+
+> **From the past:** On 30 September 2021 an old root certificate called **DST Root CA X3** expired. Let's Encrypt had relied on it in its early years so that its certificates would be trusted on older devices while its own root, ISRG Root X1, spread into operating systems. Let's Encrypt announced the change well in advance, but on the day many older phones, smart TVs and servers with outdated certificate stores or old OpenSSL versions started rejecting perfectly valid certificates, and some API clients stopped working. The lesson for you: HTTPS depends on the trust store of every client, not only on your server, so keep your servers' CA certificates updated and test your API from the oldest devices you support.
 
 ## 35.10 Domains and DNS setup
 
@@ -1514,6 +1520,8 @@ When your DNS is on Cloudflare, each `A` or `CNAME` record has a **proxy** switc
 > **Tip:** Email to and from your domain needs three `TXT`-based records to avoid the spam folder: **SPF** (which servers may send email for the domain), **DKIM** (a signature that proves an email was not changed), and **DMARC** (what receivers should do with emails that fail the checks). Your email provider (Google Workspace, Zoho, Resend, Postmark) gives you the exact values. Set these up before BloodBridge sends its first "your blood request was matched" email.
 
 > **In one line:** DNS records point names at servers: `A` for IP addresses, `CNAME` for platform host names, `MX` and `TXT` for email and verification, and the TTL decides how long old answers are cached.
+
+> **From the past:** On 21 October 2016 **Dyn**, a company that answered DNS queries for many large websites, was hit by waves of junk traffic from the **Mirai** botnet, a network of hacked home devices such as cameras and routers. For several hours many people, mostly in the United States, could not reach Twitter, Netflix, Reddit, GitHub and other sites. Those sites' own servers were running normally, but browsers could not turn their names into IP addresses. Afterwards many companies added a second DNS provider, so that the failure of one provider could not take them offline. The lesson for you: DNS is part of your uptime, so host it with a reliable provider, consider a second provider for important domains, and keep it separate from the systems it points to.
 
 ## 35.11 Object storage and CDNs
 
@@ -1730,6 +1738,8 @@ A **region** is a geographic location. An **availability zone** (AZ) is an isola
 
 > **Note:** AWS, Google Cloud and Azure all have regions in the Middle East and South Asia (for example, AWS Mumbai `ap-south-1` and Bahrain `me-south-1`). For users in Pakistan, a region in Mumbai, the Gulf or Europe usually gives acceptable latency. Measure from where your users are before deciding.
 
+> **From the past:** On 28 February 2017 a large part of **Amazon S3** in the `us-east-1` region (Northern Virginia) stopped working for about four hours. An engineer debugging a slow billing system ran a command to remove a small number of servers, but one input was entered incorrectly and a much larger set was removed, including systems S3 needed to work at all. Many websites and apps that kept their files in that one region failed, and for part of the outage the AWS status page could not show the problem because it also depended on S3. AWS changed the tool so it removes capacity more slowly and refuses to go below a safe minimum. The lesson for you: a whole region can fail, so know which of your services sit in a single region and decide on purpose whether that risk is acceptable.
+
 ### Core services mapped to each other
 
 | Category | AWS | Google Cloud | Azure |
@@ -1884,6 +1894,8 @@ The schedule uses cron syntax (Chapter 3, section 3.14): `0 3 * * *` means every
 
 > **In one line:** Serverless functions run on demand and scale to zero, which suits short, stateless, bursty work, but not WebSockets, long jobs or in-memory state.
 
+> **Looking ahead:** The gap between serverless functions and containers is shrinking. Google Cloud Run already runs ordinary container images that scale with traffic and down to zero when idle, and serverless platforms keep raising their time limits and adding support for longer-running work. Expect more teams to build one container image that can run on a server, in a cluster or as a scale-to-zero service, choosing the model per environment instead of rewriting code. What to learn now: write stateless services that read configuration from the environment, start quickly and shut down cleanly, because that code fits every one of these models.
+
 ## 35.14 Environment management and secrets
 
 **Configuration** is everything that changes between environments: URLs, feature flags, log levels. A **secret** is configuration that grants access: database passwords, JWT signing keys, API keys for OpenAI, Google Maps and Firebase. Twelve-factor apps read both from environment variables. The hard part is getting the right values to the right place without leaking them.
@@ -2002,6 +2014,8 @@ export class AppModule {}
 | **Canary** | No | Small | Send the small share back to v1 | Large apps where a bad release is costly |
 
 > **Difference:** **blue-green vs canary.** **Blue-green** switches **all** traffic from the old version to the new one at once, after testing the new one in isolation; the old one stays ready as an instant rollback. **Canary** sends a **small share** of real users to the new version first and increases it while watching error rates; it catches problems that only appear with real traffic, at the cost of running two versions side by side for longer.
+
+> **From the past:** On 19 July 2024 the security company **CrowdStrike** pushed a faulty content update to its Falcon sensor, software that runs deep inside Windows. The update went to every connected Windows machine running the sensor at once instead of going first to a small group, and Microsoft estimated that about 8.5 million computers crashed and could not restart normally. Airlines, hospitals, banks and broadcasters were disrupted, and many machines had to be repaired by hand. CrowdStrike later said it would release such updates in stages, starting with a small canary group. The lesson for you: a change that goes everywhere at once fails everywhere at once, so roll out gradually and watch the health of the first group before you continue.
 
 ### Graceful shutdown
 
@@ -2285,6 +2299,8 @@ app = FastAPI()  # the FastAPI integration is enabled automatically
 
 > **In one line:** Log in structured JSON, measure latency, traffic, errors and saturation, watch the site from outside with an uptime monitor, and send every unhandled error to Sentry with its release version.
 
+> **Looking ahead:** **OpenTelemetry**, a vendor-neutral standard for traces, metrics and logs run by the Cloud Native Computing Foundation, is becoming the common way to collect telemetry, and most monitoring vendors already accept its data. Expect frameworks and hosting platforms to emit OpenTelemetry data out of the box, so that moving to another monitoring tool means changing an endpoint instead of rewriting code. Expect monitoring tools to add AI assistants that summarise an incident from its traces and logs. What to learn now: add OpenTelemetry tracing to one service, follow a single request from Nginx to the database, and learn to read the result.
+
 ## 35.17 Backups and disaster recovery
 
 A **backup** is a copy of data stored separately, so you can restore it after loss. **Disaster recovery** (DR) is the whole plan for getting the system working again after something serious: a deleted table, a hacked server, a provider outage, a ransomware attack or a developer running a migration on the wrong database.
@@ -2360,6 +2376,8 @@ psql "postgresql://postgres:secret@127.0.0.1/bloodbridge_restore_test" \
 
 > **In one line:** Agree RPO and RTO, follow 3-2-1, automate dumps to a separate private bucket, and practise restores, because an untested backup is not a backup.
 
+> **From the past:** In June 2014 an attacker got into the Amazon Web Services control panel of **Code Spaces**, a company that hosted source code for other developers, and demanded money. When the staff tried to lock the attacker out, the attacker began deleting the company's servers, storage and data. The backups could be reached from the same account, so they were deleted too. Within about a day Code Spaces announced that it could not recover and was closing down. The lesson for you: keep backups where the credentials that run production cannot reach them, in a separate account or with separate keys, and turn on versioning or object lock so that even an attacker cannot erase them.
+
 ## 35.18 Cost control
 
 Cloud bills grow quietly. A forgotten test database, a log level left on `debug`, or a bucket serving large files to the internet can cost more than the client's whole hosting budget.
@@ -2389,6 +2407,8 @@ Cloud bills grow quietly. A forgotten test database, a log level left on `debug`
 > **Tip:** When you quote a freelance project, list hosting costs separately, as a monthly figure the client pays directly to the providers, with accounts in the client's name. You avoid paying their bills from your income, and the client keeps ownership if you part ways.
 
 > **In one line:** Set budget alerts and spending limits on day one, watch egress, logs and idle resources, and review the bill monthly.
+
+> **Looking ahead:** Cloud bills have become one of the largest costs for many software companies, and some, such as 37signals, the makers of Basecamp, have publicly moved workloads from the cloud back to their own servers to save money. AI features add new costs, such as GPU time and per-token API fees, that grow quickly with usage. Expect cost to be treated as a design requirement, with budgets, per-feature cost tracking and alerts set up at the start of a project. What to learn now: estimate the monthly cost of each service before you launch it, and compare that estimate with the real bill after the first month.
 
 ## 35.19 Putting it all together: launching BloodBridge
 

@@ -252,6 +252,8 @@ The first override replaces every copy of `cookie`; the second only replaces `ws
 
 > **In one line:** `package.json` names the project, says how Node.js should read its files, lists what it depends on in four categories, and defines the commands everyone runs.
 
+> **From the past:** In October 2021 an attacker took over the npm account of the maintainer of **ua-parser-js**, a small library that reads browser names from user-agent strings and was downloaded millions of times a week. The attacker published new versions with a `preinstall` script that downloaded a cryptocurrency miner and, on Windows, a password-stealing program. Nobody had to import or run the library; `npm install` alone ran the script. The maintainer noticed within hours and published clean versions, and npm removed the bad ones, but any machine or CI server that installed during that window had to be treated as compromised. This is the risk the lifecycle-script warning above describes, and why account security for maintainers and caution with install scripts now matter so much.
+
 ## 8.3 Semantic versioning and version ranges
 
 > **The problem it solved:** Before version numbers had agreed meanings, upgrading a library from 2.3 to 2.4 might add a feature or might delete half of its API; you only found out by reading the code or watching your app break. In 2010 **Tom Preston-Werner**, a co-founder of GitHub, wrote the **Semantic Versioning** specification, which gives each part of a version number a promise. npm adopted it, and so did Dart's pub and most other ecosystems.
@@ -304,6 +306,8 @@ npm view next version                    # the latest one
 
 > **In one line:** MAJOR.MINOR.PATCH says how risky an upgrade is; `^` allows minors, `~` allows only patches, and below 1.0 everything is stricter.
 
+> **From the past:** In January 2022 **Marak Squires**, the author of the popular npm packages **colors** and **faker**, deliberately broke them in protest at large companies using open-source work without paying for it. A new release of colors printed an endless stream of garbage text instead of doing its job, and faker was replaced by an almost empty package. Projects whose `^` ranges allowed the new colors release, and that installed without a lock file, picked it up automatically and broke. Semantic versioning is a promise made by a person, and nothing forces that person to keep it. The defence is the subject of the next section: a committed lock file and `npm ci`, so that an upgrade only happens when you choose it.
+
 ## 8.4 Lock files and installing
 
 A range like `^19.2.0` could mean 19.2.0 today and 19.4.1 next month. If two developers install a month apart, they get different code. A **lock file** records the **exact** version, download URL and integrity hash of every package in the whole tree, including the dependencies of your dependencies (often hundreds).
@@ -353,6 +357,8 @@ The `integrity` field is a cryptographic hash of the downloaded file. If anyone 
 > **Common mistake:** Mixing package managers in one project, for example running `npm install` in a project that uses pnpm. You get two lock files that disagree, and different developers end up with different trees. Pick one manager, record it in `packageManager`, and delete any stray lock file from the others.
 
 > **In one line:** The range says what is acceptable, the lock file says exactly what was installed, and `npm ci` reproduces it on every machine.
+
+> **From the past:** In October 2016 **Facebook**, working with Google and other companies, released **Yarn**, a new client for the npm registry. At the time, npm did not write a lock file by default, so two developers running `npm install` a week apart could get different versions of deep dependencies, and "works on my machine" bugs were common at Facebook's scale. Yarn wrote a `yarn.lock` file automatically on every install and installed packages in parallel, which made it both reproducible and fast. Developers moved to it quickly. In 2017 npm 5 answered with `package-lock.json`, created by default. Competition between tools is how the lock file became a normal part of every JavaScript project.
 
 ## 8.5 node_modules and module resolution
 
@@ -424,6 +430,8 @@ All four read the same `package.json` and install from the same npm registry. Th
 > **Difference:** **`npx` vs `npm run`.** `npm run lint` runs a script **defined in `package.json`**. `npx eslint .` runs a **package's binary** directly: the local copy if installed, otherwise it downloads it temporarily. Use scripts for commands the team runs often, so everyone runs them the same way, and `npx` for one-off tools such as `npx create-next-app@latest` or `npx prisma studio`.
 
 > **In one line:** npm is the default, pnpm is faster and stricter with a shared store, Yarn offers Plug'n'Play, and Bun is a whole runtime with a fast installer; pick one per project and stick to it.
+
+> **Looking ahead:** After years of supply-chain attacks through the npm registry, package managers have started to change their defaults. pnpm and Bun already refuse to run dependencies' install scripts unless you approve them, and npm now supports publishing with provenance, which links a package to the source code and CI run that built it. Expect more of this: stricter defaults, signed and traceable packages, and options to avoid versions published only hours ago. Expect registries to push maintainers further toward strong login methods and publishing from CI instead of laptops. What to learn now: commit your lock file, install with the reproducible command for your tool, read the approval prompts instead of clicking through them, and check who maintains a package before you add it.
 
 ## 8.7 CommonJS vs ES modules
 
@@ -655,6 +663,8 @@ const safe = ages[5] ?? 0;            // fine: you handled the missing case
 
 > **In one line:** `tsconfig.json` decides which files TypeScript sees, how strictly it checks them, how imports are resolved and whether and where JavaScript is written; on TypeScript 6 and 7, set `rootDir` and `types` explicitly and drop `baseUrl`.
 
+> **Looking ahead:** Node.js, Deno and Bun can all run `.ts` files directly now. Node does it by stripping the type annotations, which works only for TypeScript syntax that can be erased, so features such as `enum` need extra handling. Expect more backend projects and scripts to skip the separate compile step during development, and expect new libraries and guides to avoid syntax that cannot simply be erased. `tsc` will likely stay, but more as a type checker than as the tool that writes your JavaScript. What to learn now: understand which TypeScript features exist only for types and which generate code, and know the `erasableSyntaxOnly` option.
+
 ## 8.9 Code quality tools: ESLint, Prettier and EditorConfig
 
 ### ESLint: finding bugs and bad patterns
@@ -758,6 +768,8 @@ Python's style guide uses 4 spaces; JavaScript, TypeScript and Dart conventional
 
 > **In one line:** The linter finds bugs, the formatter fixes layout, EditorConfig sets the editor's basics, and CI runs all of them so nobody has to remember.
 
+> **Looking ahead:** The tools in this section are converging. Biome already lints and formats in one program, oxlint is replacing ESLint in some starter projects, and the Go-based TypeScript compiler makes type-aware lint rules much cheaper to run. Expect fewer separate config files over the next few years, with one fast tool doing linting and formatting, and expect type-aware rules to become normal instead of an optional slow extra. ESLint's huge plugin collection means it will likely stay common for a long time. What to learn now: understand the difference between a lint rule and a formatting choice, because that idea carries over to whichever tool your next project uses.
+
 ## 8.10 Git files: .gitignore and .gitattributes
 
 ### .gitignore
@@ -821,6 +833,8 @@ pnpm-lock.yaml -diff
 `binary` stops Git from trying to diff or change line endings in images and keystores, and `-diff` hides huge lock-file diffs in `git diff` output.
 
 > **In one line:** `.gitignore` keeps generated files and secrets out of Git, and `.gitattributes` keeps line endings and binary files consistent across operating systems.
+
+> **From the past:** In January 2024 the security company **RedHunt Labs** reported that a **Mercedes-Benz** employee had left a GitHub access token in a public repository. The token opened the company's internal GitHub Enterprise server, where the researchers could see source code and, inside it, keys and connection details for other systems. Mercedes revoked the token after it was told about the leak. One token pushed to a public repository exposed far more than the project it was pushed with. The lesson for you: list `.env` and other secret files in `.gitignore` before the first commit, turn on GitHub's secret scanning, and if a token is ever pushed, revoke it at once, because deleting the file does not remove it from the history.
 
 ## 8.11 Environment files, .nvmrc, README and LICENSE
 
@@ -1148,6 +1162,8 @@ uv python install 3.13                 # install a Python version, separate from
 
 > **In one line:** A `.venv` isolates each Python project, `pyproject.toml` describes it, a lock file pins it, and `uv` manages all three quickly.
 
+> **Looking ahead:** Python packaging spent years split across pip, virtualenv, pip-tools, Poetry, pyenv and others, each with its own files. uv, written in Rust, has spread quickly because it replaces most of them with one fast command, and Python has also agreed on a standard lock file format, `pylock.toml`, in PEP 751. Expect more tools to read and write that standard file, and expect new tutorials to assume `pyproject.toml` plus a lock file instead of a bare `requirements.txt`. Expect `requirements.txt` to remain for a long time in older projects and Docker images. What to learn now: learn the `pyproject.toml` fields and the idea of a lock file well, since those standards will outlast any single tool.
+
 ## 8.14 Typical folder structures
 
 Folder structure is mostly convention. Following the framework's conventions means any developer who knows the framework can find things in your project immediately.
@@ -1357,6 +1373,8 @@ Cached:    2 cached, 2 total
 
 > **In one line:** A monorepo holds related packages in one repository; workspaces link them locally, and Turborepo builds them in dependency order and caches the results.
 
+> **From the past:** **Lerna** was one of the first popular JavaScript monorepo tools, created around 2015 to manage the many packages of the Babel compiler in one repository. For years it was the standard way to link and publish packages together, and large projects such as Jest used it. By 2022 its volunteer maintainers had stopped working on it, and the README warned users that Lerna was no longer maintained. In May 2022 the company behind the Nx build tool took over the project and revived it. The lesson for you: the basic idea, workspaces built into the package manager, outlived the tool that made it popular, so learn the standard layer first and treat tools like Lerna or Turborepo as replaceable.
+
 ## 8.16 How a build works
 
 A **build** turns the source you write into the output a machine runs. Each part of your stack builds differently:
@@ -1406,6 +1424,8 @@ Some configuration is fixed **when you build**; some is read **when the program 
 > **Common mistake:** Changing `NEXT_PUBLIC_API_URL` in Vercel's settings and wondering why the site still calls the old URL. The value was inlined during the last build. Redeploy to rebuild. The equivalent Flutter mistake is changing a `--dart-define` value and expecting already installed apps to pick it up.
 
 > **In one line:** A build compiles source into output in `dist/`, `.next/` or `build/`, source maps link that output back to your code, and values baked in at build time need a rebuild to change.
+
+> **Looking ahead:** Build tools are being rewritten in faster languages: Turbopack and Rolldown in Rust, and the TypeScript compiler in Go. Builds that took minutes are already taking seconds in many projects. Expect the gap between development and production builds to shrink, with the same fast bundler used for both, and expect remote build caches, which share build results across a team and CI, to become common outside large companies. The concepts in this section will not change: source goes in, output comes out, and some values are fixed at build time. What to learn now: understand what your build actually produces and which configuration is baked in, so that switching to a faster tool is easy.
 
 ## 8.17 Putting it all together: from `git clone` to a running BloodBridge
 

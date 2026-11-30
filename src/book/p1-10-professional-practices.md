@@ -164,6 +164,8 @@ With 200 commits to search, bisect needs about 8 tests instead of 200.
 
 > **In one line:** Reproduce the bug, cut the search space in half until it is small, test one specific guess at a time, and finish with a test that keeps the bug from returning.
 
+> **Looking ahead:** AI assistants can already read an error message and a stack trace and suggest a likely cause, and editor tools are starting to run code, read the output and try fixes on their own. Expect a growing part of your debugging time to go into checking an assistant's explanation rather than forming the first guess yourself. That makes the method in this section more valuable, because a confident wrong answer from a tool wastes as much time as a wrong guess of your own. What to learn now: practise reproducing bugs reliably and proving a cause with a small experiment, and treat any suggested fix, human or AI, as a hypothesis until a test confirms it.
+
 ## 10.4 Debugger tools
 
 `console.log` is fine for quick checks. A **debugger** is better when you need to see everything at one moment: every variable, the call stack, and the effect of each line as it runs.
@@ -882,6 +884,8 @@ TDD works best for pure logic with clear rules: validators, calculations, parser
 
 > **In one line:** TDD is red, green, refactor: write one failing test, make it pass simply, then clean up with the tests as a safety net.
 
+> **Looking ahead:** AI assistants are already good at writing tests, and many teams now ask them to generate tests for new code. The risk is that generated tests often check what the code does today instead of what it should do, so they pass even when the code is wrong. Expect TDD-style habits to become more useful, with the developer writing the test that states the intended behaviour and the assistant writing code until it passes. Expect reviewers to look harder at whether a test could ever fail. What to learn now: practise writing small, specific failing tests that describe behaviour, and check each new test by breaking the code once and watching it go red.
+
 ## 10.9 Mocks, stubs, fakes and spies
 
 Unit tests should not send real push notifications, charge real cards or call OpenAI. You replace those dependencies with **test doubles**, a term from Gerard Meszaros's book *xUnit Test Patterns* (2007), named after stunt doubles in films.
@@ -1037,6 +1041,8 @@ Branch coverage is the most useful number: a line `return days >= 90 ? eligible 
 
 > **In one line:** Coverage shows which code your tests never touched; it is a map of gaps, not a measure of quality.
 
+> **From the past:** In February 2014 **Apple** fixed a bug in the code that checks secure TLS connections on iPhones and Macs, which became known as **"goto fail"**. In one function, the line `goto fail;` appeared twice in a row after an `if` statement without braces. The second copy always ran, so the function jumped past the final signature check and reported success. An attacker on the same Wi-Fi network could pretend to be any secure website. A single test that fed in a bad signature and expected a rejection would have caught it, and a coverage report would have shown that the last check never ran. The lesson: use braces on every `if`, and test the paths that must fail, not only the ones that succeed.
+
 ## 10.11 Clean code
 
 Code is read far more often than it is written: by teammates, by reviewers, and by you six months from now. **Clean code** is code that is easy to read, understand and change. Robert C. Martin's book *Clean Code* (2008) popularised the term; the ideas are much older.
@@ -1055,6 +1061,8 @@ Good names are the cheapest, most powerful improvement you can make.
 | `handle()` | `onAcceptRequestPressed()` | Says which event |
 
 Follow each language's conventions (Chapter 4): `camelCase` for variables and functions in TypeScript and Dart, `snake_case` in Python and SQL, `PascalCase` for classes and types, `UPPER_SNAKE_CASE` for constants in TypeScript and Python.
+
+> **From the past:** In the 1970s and 1980s **Charles Simonyi**, a Hungarian-born programmer at Xerox PARC and later Microsoft, promoted a naming style that became known as **Hungarian notation**. In his version, a short prefix told the reader what kind of value a variable held, such as a row number or a column number, so mixing the two looked wrong on the page. Many teams later copied only the form and used prefixes for the data type, as in `dwFlags` or `lpszName`, which the compiler already knew and which told the reader nothing new. In 2005 **Joel Spolsky** explained the difference in an essay called "Making Wrong Code Look Wrong", and Microsoft's own .NET design guidelines later told developers not to use Hungarian notation. The lesson for you: a name should say what a value means, as `cooldownEndsAt` or `unsafeHtml` do, instead of repeating its type.
 
 ### Functions
 
@@ -1179,6 +1187,8 @@ Look at the important things first, in roughly this order:
 5. **Readability:** names, function size, comments.
 6. **Style nits:** last, and only if the formatter does not already handle them.
 
+> **From the past:** In 1976 **Michael Fagan**, an engineer at IBM, published a paper describing **code inspections**: formal meetings where a small team read a design or a piece of code together, each with a set role such as moderator or reader, and logged every defect they found. IBM teams found that catching defects this way, before testing, was far cheaper than fixing them later. Full inspections took a lot of time, so later teams adopted lighter forms. Today's pull request review is a descendant of Fagan's idea, done online and on smaller changes. The lesson: review exists because people reading code find problems that tests miss, so give it real attention and keep each change small enough to read properly.
+
 ### Tone
 
 Review the **code**, not the person. Ask questions instead of giving orders, explain the reason, and label how important each comment is. Many teams use prefixes, inspired by the Conventional Comments idea:
@@ -1195,6 +1205,8 @@ Review the **code**, not the person. Ask questions instead of giving orders, exp
 > **Common mistake:** Approving a PR you did not really read ("LGTM", looks good to me) because it is large or because the author is senior. Rubber-stamp reviews give false confidence. If a PR is too big to review properly, say so and ask for it to be split.
 
 > **In one line:** Authors send small, self-reviewed, well-described PRs; reviewers check correctness and security first, and both speak kindly about the code, not the person.
+
+> **Looking ahead:** AI review tools on GitHub and other platforms already comment on pull requests within minutes, pointing out likely bugs, missing tests and security problems. Expect them to become a normal first pass on most teams, much as linters did. They are likely to take over many style and simple correctness comments, leaving human reviewers to judge design, business rules and whether the change is the right change at all. AI tools also mean more code is written faster, so the amount that needs review grows. What to learn now: practise reviewing for intent and risk, and learn to judge an automated comment instead of accepting or ignoring every one.
 
 ## 10.13 Refactoring and technical debt
 
@@ -1350,6 +1362,8 @@ Consequences: workers run as a separate process; jobs must be
 idempotent; we monitor the failed-jobs count.
 ```
 
+> **From the past:** In November 2011 the software architect **Michael Nygard** published a short blog post called "Documenting Architecture Decisions". He pointed out that new team members often find a strange choice in a codebase and face two bad options: accept it blindly or change it without knowing why it was made. His answer was the **architecture decision record**: a short numbered text file kept in the repository, with a title, the context, the decision, its status and its consequences. The format was simple enough that teams actually wrote them, and it spread widely. The ADR template above builds on his structure. The lesson: the most useful documentation is often short, kept next to the code, and records why, not only what.
+
 ### API documentation with OpenAPI
 
 > **The problem it solved:** API documentation used to be hand-written Word documents or wiki pages that went out of date with the first change. In 2011 Tony Tam at Wordnik created **Swagger**, a machine-readable description of a REST API plus a web page that let anyone try the endpoints. In 2015 the specification was donated to the Linux Foundation and renamed the **OpenAPI Specification**; "Swagger" now usually means the tools (Swagger UI, Swagger Editor). Because the description is generated from the code, it stays up to date, and tools can generate client code from it.
@@ -1441,6 +1455,8 @@ So you might tell the client "5 to 7 working days", and explain that the map is 
 > **Tip:** Many teams estimate in **story points**: relative sizes (1, 2, 3, 5, 8, 13) that compare tasks with each other rather than predicting hours. Over a few sprints, the team learns how many points it completes per sprint (its **velocity**), and plans with that. As a freelancer you will mostly estimate in days, but keep a record of estimate vs actual for every task. Your own history is the best estimation tool you will ever have.
 
 > **In one line:** Break work into small tasks, estimate ranges, include the invisible work, name the risks, and update people early when the numbers change.
+
+> **From the past:** In 1975 **Fred Brooks** published *The Mythical Man-Month*, based on his years managing IBM's OS/360 operating system, one of the largest software projects of the 1960s. The project ran late, and adding more programmers did not help. Brooks explained why: new people need time to learn the system, and every extra person adds more lines of communication. He summed it up as **Brooks's law**: "adding manpower to a late software project makes it later." He also warned against treating people and months as interchangeable units in an estimate. The lesson for a freelancer or small team: when a project slips, cutting scope or moving the date usually works better than adding hands at the last minute.
 
 ## 10.17 Agile, Scrum and Kanban
 
@@ -1646,6 +1662,8 @@ IconButton(
 
 > **In one line:** Accessible products are perceivable, operable, understandable and robust; use semantic elements, labels, contrast and keyboard support from day one, and test with real assistive tools.
 
+> **Looking ahead:** Accessibility is turning from a good practice into a legal requirement in more places. The European Accessibility Act has applied since June 2025 to many digital products sold in the EU, including online shops, banking and e-books, and accessibility lawsuits are already common in the United States. Expect more clients, including small ones, to put WCAG 2.2 AA into contracts and to ask for proof such as an audit report. Expect automated checks in CI to become a normal part of web and mobile projects. What to learn now: build with semantic HTML and Flutter's `Semantics` from the start, run an automated checker on every project, and test one full journey with a keyboard and a screen reader.
+
 ## 10.20 Performance basics
 
 The first rule of performance is: **measure before you optimise**. Donald Knuth wrote in 1974 that "premature optimization is the root of all evil" (the full sentence says this is true about 97% of the time). Developers' guesses about what is slow are usually wrong, and section 9.5 showed why: the network and the database dominate, not loops.
@@ -1720,6 +1738,8 @@ A useful career shape is the **T**: broad, working knowledge across the whole st
 Many careers combine these over time: for example, a few years in a product team to learn from senior engineers, then freelancing or a product of your own.
 
 > **In one line:** Career levels grow by scope and influence, not by years; build broad full-stack skills and one or two deep specialities that match the work you enjoy.
+
+> **Looking ahead:** AI tools now handle a lot of the routine coding that junior developers used to learn on, and many companies are already rethinking how many entry-level roles they hire for. Expect employers to look harder for people who can own a feature end to end: understand the requirement, check generated code, test it, deploy it and explain the trade-offs. Expect "AI engineer", meaning someone who builds products on top of models, to keep growing as a path for full-stack developers, which is the path Part VII of this book follows. What to learn now: build the habits in this chapter, because judgement, testing, review and clear communication are the parts of the job that tools do not replace.
 
 ## 10.22 Keeping learning and building a portfolio
 

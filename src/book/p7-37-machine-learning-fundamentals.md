@@ -328,6 +328,8 @@ Only about 10% of donors respond. Keep that number in mind: it will matter a lot
 
 > **In one line:** Use a virtual environment, keep raw data read-only and out of Git, explore in notebooks and move stable code into scripts.
 
+> **Looking ahead:** pandas is still the default table library, but newer tools such as **Polars** and **DuckDB** have grown fast because they run many operations in parallel and handle files larger than memory. pandas itself can now store columns in the Apache Arrow format, which these tools share. Expect more projects to mix them: DuckDB or Polars for heavy loading and joining, pandas and scikit-learn for modelling. Expect Arrow to become the common way tables move between libraries without copying. What to learn now: master pandas first, because scikit-learn and most tutorials use it, then learn enough SQL and Polars to recognise when a dataset has outgrown pandas.
+
 ## 37.4 Collecting and cleaning data with pandas
 
 Data scientists often say that 80% of the work is getting and cleaning data. That is an exaggeration only on good days. A model can never be better than the data it learns from, which is summed up in the oldest saying in computing: **garbage in, garbage out**.
@@ -485,6 +487,8 @@ print(len(outliers), "possible outliers")
 
 > **In one line:** Clean data with repeatable code: remove duplicates, fix types and spellings, decide deliberately about missing values and outliers, and save the result separately from the raw file.
 
+> **From the past:** In 2018 the news agency **Reuters** reported that **Amazon** had dropped an experimental machine learning tool for ranking job applicants. The model had been trained on résumés sent to the company over about ten years, and most of those had come from men. It learned to mark down résumés that contained the word "women's", as in "women's chess club captain". Engineers tried to remove the effect, but they could not be sure the model would not find other indirect signals, and the project was abandoned. The lesson for you: a model copies the patterns in its training data, including the unfair ones. Ask where your data came from and who is missing from it before you train anything.
+
 ## 37.5 Exploratory data analysis
 
 **Exploratory data analysis** (EDA) means looking at the data with summaries and charts before modelling. You are checking three things: is the data sensible, which features seem related to the label, and is there anything strange (imbalance, leakage, drift) that will trip you up later.
@@ -583,6 +587,8 @@ distance_km
 > **Warning:** A feature that predicts the label almost perfectly is usually not a miracle; it is a leak. If a ScamShield column `reviewed_by` is only filled in for messages a human flagged as scams, a model will learn "has reviewer → scam" and be useless on new messages. Investigate any feature that looks too good to be true.
 
 > **In one line:** EDA is looking before you leap: summaries and charts that confirm the data is sane and show which features matter.
+
+> **From the past:** In 1973 the British statistician **Francis Anscombe** published a short paper with four small datasets, now called **Anscombe's quartet**. All four have almost the same mean, variance and correlation, and the same best-fit straight line. When you plot them, they look completely different: one is a clean line, one is a curve, one is a line with a single outlier, and one is a vertical stack of points with one far-away point. Anscombe's point was that statisticians of the time trusted summary numbers too much and plotted too little. The lesson for you: `df.describe()` is a start, not an answer. Always draw the data before you trust a summary or fit a model.
 
 ## 37.6 Features and feature engineering
 
@@ -763,6 +769,8 @@ print(message_features("URGENT! Your account is BLOCKED. Visit www.hbl-verify.co
 ```
 
 > **In one line:** Feature engineering turns raw data into informative numbers: one-hot encode categories, scale numbers for distance-based models, extract parts of dates, and turn text into TF-IDF vectors.
+
+> **Looking ahead:** For text, more teams now turn each message into an **embedding** from a pre-trained model (Chapter 38) instead of, or next to, a TF-IDF vector. Embeddings capture meaning, so "account band ho jayega" and "your account will be blocked" land close together even with no shared words. Expect embeddings to become the default text feature for many classifiers, with TF-IDF kept as a cheap, explainable baseline. Expect hand-made domain features, like the URL and OTP flags above, to stay useful, because they encode knowledge no general model has. What to learn now: build the TF-IDF version first, measure it, and only then check whether embeddings beat it on your own validation set.
 
 ## 37.7 Train, validation and test sets, and data leakage
 
@@ -1641,6 +1649,8 @@ Logistic regression wins here. That is not a fluke: the data generator *is* a lo
 
 > **In one line:** Try a linear model first, then a random forest and gradient boosting; k-NN, SVM and Naive Bayes each shine in their own niche, and the validation score decides.
 
+> **From the past:** In October 2006 **Netflix** launched the **Netflix Prize**: one million US dollars for any team that could predict users' film ratings 10% more accurately than its own recommendation system. Thousands of teams competed, and in 2009 the prize went to a merged team called BellKor's Pragmatic Chaos, whose solution blended a very large number of models. In 2012 Netflix wrote on its engineering blog that it had adopted a couple of the simpler methods found early in the contest, but never put the full winning blend into production. The extra accuracy was not worth the engineering effort to run and maintain it. The lesson for you: the best validation score is not the only goal. A slightly weaker model that is fast, simple and easy to retrain is often the better product choice.
+
 ## 37.13 Overfitting, underfitting and regularisation
 
 ### The two ways to fail
@@ -1919,6 +1929,8 @@ best_model = search.best_estimator_     # already refitted on ALL of X_train
 > **Warning:** Every time you look at the test set and change something, it stops being a test set. Tune with cross-validation on the training data, choose your final pipeline, then evaluate on the test set **once** and report that number, even if it disappoints you. A model that was chosen by peeking at the test set will perform worse in production than your report claims.
 
 > **In one line:** Cross-validation gives a stable score with an error bar; tune hyperparameters with grid or randomised search inside cross-validation, and keep the test set for one final check.
+
+> **Looking ahead:** Tuning is moving away from hand-written grids. Libraries such as Optuna search hyperparameters more cleverly, AutoML tools try whole pipelines for you, and researchers are building pre-trained "foundation models" for tables, such as TabPFN, that make predictions on a new small dataset without the usual training. Expect more of the search to be automated and run in the background. None of these tools can tell that your split leaks the future or that your metric ignores the real cost of a mistake. What to learn now: the discipline of this section, a clean split, cross-validation and one final test, because automated tools are only as honest as the setup you give them.
 
 ## 37.15 Imbalanced data
 
@@ -2752,6 +2764,8 @@ Most of these make sense: links, fees, PINs and "share the OTP" mean scam; "OTP 
 
 > **In one line:** Deduplicate, split, normalise, combine word and character TF-IDF, compare with cross-validation, choose the threshold on out-of-fold predictions, test once, and read the mistakes.
 
+> **Looking ahead:** Labelling thousands of SMS messages by hand is slow, so teams increasingly ask an LLM to label or generate training examples and then train a small, cheap classifier like this one on the result. Expect this pattern, a large model teaching a small one, to become common for text tasks in languages like Roman Urdu where labelled data is scarce. LLM labels contain mistakes and biases of their own, and a model trained on them can learn those errors with high confidence. What to learn now: keep a test set labelled by careful humans, compare LLM labels with it, and treat machine-made labels as a draft to check, not as ground truth.
+
 ## 37.19 Saving and loading models
 
 Training happens once, on your laptop or in a CI job. Prediction happens thousands of times, in a server. Between the two, the fitted pipeline must be written to a file and read back. This is called **serialisation** (object to bytes) and **deserialisation** (bytes back to object).
@@ -2856,6 +2870,8 @@ This small JSON file is a **model card**: a short description of what the model 
 > **Difference:** **Model file vs model card vs model registry.** The **model file** (`.joblib`) is the trained object the code loads. The **model card** is human-readable metadata about one model: version, data, threshold, metrics, limits. A **model registry** is a service that stores many model files and their cards, and records which version is deployed where. You need the first two from day one; the third when a team manages several models.
 
 > **In one line:** Save the fitted pipeline with joblib, keep custom code importable, pin library versions, record a model card with version and hash, and never load a pickle you did not create.
+
+> **From the past:** In early 2024 the security company **JFrog** reported that it had found malicious machine learning models uploaded to **Hugging Face**, the most popular site for sharing models. Some of these files were PyTorch models saved with pickle, and loading them ran hidden code. In one case the code opened a connection that would give an outsider control of the machine that loaded the model. Nothing was "hacked" in Hugging Face itself; the attack simply used the fact that pickle can run code, as described above. Hugging Face scans uploads and promotes **safetensors**, a format that stores only numbers and cannot run code. The lesson for you: treat a downloaded model file like a downloaded program, and prefer formats that store data only.
 
 ## 37.20 Serving the model with FastAPI
 
@@ -3154,6 +3170,8 @@ If the server returns `422`, Dio throws a `DioException` whose `response?.data` 
 
 > **In one line:** Load the model once in the lifespan, validate input with Pydantic, run CPU-bound prediction in a `def` endpoint, return the probability and model version, test the contract with `TestClient`, and pin library versions in the Docker image.
 
+> **Looking ahead:** Small models like this one no longer need a Python server to run. ONNX Runtime already runs exported models on phones, in browsers and inside other languages, and phone makers keep adding hardware for on-device models. Expect more small classifiers to run on the device itself, which saves server cost and keeps private messages on the phone. A server API like this one will still be needed for models that change often and for checks that need fresh data. What to learn now: how to export a model, how to check that the exported version gives the same predictions, and how to keep preprocessing identical in both places.
+
 ## 37.21 The baseline and the LLM: how they work together
 
 You will meet LLMs properly in Chapters 39 (NLP, Transformers and Large Language Models) and 40 (Prompt Engineering and Building with LLM APIs). An LLM can read a Roman Urdu message, understand a scam story it has never seen and explain its verdict in friendly Urdu. So why build a TF-IDF model at all?
@@ -3212,6 +3230,8 @@ Chapter 43 (Fine-Tuning, Evaluation and Deploying AI Systems) turns these habits
 > **Real-world example:** Suppose a new scam wave arrives in **ScamShield AI**: "Your FBR tax refund of Rs 18,500 is ready, submit details at fbr-refund.info". The TF-IDF model has never seen "FBR" or "refund" in a scam, but the link (normalised to "urltoken") and the amount still raise its score to about 0.63, in the uncertain middle band, so the LLM handles these messages. Reviewers label the reported ones, the next monthly retrain learns the new words, and the cheap model takes over again. The cascade keeps users protected while the baseline catches up.
 
 > **In one line:** The TF-IDF baseline is the yardstick every LLM approach must beat and a free first filter that sends only uncertain messages to the expensive model; monitor it and retrain it as scams change.
+
+> **From the past:** In 2008 **Google** launched **Google Flu Trends**, which estimated how much flu was spreading in a region from how often people searched for flu-related terms. For a few years it seemed to give answers faster than official health reports. In the 2012 to 2013 flu season it badly overestimated the peak, predicting almost twice as many cases as the US Centers for Disease Control later reported. A 2014 paper in the journal Science described the problem: the search patterns behind the model had changed, partly because Google's own search features changed, but the model was not updated to match. Google stopped publishing the estimates in 2015. The lesson for you: a model that once worked can quietly drift as the world changes, so monitor it against real outcomes and retrain it.
 
 ## Machine learning cheat sheet
 

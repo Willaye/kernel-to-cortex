@@ -151,6 +151,8 @@ Here is BloodBridge as it would look with a few thousand active users. Read it f
 
 > **In one line:** A modern system is a client, an API and a database, plus extra building blocks that you add only when a specific problem appears.
 
+> **Looking ahead:** PostgreSQL keeps absorbing jobs that used to need a separate building block. Extensions and features already let it store vectors for AI search (pgvector), run job queues, hold JSON documents and do full-text search. Expect more small and medium teams to start with "just Postgres" for these needs and to add Redis, a search engine or a vector database only when measurements show they need one. The diagram above will still be right; several boxes in it may simply live inside one database at first. What to learn now: learn PostgreSQL deeply, including indexes, JSON columns and transactions, before you learn a specialised store for each problem.
+
 ## 9.3 Monolith, microservices and the modular monolith
 
 Once you know the building blocks, the next question is how to divide your **own** backend code. There are three main shapes.
@@ -250,6 +252,8 @@ export class RequestsModule {}
 > **Real-world example:** ScamShield AI is a sensible small split. The Flutter app talks to a **Python/FastAPI** service because the AI and text-processing libraries are best in Python. If the product later adds user accounts, payments and history, those could live in a NestJS modular monolith, which calls the FastAPI service only for "analyse this message". Two services with a clear reason, not ten without one.
 
 > **In one line:** Start with a modular monolith; split out a service only when a real team or scaling need forces you to.
+
+> **From the past:** In March 2023 the **Prime Video** engineering team at Amazon published a blog post about a tool that checks video streams for quality problems. They had first built it as a distributed system of small serverless pieces, coordinated by AWS Step Functions and passing data through S3. It hit scaling limits well before the load they needed, and the network traffic between the pieces was expensive. They rebuilt it as a single process in which the parts call each other in memory, and reported that infrastructure costs fell by over 90%. The post was widely discussed because it came from inside Amazon, a company famous for microservices. The lesson: splitting a system has real costs, so choose the split for a measured reason, not by default.
 
 ## 9.4 Layered architecture
 
@@ -748,6 +752,8 @@ Many apps also offer "Continue with Google". This uses **OAuth 2.0** and **OpenI
 
 > **In one line:** Authentication proves who the user is with a slow salted hash and short-lived tokens; authorisation checks, on every request, that this user may do this action on this record.
 
+> **Looking ahead:** Apple, Google and Microsoft all support **passkeys**, a way to log in with a key pair stored on the user's device and unlocked with a fingerprint, face or PIN. The server stores only a public key, so a database leak reveals nothing an attacker can log in with, and passkeys cannot be typed into a fake phishing site. Expect more apps to offer passkeys first and passwords as a fallback, and expect clients to start asking for them. Passwords will not disappear quickly, so the hashing in this section still matters. What to learn now: understand public-key signatures at a basic level and learn how WebAuthn registration and login flows work, so that adding passkeys to a NestJS or Flutter app feels familiar.
+
 ## 9.7 Environments, configuration and secrets
 
 ### Environments
@@ -1024,6 +1030,8 @@ Jobs that fail on every attempt end up in the **failed** set, which acts as a **
 
 > **In one line:** A queue lets the API accept work instantly and lets separate workers do it later, with retries, so every job must be safe to run twice.
 
+> **Looking ahead:** AI features are making background jobs more common in ordinary apps. A call to a language model can take many seconds, fail on rate limits and cost money on every retry, and an AI agent may run a chain of such calls for minutes. Expect more systems to treat AI work as queued jobs with progress updates sent to the client, and expect wider use of "durable execution" tools that save each step so a long task can resume after a crash. The rules in this section, idempotency, retries with backoff and a dead-letter queue, apply directly. What to learn now: build one feature end to end with BullMQ or a similar queue, including retries and a job that is safe to run twice.
+
 ## 9.10 Caching layers
 
 A **cache** keeps a copy of data somewhere faster, so repeated requests do not repeat expensive work. You met browser caching and CDNs in section 2.16. A full-stack system has several cache layers, from the user's device to the database.
@@ -1104,6 +1112,8 @@ There is a well-known joke, usually credited to Phil Karlton: "There are only tw
 > **Difference:** **cache vs database.** A **database** is the **source of truth**: if it loses data, the data is gone. A **cache** holds **copies**: if Redis restarts empty, the app becomes slower for a minute but nothing is lost. Never store something only in a cache unless losing it is acceptable (rate-limit counters and sessions that users can recreate by logging in again are typical examples).
 
 > **In one line:** A cache keeps copies of expensive answers close to where they are needed; the skill is in choosing what may be stale, for how long, and invalidating it when the truth changes.
+
+> **From the past:** On 23 September 2010 **Facebook** was down for about two and a half hours, its worst outage in over four years at the time. An automated system checked configuration values held in its caches, and when it found an invalid one it replaced it with the value from the database. Someone then changed the value in the database itself to one that was also seen as invalid. Every client saw the bad value, every client went to the database to fix it, and the database cluster was overwhelmed with queries. Failing queries were treated as invalid values too, which caused more queries. Engineers had to take the site offline to break the loop. The lesson: a cache protects the database only while it is working, so plan for what happens when many clients miss at once.
 
 ## 9.11 Rate limiting
 
@@ -1196,6 +1206,8 @@ export class AppModule {}
 
 > **In one line:** Rate limiting caps how often each client may call you, protecting your servers, your users' accounts and your bill, and it must use shared storage once you run more than one instance.
 
+> **From the past:** In 2019 the security researcher **Laxman Muthiyah** reported a flaw in **Instagram's** password reset on mobile. Instagram sent a six-digit code to the user's phone, so there were only a million possible codes, and it limited how many guesses could come from one IP address. He showed that by spreading guesses across many machines with different IP addresses, an attacker could try enough codes to take over an account. Facebook, which owns Instagram, fixed the problem and paid him a bug bounty. The lesson for BloodBridge: a rate limit keyed only on IP address does not protect a login or reset code, so also limit attempts per account and make codes expire quickly.
+
 ## 9.12 Observability: logs, metrics and traces
 
 Once your system runs on servers you cannot see, you need ways to know what it is doing. **Observability** is the ability to answer "what is happening and why?" from the outside. It has three pillars.
@@ -1238,6 +1250,8 @@ Measure latency in **percentiles**, not averages. The **p95** is the time under 
 > **Real-world example:** In NOX, a dashboard shows "location updates per second" and "Socket.IO connected devices". If connected devices suddenly fall from 8,000 to 2,000 while the API's error rate is normal, the problem is probably the WebSocket path (the load balancer, or a deploy that dropped connections), not the database. Metrics point to the area; logs with device IDs and request IDs show the exact failure.
 
 > **In one line:** Logs say what happened, metrics say how much and how fast, traces say where the time went, and request IDs tie them together.
+
+> **From the past:** In 2010 **Google** published a paper describing **Dapper**, the tracing system it ran across its own services. A single search could touch many servers, and when it was slow, nobody could tell which one was to blame by reading separate logs. Dapper attached a trace ID to each request, passed it along with every call, and recorded timed **spans** so engineers could see the whole tree of work for one request. To keep the cost low it recorded only a sample of requests. Twitter built the open-source **Zipkin** on the same ideas, and those ideas led, through later projects, to OpenTelemetry. The request ID you add to logs in this section is the small first step of the same idea.
 
 ## 9.13 Scalability
 
@@ -1311,6 +1325,8 @@ BloodBridge, a busy year:
 > **Key idea:** Most apps never need "web scale". Two stateless API instances, one well-indexed PostgreSQL database with backups, and Redis will carry BloodBridge, Pillpoint or ScamShield a very long way. Scale because the numbers say so, not because a blog post did.
 
 > **In one line:** Keep servers stateless so you can add more of them behind a load balancer, fix and cache the database before scaling it, and estimate load with arithmetic before you design.
+
+> **Looking ahead:** Platforms such as Vercel, Cloudflare Workers and AWS Lambda already run code close to users and scale it up and down automatically, charging only for the time it runs. Expect more small apps to start on these platforms instead of a fixed server, and expect databases built for this model, with connection pooling over HTTP and read copies in several regions, to keep spreading. The rules in this section become stricter there: functions are stateless by design, and the database is still the part that does not scale for free. What to learn now: write stateless handlers, keep state in the database, cache or queue, and learn connection pooling so serverless functions do not exhaust your database.
 
 ## 9.14 Reliability
 
@@ -1388,6 +1404,8 @@ The **3-2-1 rule**: keep **3** copies of your data, on **2** different kinds of 
 > **Tip:** **Graceful shutdown** is a small habit with a big effect. When the platform deploys a new version, it sends `SIGTERM` to the old instances. If they stop instantly, requests in progress fail. Handle `SIGTERM`: stop accepting new connections, finish current requests and jobs, close database connections, then exit (section 9.5; NestJS calls `app.enableShutdownHooks()`).
 
 > **In one line:** Reliable systems expect failure: they check health, put timeouts on every call, retry safely with backoff, degrade gracefully, and practise restoring their backups.
+
+> **From the past:** On 10 March 2021 a fire broke out at a data centre site in Strasbourg run by **OVHcloud**, a large French hosting company. One building was destroyed and a neighbouring one was damaged, and millions of websites went offline. Many customers had backups, but some of those backups were stored on the same site as the servers, so the fire destroyed both. Some of those customers lost their data for good. The lesson for you: the off-site copy in the 3-2-1 rule is the one that saves you from a fire, a flood or a failure of the whole provider, so keep at least one backup with a different provider or in a different region.
 
 ## 9.15 Security fundamentals
 
@@ -1549,6 +1567,8 @@ This is a good first layer, not a complete one. Also turn off automatic redirect
 - Return generic errors; log details with request IDs; alert on spikes of `401`, `403` and `429`.
 
 > **In one line:** Security is HTTPS, strict input validation, parameterised queries, escaped output, strong authentication, per-record authorisation and careful secrets, applied at every layer, every time.
+
+> **Looking ahead:** Apps that send user text to a language model face a new kind of injection. In **prompt injection**, text hidden in a message, web page or uploaded file tells the model to ignore its instructions, and OWASP already publishes a separate Top 10 list for LLM applications with prompt injection near the top. Unlike SQL injection, there is no parameterised query that fully fixes it today. Expect more apps to give AI agents real tools such as sending email or changing records, which makes this risk larger, and expect security reviews to ask what an agent can do if it is tricked. What to learn now: treat model output as untrusted input, give AI features the least privilege they need, and keep a human approval step for actions that are hard to undo.
 
 ## 9.16 A method for system design
 

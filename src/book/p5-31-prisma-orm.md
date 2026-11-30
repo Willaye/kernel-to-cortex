@@ -96,6 +96,8 @@ const donors2 = await prisma.donor.findMany({
 
 > **In one line:** An ORM maps tables to typed objects and generates the routine SQL, at the price of hiding the SQL you still need to understand.
 
+> **From the past:** In 2006 the developer and writer **Ted Neward** published an essay called "The Vietnam of Computer Science" about object-relational mapping. He argued that ORMs make early progress easy and then draw a project into ever more effort, because objects and tables do not fit each other naturally. This gap is called the **object-relational impedance mismatch**: objects form graphs with references and inheritance, while tables hold rows linked by values. Jeff Atwood brought the essay to a wide audience on his Coding Horror blog. Twenty years later ORMs are everywhere, but the warning still holds. The lesson for you: use an ORM for routine work, and switch to SQL early when a query starts to fight the tool.
+
 ## 31.2 Prisma vs TypeORM vs Drizzle vs Sequelize
 
 You will meet all four in job descriptions and older codebases.
@@ -119,6 +121,8 @@ You will meet all four in job descriptions and older codebases.
 > **Real-world example:** **Pillpoint** started as a quick Express prototype with Sequelize. When it moved to NestJS, the team rewrote the data layer with Prisma. The deciding moment came during code review: a Sequelize query used `where: { pharmacyID: id }` (wrong capitalisation) and silently returned all pharmacies' stock. With Prisma, the same typo is a compile error, and the generated `PharmacyWhereInput` type lists every allowed field in the editor.
 
 > **In one line:** Prisma is a schema-first ORM: one schema file generates both the database migrations and a fully typed client.
+
+> **Looking ahead:** TypeScript data tools are moving toward each other. Drizzle and Kysely made SQL-shaped, fully typed queries popular, and Prisma has answered with TypedSQL and a lighter engine without the Rust binary. Expect the line between ORM and query builder to keep blurring, with most tools offering both a high-level API and typed raw SQL. Expect AI coding assistants to work best with tools whose generated types catch their mistakes. What to learn now: SQL itself, plus one ORM in depth, so you can move between tools as the favourite changes.
 
 ## 31.3 How Prisma works inside
 
@@ -181,6 +185,8 @@ The pieces:
 ```
 
 > **In one line:** You edit one schema; the CLI turns it into SQL migrations and a typed client, and at runtime the client compiles each call to SQL and sends it through a driver adapter.
+
+> **Looking ahead:** Removing the native Rust binary made Prisma Client easier to run on serverless and edge platforms, where native binaries cause trouble. Driver adapters also let the same client use different drivers, including the HTTP-based ones that serverless database providers offer. Expect more apps to run their data layer close to users on edge runtimes, and expect ORMs to compete on bundle size and cold-start time. What to learn now: how a driver adapter connects Prisma to a database, and which runtimes your chosen driver supports.
 
 ## 31.4 Installing Prisma 7 and `prisma init`
 
@@ -1054,6 +1060,8 @@ PostgreSQL runs most DDL inside a transaction, so a failed migration usually lea
 
 > **In one line:** `migrate dev` writes and applies reviewed SQL files on your machine, `migrate deploy` applies them in production, `db push` is for throwaway prototypes, and renames or data changes need hand-edited SQL.
 
+> **From the past:** In 2017 **Stripe** published an engineering post called "Online migrations at scale", describing how it moves data to a new table or data model without downtime. Its pattern has four steps: write to both the old and the new place, switch reads to the new place, stop writing to the old place, and finally remove the old data. A background job copies existing rows in between, and each step can be checked and rolled back on its own. A payments company cannot stop for a long maintenance window, so one big migration was not an option. The lesson for you: a rename or data change on a live system is several small deployments, not one migration file, and Prisma Migrate supports this when you write and review each step.
+
 ## 31.10 Creating Prisma Client
 
 After `npx prisma generate`, the folder `src/generated/prisma` contains your typed client:
@@ -1813,6 +1821,8 @@ Note the details: raw SQL uses the **mapped** names (`donors`, `full_name`), the
 
 > **In one line:** Use `$queryRaw` and `$executeRaw` as tagged templates so every value is a parameter, build dynamic parts with `Prisma.sql` and `Prisma.join`, and allow-list anything passed to `Prisma.raw`.
 
+> **From the past:** In October 2014 the **Drupal** project fixed a serious SQL injection flaw in Drupal 7, later nicknamed Drupalgeddon. Drupal's database layer was designed to prevent injection with placeholders, but it expanded array values into several placeholders and trusted the array keys, so an attacker could hide SQL inside a key. Automated attacks began within hours of the announcement. The Drupal security team then advised that any site not patched within about seven hours should be treated as compromised. The lesson for you: a database library lowers the risk of injection but does not remove it. Treat every input that shapes the SQL text, including names and keys, as untrusted, and allow-list it.
+
 ## 31.16 Type safety: using the generated types
 
 The generated client exports a type for every model and for every input and output shape.
@@ -1862,6 +1872,8 @@ export type DonorWithDonations = Prisma.DonorGetPayload<{ include: { donations: 
 > **Tip:** The Next.js frontend and the Flutter app should not import Prisma types: they belong to the database layer. Export your own response types (such as `DonorCard`) from the API, or generate them from the OpenAPI document (Chapter 23). In a Next.js project that queries the database itself, import types for Client Components from `generated/prisma/browser`, which contains enums and types but no database code.
 
 > **In one line:** Prisma generates a type for every model, input and query shape; reuse `select` objects with `satisfies` and derive result types with `GetPayload`.
+
+> **Looking ahead:** More and more code is written with AI assistants, and they make the kind of mistakes types catch well: a misspelled field, a missing relation or a wrong `select` shape. Generated types such as Prisma's give the assistant and the compiler the same source of truth. Expect teams to rely on strict type checks in CI to catch AI-written data access bugs before review. Types still cannot prove that a query is fast or that it filters by the right tenant. What to learn now: read the generated types, use `satisfies` and `GetPayload`, and run `tsc` in CI so a schema change breaks the build instead of production.
 
 ## 31.17 Client extensions
 
@@ -2205,6 +2217,8 @@ export default async function MedicinePage({ params }: { params: Promise<{ slug:
 
 > **In one line:** In Next.js, cache one Prisma Client on `globalThis` during development, import it only from server code, and keep pools small on serverless platforms.
 
+> **From the past:** In December 2019 Amazon Web Services announced **RDS Proxy**, a managed connection pooler for its MySQL and PostgreSQL databases. A major reason was AWS Lambda: each function instance opened its own connections, and a burst of traffic could start hundreds of instances at once and exhaust the database's connection limit. The proxy keeps a shared pool and lends connections to functions as they need them. Serverless database providers built similar poolers into their platforms for the same reason. The lesson for you: serverless code scales by multiplying instances, so the database sees the total of every instance's pool. Keep each pool small, and put a pooler in front when traffic can spike.
+
 ## 31.21 Seeding
 
 **Seeding** fills a database with initial or test data: blood groups and badges, test hospitals, twenty fake donors for the Flutter developer. The seed command is configured in `prisma.config.ts` (`migrations.seed: 'tsx prisma/seed.ts'`).
@@ -2393,6 +2407,8 @@ Use `createMany`, `updateMany` and `deleteMany` for bulk work, process large imp
 
 > **In one line:** Select only needed fields, load relations with `include` instead of loops, index your filters, size the adapter's pool for instances × connections, use a pooler at scale, and batch writes.
 
+> **From the past:** In 2015, the same year Facebook open-sourced GraphQL, it also released a small JavaScript library called **DataLoader**. GraphQL resolves each field separately, so a list of 50 posts with their authors would naturally run one query for the posts and one more per author. DataLoader collects all the IDs requested during one tick of the event loop, sends them to the database as a single batched query, and caches the results for the rest of the request. It became a standard part of GraphQL servers in Node.js. Prisma applies the same idea internally to batch `findUnique` calls made in the same tick. The lesson for you: N+1 is a pattern, not a bug in one library, and the fix is always to batch.
+
 ## 31.24 Testing code that uses Prisma
 
 There are two kinds of tests, and you need both (Chapter 24 sets up Jest in NestJS).
@@ -2517,6 +2533,8 @@ it('deleting a user cascades to the donor profile', async () => {
 
 > **In one line:** Mock `PrismaService` to unit-test logic, and run integration tests against a disposable PostgreSQL that is migrated with `migrate deploy` and truncated between tests.
 
+> **Looking ahead:** Starting a real PostgreSQL for each test run used to be slow, so many teams mocked everything. That is changing. Tools such as Testcontainers start a throwaway database in seconds, and serverless providers offer copy-on-write branches of a whole database for each pull request. Expect integration tests against a real, migrated database to become the normal default in CI, with mocks kept for pure business logic. What to learn now: write tests that create their own data and clean up after themselves, and run `migrate deploy` in CI so the test database always matches your migrations.
+
 ## 31.25 Prisma versions: 6, 7 and 8
 
 You will read tutorials and maintain projects written for different Prisma versions, so you need to recognise each setup.
@@ -2579,6 +2597,8 @@ At the time of writing (November 2026), **Prisma 8** is a release candidate, and
 > **Difference:** **Prisma 7 vs Prisma 8 for your projects today.** Prisma 7 is the stable, fully documented version that Chapters 23, 24 and this chapter use; everything you learn here applies directly to it. Prisma 8 is worth trying on a side project once it reaches general availability, but moving production apps such as BloodBridge should wait until the features they rely on (nested writes, `$extends`, error codes, isolation levels) are supported, and should follow Prisma's official side-by-side migration guide.
 
 > **In one line:** Prisma 7 means `prisma.config.ts`, the `prisma-client` generator with an `output`, and a driver adapter; recognise Prisma 6 by `url` in the schema, and pin version 7 now that `latest` is Prisma 8.
+
+> **Looking ahead:** Prisma has changed a lot in a short time: a new generator, a config file, driver adapters and a new query engine within a couple of major versions. Expect it, and other fast-moving TypeScript tools, to keep shipping breaking changes in major releases, with long upgrade guides and automated code changes. Tutorials and AI assistants trained on older code will often show the previous style. What to learn now: pin exact major versions, read the upgrade guide before every major bump, and learn to recognise which version a code example was written for.
 
 
 ## 31.26 Putting it all together: the BloodBridge data layer

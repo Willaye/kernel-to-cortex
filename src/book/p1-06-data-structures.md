@@ -95,6 +95,8 @@ Linked (linked list): nodes scattered, each points to the next
 
 > **In one line:** Data lives either side by side (fast to index, slow to insert in the middle) or in linked nodes (fast to splice, slow to index).
 
+> **Looking ahead:** The gap between CPU speed and main memory speed has grown for decades, and modern CPUs depend on caches and prefetching to hide it. Contiguous data lets the CPU load the next items before you ask for them, while linked nodes scattered across memory defeat this. Expect performance work to keep favouring arrays and array-based designs, as the hash table and B-tree layouts later in this chapter show. Expect linked structures to be used mainly where cheap splicing truly matters. What to learn now: think about where data sits in memory, not only about Big-O, because two O(n) loops can differ many times in speed.
+
 ## 6.3 Measuring cost: a first look at Big-O
 
 To compare structures, we describe how the work grows as the amount of data, called **n**, grows. This is written in **Big-O notation**. Chapter 7 (Algorithms and Complexity) covers it properly; here is enough to read the tables in this chapter.
@@ -294,6 +296,10 @@ csv = "\n".join(f"{d.id},{d.name},{d.blood_type}" for d in donors)   # the Pytho
 > **Difference:** **string vs array of characters.** A string is **immutable** and optimised for text (search, compare, Unicode). An array of characters (or a `StringBuffer`) is **mutable** and suited to building or editing text step by step. Build with a buffer, then convert to a string once.
 
 > **In one line:** Strings are immutable arrays of code units, so build large strings with a list or buffer and join once.
+
+> **From the past:** In February 2021 a programmer who posts as **t0st** set out to learn why **GTA Online** took several minutes to load. By profiling the game, he found that it read a JSON file of about 10 MB, describing items in its online shop, with the C function `sscanf`. Each call to `sscanf` first measured the length of the whole remaining text, so reading the file became O(n²). A second loop checked every new item for duplicates by scanning the list of all earlier items. His patch cut his loading time by about 70 per cent, and Rockstar Games shipped an official fix in March 2021 and paid him a $10,000 bounty. The lesson for you: string operations have a cost that grows with length, so repeating one inside a loop can turn a fast program into a slow one.
+
+> **Looking ahead:** UTF-8 is becoming the default everywhere, not just on the web. Java made UTF-8 its default character set in 2022 through JEP 400, and Python has accepted PEP 686 to turn on UTF-8 mode by default in a future release. Expect fewer bugs caused by a program reading a file in one encoding and writing it in another. Code-unit counting in JavaScript and Dart is likely to stay, because changing it would break existing code. What to learn now: the difference between bytes, code units and grapheme clusters, and tools such as `Intl.Segmenter` and Dart's `characters` package that count what users actually see.
 
 ## 6.6 Linked lists
 
@@ -509,6 +515,8 @@ console.log(h.value);   // "He"
 > **Real-world example:** In your **portfolio site**, a "theme playground" that lets visitors try colours could keep each chosen accent on an undo stack. Pressing Ctrl+Z pops the last accent; Ctrl+Shift+Z pops from the redo stack. Two arrays and six lines of logic give a feature users expect from every editor.
 
 > **In one line:** A stack adds and removes at the top only (last in, first out), and it is behind function calls, undo, back navigation and bracket matching.
+
+> **From the past:** In November 1988 a Cornell graduate student, **Robert Tappan Morris**, released a program that spread across the early internet and slowed or crashed thousands of computers. One way the **Morris worm** got in was through `fingerd`, a small server that read each request into a fixed-size buffer on the call stack using the C function `gets`, which never checks length. A long, carefully built request overflowed the buffer and overwrote the return address saved in the stack frame, so the function "returned" into the worm's own code. It was one of the first widely known stack buffer overflow attacks, and Morris became the first person convicted under the US Computer Fraud and Abuse Act. The lesson for you: the call stack holds both your data and the addresses the program will jump back to, which is why modern languages check array bounds and why you should always limit the size of input.
 
 ## 6.8 Queues, deques and circular buffers
 
@@ -862,6 +870,10 @@ cache.set("c", 3);                        // evicts "b"
 
 > **In one line:** A hash table turns a key into an array index with a hash function, giving O(1) average lookups at the cost of having no ordering.
 
+> **From the past:** In December 2011, at the Chaos Communication Congress in Berlin, **Alexander Klink** and **Julian Wälde** showed an attack called **hash flooding**. Many web frameworks put every form field from a request into a hash table, and the string hash functions of PHP, Java, Python, Ruby and others were predictable. By sending thousands of field names that all landed in the same bucket, an attacker turned each O(1) insert into an O(n) scan, so one small request could keep a server's CPU busy for a long time. Languages responded by mixing a random secret into their string hashes, and Python later switched to a hash function called SipHash. The lesson for you: "average O(1)" assumes keys spread out evenly, and an attacker can choose keys that do not, so limit how many keys you accept from users.
+
+> **Looking ahead:** Hash table design is still changing. Google's **Swiss Table** design, published in its Abseil C++ library in 2017, keeps small fingerprints of the keys in a compact array so the CPU can check many slots at once. Rust's standard `HashMap` is based on the same idea, and Go switched its built-in map to a Swiss Table design in 2025. Expect more runtimes to adopt cache-friendly layouts like this, and expect randomised hashing against flooding to stay the norm. What to learn now: the basics in this section (hashing, collisions, load factor and resizing) apply to every one of these designs, so the next speed-up will make sense to you.
+
 ## 6.10 Sets
 
 A **set** is a collection of **unique** values with fast membership tests. Most sets are hash tables that store keys without values.
@@ -1168,6 +1180,8 @@ PostgreSQL builds a B-tree of `(donor_id, donated_at)` pairs. The 90-day cooldow
 > **Difference:** **hash index vs B-tree index.** A hash index answers only **equality** (`WHERE phone = '...'`) and is unordered. A B-tree answers equality **and** ranges, sorting and prefixes. This is why B-tree is PostgreSQL's default and hash indexes are rarely used.
 
 > **In one line:** Balanced trees keep search at O(log n) whatever the input order, and B-trees make the tree very wide and shallow so databases can find any row in a few disk reads.
+
+> **From the past:** In 2007 **Ingo Molnár** wrote a new process scheduler for Linux called the **Completely Fair Scheduler** (CFS), and it was merged into the kernel the same year. CFS had to pick, many times per second, the runnable task that had received the least CPU time so far. It kept all runnable tasks in a **red-black tree**, a self-balancing binary search tree, sorted by that time. The next task to run was always the leftmost node, and adding or removing a task cost O(log n) however many tasks there were. The Linux kernel uses red-black trees in other places as well. The lesson for you: when you need fast inserts and fast access to the smallest item in sorted order, a balanced tree is a proven choice in real systems, not just a textbook exercise.
 
 ## 6.13 Tries for autocomplete
 
@@ -1506,6 +1520,8 @@ console.log(g.shortestHops("Sara", "Nobody"));   // null
 
 > **In one line:** A graph is vertices joined by edges, usually stored as adjacency lists, and it models anything defined by relationships: roads, friendships, dependencies and routes.
 
+> **Looking ahead:** Graphs are becoming central to AI search. The **HNSW** index (Hierarchical Navigable Small World), described by Yury Malkov and Dmitry Yashunin around 2016, stores vectors as points in a layered graph where each point links to its near neighbours, and a search hops from point to point toward the query. pgvector, which you will use for RAG in Part VII, supports HNSW indexes, as do most vector databases. Expect graph-based indexes like this to become as ordinary as B-tree indexes for apps that search by meaning. What to learn now: adjacency lists and graph traversal from this section, because they explain why these indexes are fast and why their answers are approximate.
+
 ## 6.16 Spatial structures for location apps
 
 BloodBridge's core query is: **find compatible donors within 10 km of this hospital**. With 100 donors, you can compute the distance to every one and keep those under 10 km. With 500,000 donors across Pakistan and requests arriving every minute, checking every donor for every request is too slow and too expensive. None of the structures so far helps directly: a hash table answers only exact keys, and a B-tree on latitude alone finds a thin strip of the whole country, not a circle.
@@ -1720,6 +1736,8 @@ LIMIT 50;
 
 > **In one line:** Spatial indexes (grids, geohash, quadtrees, R-trees) group nearby points so a radius query filters a small region first and refines with exact distance, and PostGIS GiST indexes do this inside PostgreSQL.
 
+> **From the past:** In 2018 **Uber** open-sourced **H3**, the spatial index it built to analyse trips and set prices by area. H3 covers the Earth with hexagons at many sizes, instead of the square cells of a grid or geohash. All six neighbours of a hexagon are the same distance from its centre, while a square has neighbours at two different distances (sides and corners), which makes "nearby" calculations more even. Each cell has a 64-bit id, so counting drivers or requests per cell becomes a hash table lookup. The lesson for you: a spatial index is a choice of how to cut up the map, and companies pick the shape that fits their most common query.
+
 ## 6.17 Choosing the right structure
 
 Most choices come down to the question you will ask most often.
@@ -1760,6 +1778,8 @@ Most choices come down to the question you will ask most often.
 > **Common mistake:** Optimising the wrong thing. Replacing an array of 50 items with a balanced tree gains nothing measurable, while one N+1 database query pattern (Chapter 29) costs more than every loop in the app. Measure first, then choose the structure that fixes the measured bottleneck.
 
 > **In one line:** Choose the structure that makes your most frequent operation cheap, and let the database's indexes handle data that lives in the database.
+
+> **Looking ahead:** AI coding assistants already write whole functions, and in doing so they often pick the data structure for you. Expect this to become routine. Expect the suggestions to be correct for small inputs but sometimes wrong at scale, such as a list searched inside a loop where a set was needed, or a sort inside every request. These choices pass tests with ten items and fail in production with a million. What to learn now: the cost table in this section, so you can spot an O(n²) suggestion in a code review before your users do.
 
 ## 6.18 Putting it all together: a real-time donor dispatcher
 

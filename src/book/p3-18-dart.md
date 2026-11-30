@@ -66,6 +66,8 @@ For the web there is a third path: `dart compile js` produces JavaScript, and `d
 
 > **In one line:** Dart is a typed, class-based language that runs in a VM with hot reload while you develop and compiles to native or web code when you ship.
 
+> **Looking ahead:** Dart already compiles to JavaScript for the web, and the Dart team has added a second web compiler that produces WebAssembly. Flutter web apps can already be built this way, and they usually start faster and run heavy code more smoothly than the JavaScript build. Expect WebAssembly to become the normal way to ship Dart on the web as more browsers support the garbage-collection features it needs. Expect plain Dart web packages to move away from old browser libraries toward newer ones that work with both compilers. What to learn now: understand that the same Dart code can target the VM, native machine code, JavaScript and WebAssembly, and avoid platform-specific imports in shared code.
+
 ## 18.2 Installing the SDK and your first project
 
 ### Getting the SDK
@@ -354,6 +356,8 @@ void main() {
 
 > **Difference:** **Dart `int` on mobile vs on the web.** On Android and iOS, `int` is a true 64-bit integer. When Dart is compiled to JavaScript, `int` becomes a JavaScript number, which is only exact up to 2^53. Large database IDs (`BIGINT`) can lose precision on Flutter web. Send very large IDs from your NestJS API as strings to be safe on every platform.
 
+> **From the past:** In 2015 the US Federal Aviation Administration ordered airlines to restart the electrical systems of **Boeing 787** aircraft regularly. Boeing had found that if the generator control units stayed powered for 248 days without a break, a software counter inside them would overflow. All of them could then switch into a safe mode at the same time, and the aircraft could lose its main electrical power, even in flight. 248 days is about how long a signed 32-bit counter that ticks 100 times a second takes to pass its largest value. The order was a stopgap until a software fix was ready. The lesson for you: every integer type has a limit, so work out the largest value a counter can reach over the real lifetime of the system. In Dart an `int` is 64-bit on native platforms, but on the web it is a JavaScript number that stays exact only up to about 9 quadrillion, so very large IDs should travel as strings.
+
 ## 18.5 Sound null safety in depth
 
 > **The problem it solved:** Tony Hoare, who introduced null references in 1965, later called them his "billion-dollar mistake", because so many crashes come from using a value that turned out to be missing. Before Dart 2.12, any variable could be `null`, and a Flutter app could crash anywhere with "NoSuchMethodError: The method 'x' was called on null". **Sound null safety** makes "can this be null?" part of the type. The compiler refuses code that might use a missing value. "Sound" means the guarantee is complete: if the type says non-null, it really is never null at run time, so the compiler can also generate faster code.
@@ -561,6 +565,8 @@ void main() {
 > **Note:** A Dart `String` is a sequence of UTF-16 code units, like JavaScript. Most Urdu letters are one code unit, but emoji such as 🩸 take two, so `'🩸'.length` is 2. When you count what a user sees as "characters" (for an SMS length limit in ScamShield AI, for example), use the `characters` package: `'🩸'.characters.length` is 1. Flutter re-exports it.
 
 > **Difference:** **`'$x'` vs `x.toString()` vs `'' + x`.** Interpolation calls `toString()` for you and is the idiomatic way to build text. `'' + x` does not compile if `x` is not a `String`, because Dart never converts types automatically. Write `'Total: $total'`, never `'Total: ' + total.toString()`.
+
+> **From the past:** In May 2015 iPhone users found that one short text message could crash their phones. The message mixed English with a particular sequence of Arabic characters, and when iOS tried to draw it in a notification, the text-rendering code failed and the Messages app or the whole home screen restarted. People nicknamed it "Effective Power" after the first words of the text, and Apple fixed it in a software update. The bug came from the hard work of laying out scripts that join letters and change shape. The lesson for you: text is not a simple list of letters. A Dart `String` is a sequence of UTF-16 code units, so one emoji or accented letter can be two or more units, and code that cuts or reverses strings by index can break user text. Use the `characters` package when you need what a user sees as one character.
 
 ## 18.7 Operators and cascades
 
@@ -1675,6 +1681,8 @@ void main() {
 
 > **In one line:** Generics give you reusable, type-safe code, and in Dart the type arguments really exist at run time.
 
+> **From the past:** When Java added generics in Java 5 in 2004, its designers had to keep old compiled code working on the same virtual machine. They chose **type erasure**: the compiler checks `List<String>`, then removes the type argument, so at run time every list is just a `List`. This kept old code compatible, but it means Java cannot check `x instanceof List<String>` and cannot create a `new T()` inside a generic class. Later languages learned from this. C# kept its type arguments at run time, and Dart did the same with reified generics. The lesson for you: a language design choice made for compatibility can limit programmers for decades. In Dart you can rely on `is List<int>` working, which is something many Java developers have to unlearn.
+
 ## 18.16 Records and patterns
 
 Dart 3 added two features that work together: **records**, for grouping values without writing a class, and **patterns**, for checking the shape of a value and pulling it apart in one step.
@@ -1824,6 +1832,8 @@ void main() {
 | Parenthesised | `(1 \|\| 2) && != 3` | Groups patterns |
 
 > **In one line:** Records group values without a class, and patterns check a value's shape and pull out its parts in a single step.
+
+> **Looking ahead:** Since Dart 3 added records and patterns, the language has kept receiving small features that cut boilerplate, such as shorter ways to name enum values and constructors when the type is already known. Expect this direction to continue, with more features that let the compiler work out what you mean from the surrounding type. Expect code generation to be needed for fewer simple cases as the language itself grows. Older Dart code will still compile, so you will read both styles for years. What to learn now: get fluent with records, patterns and `switch` expressions, because new features build on them.
 
 ## 18.17 Sealed classes, exhaustive switch and class modifiers
 
@@ -2409,6 +2419,10 @@ Future<void> main() async {
 
 > **In one line:** Isolates are independent workers with separate memory that talk through messages, and `Isolate.run` is the simple way to move heavy computation off the UI.
 
+> **From the past:** The idea behind isolates is older than Dart. In 1986 Joe Armstrong and colleagues at the Swedish telecom company **Ericsson** began work on **Erlang**, a language for telephone switches that had to keep running for years. Erlang runs many small processes that share no memory and talk only by sending messages. If one process crashes, it cannot corrupt another one's data. This design made Erlang famous for reliable systems. Dart isolates follow the same rule: no shared memory, only messages. The lesson for you: sharing memory between threads is the source of most concurrency bugs, and a design that forbids it removes whole families of problems, at the cost of copying data between workers.
+
+> **Looking ahead:** Phones now have many CPU cores, and isolates that copy every message can be slow for very large data. The Dart team has published proposals for letting isolates share some memory in controlled ways, mainly to make it easier to call native libraries that use their own threads. Expect any such feature to arrive carefully and to stay an advanced tool, because it brings back some of the risks that isolates were designed to avoid. Expect `Isolate.run` to remain the everyday way to move work off the main isolate. What to learn now: learn to measure when work is heavy enough to need an isolate, and design your data so it is cheap to send.
+
 ## 18.22 Libraries, imports and packages
 
 ### Every file is a library
@@ -2749,6 +2763,8 @@ For Flutter apps, many teams commit generated files so that anyone can run the a
 
 > **In one line:** Dart has no run-time reflection in Flutter, so `build_runner` generates JSON and data-class code ahead of time: `json_serializable` for `fromJson`/`toJson`, `freezed` for full immutable models and unions.
 
+> **Looking ahead:** After stopping work on macros, the Dart team said it would put effort into making `build_runner` faster and smoother to use, and into smaller language features that remove some of the reasons people generate code. Expect generation to become quicker and less noticeable in daily work rather than to disappear. Expect `json_serializable` and `freezed` to stay standard in Flutter projects for the next few years. What to learn now: understand what the generated files contain, keep annotations simple, and make running the generator part of your build and CI steps.
+
 ## 18.24 Testing with `package:test`
 
 A test is a small program that runs your code and checks the result. Dart's standard testing library is `package:test`, which `dart create` already adds as a dev dependency. Flutter's `flutter_test` (Chapter 21) is built on top of it, so everything in this section also works in Flutter unit tests.
@@ -3044,6 +3060,8 @@ These four commands are the whole CI pipeline for a pure Dart package. Chapter 3
 > **Common mistake:** Fixing analyser warnings by sprinkling `// ignore:` comments everywhere, or by switching the rule off for the whole project. The warnings usually point at real problems, such as an unawaited future that will lose an error. Fix the code; ignore a rule only for a specific, explained reason.
 
 > **In one line:** `dart analyze` finds problems using the rules in `analysis_options.yaml`, `dart format` enforces the one Dart style, `dart fix` repairs what it can automatically, and the four-command quality gate runs on every push.
+
+> **From the past:** When Google released the **Go** language in 2009, it shipped with **gofmt**, a tool that rewrites every Go file into one official layout. Before that, teams in most languages argued about tabs, spaces and where braces go, and code reviews filled up with style comments. Because gofmt had no settings to argue about, Go programmers simply ran it and moved on, and other languages copied the idea. Dart followed with its own formatter, written by Bob Nystrom on the Dart team, which also has almost no options. The lesson for you: a formatter that everyone runs removes a whole category of debate and makes diffs smaller. Let `dart format` decide layout and spend review time on logic.
 
 ## 18.26 Putting it all together: the `bloodbridge_rules` package
 
@@ -3661,6 +3679,8 @@ You write TypeScript for NestJS and Next.js and Dart for Flutter, often on the s
 > **Real-world example:** In **ScamShield AI**, the FastAPI server returns a verdict object, the Next.js admin dashboard reads it in TypeScript and the Flutter app reads it in Dart. The team keeps one description of the JSON shape (the OpenAPI schema FastAPI generates) and writes or generates a Zod schema for the dashboard and a `freezed` model for the app from it. When a field changes, both sides fail loudly in development instead of showing wrong data to users.
 
 > **In one line:** Dart and TypeScript share syntax and async style, but Dart is sound, nominal and keeps types at run time, while TypeScript is structural and erases types, so validate JSON at the boundary in both.
+
+> **Looking ahead:** AI coding assistants already write a lot of Dart and TypeScript, and the Dart team has released a server that lets such assistants run the analyser, the formatter and tests directly. Expect strongly typed languages with good tooling, like Dart and TypeScript, to work especially well with AI tools, because the analyser catches many wrong suggestions before you run them. Expect the assistant to do more of the typing and you to do more of the reviewing. What to learn now: read Dart fluently, keep `dart analyze` clean, and write tests, because those are how you check code you did not type yourself.
 
 ## Dart cheat sheet
 

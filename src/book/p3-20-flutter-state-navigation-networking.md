@@ -177,6 +177,8 @@ An all-in-one package (state, routing, dependency injection, snackbars) with ver
 
 > **In one line:** Use `setState` for state that belongs to one widget, and Riverpod (or Bloc) for everything shared, long-lived or loaded from outside.
 
+> **Looking ahead:** New state tools keep appearing in Flutter, including packages based on **signals**, a fine-grained reactive model that JavaScript frameworks such as Solid, Preact and Angular have adopted. At the same time Riverpod and Bloc have become more stable and widely taught. Expect the main ideas to converge: state held outside widgets, derived values computed automatically, and rebuilds limited to the widgets that read a value. Expect the names of the packages to matter less than those ideas. What to learn now: learn one tool deeply, and learn the concepts of dependency, derived state and disposal well enough to pick up the next one quickly.
+
 ## 20.3 Riverpod basics
 
 ### Installing
@@ -472,6 +474,8 @@ class AlertsController extends Notifier<List<String>> {
 
 > **In one line:** A `Notifier` owns a piece of state, `build()` creates the initial value, and its methods assign new immutable values to `state`.
 
+> **From the past:** In 2015 **Dan Abramov** and **Andrew Clark** released **Redux**, a small JavaScript library that keeps all app state in one store and only changes it by replacing the old state with a new one. At the React Europe conference that summer, Abramov showed "time-travel debugging": because every old state still existed untouched, he could step backwards and forwards through an app's history and watch the screen change. That trick only works when state is never mutated in place. Redux spread quickly through the React world and later inspired ports to Flutter. The lesson for you: immutable state is not just tidiness. It makes changes easy to detect, compare, log and undo, which is exactly why Riverpod notifiers assign a new value to `state` instead of editing the old one.
+
 ## 20.5 Async state: `FutureProvider`, `StreamProvider` and `AsyncNotifier`
 
 Most real state comes from somewhere slow: an API, a database, a socket. While you wait, the UI must show loading; if it fails, an error. Riverpod models this with **`AsyncValue<T>`**, a sealed type with exactly three cases.
@@ -749,6 +753,8 @@ void main() => runApp(ProviderScope(retry: networkOnlyRetry, child: const BloodB
 > **Real-world example:** In **BloodBridge**, the request detail screen uses `requestDetailProvider` as an `autoDispose` family keyed by request id. Opening ten requests creates ten cached instances; leaving each screen disposes it and cancels its HTTP call. When a donor taps "I can donate", the notifier posts to `POST /requests/:id/responses` and calls `ref.invalidate(nearbyRequestsProvider)` so the feed reloads with the updated count.
 
 > **In one line:** `family` gives each argument its own state, `autoDispose` frees it when unused, and `invalidate`/`refresh` reload it on demand.
+
+> **Looking ahead:** Riverpod 3 added an experimental way to save provider state to local storage and restore it when the app starts again. Today most apps write that caching code by hand in repositories. Expect state libraries to take on more of this work, so offline-first behaviour becomes an option you switch on per provider. Expect the experimental API to change before it settles. What to learn now: understand `family`, `autoDispose` and invalidation well, because persistence builds on the same rules about when state is created, kept and thrown away.
 
 ## 20.7 Code generation with `riverpod_generator`
 
@@ -1412,6 +1418,10 @@ xcrun simctl openurl booted "https://bloodbridge.app/requests/42"
 
 > **In one line:** A single top-level redirect, refreshed by auth changes, guards every route, and URL-based routes make deep links work for free once the platform files are in place.
 
+> **From the past:** For years many Flutter apps used **Firebase Dynamic Links** for deep links: one short link that opened the app if it was installed, or sent the user to the store and then into the right screen after install. In 2023 Google announced that the service would be shut down, and it stopped working in August 2025. Apps that had printed these links on posters, in emails and in shared messages had to replace them, and old links stopped leading anywhere. The lesson for you: a link is a long-term promise, so build deep links on a domain you own. Android App Links and iOS Universal Links on your own website keep working whichever link service you use behind them.
+
+> **Looking ahead:** With Dynamic Links gone, expect more apps to handle deep links directly through verified App Links and Universal Links on their own domains, with a small web page as the fallback. Expect the platforms to keep tightening verification, so a misconfigured `assetlinks.json` or `apple-app-site-association` file will simply open the browser instead of the app. Expect paid link services to fill the gap for marketing features such as tracking installs. What to learn now: practise hosting both verification files, testing links with the platform tools, and routing every URL through GoRouter.
+
 ## 20.13 Networking with Dio
 
 Your Flutter app talks to the NestJS API over HTTP and JSON, exactly like the Next.js app in Chapter 17. Chapter 2 explained HTTP itself (methods, status codes, headers); here we focus on doing it well from Dart.
@@ -1502,6 +1512,8 @@ The `Response<T>` object has `data` (the decoded body), `statusCode`, `headers`,
 > **Tip:** Dio encodes query parameter values for you (`O+` becomes `O%2B`). Never build URLs by string concatenation such as `'/search?bloodGroup=$group'`: a `+` in a blood group would be read by the server as a space, and user input could inject extra parameters.
 
 > **Common mistake:** Using `http://localhost:3000` as the base URL and then testing on the Android emulator. On the emulator, `localhost` is the emulator itself, not your laptop. Use `http://10.0.2.2:3000` for the Android emulator, `http://localhost:3000` for the iOS simulator, and your laptop's LAN IP (for example `http://192.168.1.20:3000`) for a real phone on the same Wi-Fi. Android also blocks plain `http://` by default in release builds; production must use HTTPS.
+
+> **Looking ahead:** Dart's built-in HTTP client is written in Dart and does not use the network stack of the phone it runs on. The Dart team now publishes `cupertino_http` for Apple platforms and `cronet_http` for Android, which use the operating system's own HTTP code, with features such as HTTP/2, HTTP/3, system proxies and VPN rules. Expect more apps to plug these native clients in under `http` or Dio, especially where network speed and system settings matter. Expect your Dio code and interceptors to stay the same, because the client underneath can be swapped. What to learn now: keep all networking behind one configured client so you can change the engine in one place.
 
 ## 20.14 Interceptors: tokens, refresh and logging
 
@@ -1695,6 +1707,8 @@ class TimingInterceptor extends Interceptor {
 
 > **In one line:** Interceptors are Dio's middleware: add the token in `onRequest`, refresh and retry on 401 in a `QueuedInterceptor`, and log only in debug builds.
 
+> **From the past:** In October 2012 the IETF published **OAuth 2.0** as RFC 6749. One of its ideas was to split login into two tokens: a short-lived **access token** sent with every request, and a long-lived **refresh token** used only to get a new access token. If an access token leaks from a log or a proxy, it stops working soon. The refresh token is sent rarely and only to one endpoint, so it is easier to protect. Almost every modern mobile login, including Google, Apple and Firebase sign-in, uses this pattern. The lesson for you: the refresh interceptor in this section is not an extra feature. It is how short-lived tokens stay secure without making users log in every hour.
+
 ## 20.15 Errors, timeouts, cancellation and retries
 
 ### `DioException`
@@ -1858,6 +1872,8 @@ Riverpod 3 already retries failing providers (section 20.6). For lower-level ret
 > **Warning:** Automatic retries of non-idempotent requests can create duplicate records: two blood requests, two donation entries, or two charges in a payment flow. Retry reads freely; retry writes only when the server can recognise the duplicate.
 
 > **In one line:** Catch `DioException` in the data layer, map it to sealed `Failure` types, cancel stale requests with `CancelToken`, and retry only what is safe to repeat.
+
+> **From the past:** In the 1970s at Xerox PARC, **Bob Metcalfe** and **David Boggs** designed **Ethernet**, where many computers share one cable. When two machines send at the same moment, their signals collide and both must try again. If they both retried at once, they would collide forever. Ethernet's answer was **binary exponential backoff**: after each collision, a machine waits a random time chosen from a range that doubles each time. Busy networks calm down instead of jamming. The same rule protects servers today, which is why good retry code waits longer after each failure and adds randomness, so thousands of phones do not all retry together after an outage.
 
 ## 20.16 Uploading files and tracking progress
 
@@ -2604,6 +2620,10 @@ Use it to show an "offline" banner and to retry when the network returns, but tr
 > **Real-world example:** **NOX**, the live monitoring app, is used by field staff who drive through areas with no signal. GPS points are written first to a local Drift table called an **outbox**, each with a unique client-generated id. A background task sends unsent rows in batches when the network returns, and the NestJS API ignores ids it has already stored, so a retry never creates duplicate points. The map screen reads from the local table, so it keeps working offline.
 
 > **In one line:** Settings go in `shared_preferences`, secrets in `flutter_secure_storage`, structured data in a real database, and the repository decides when the cache or the network wins.
+
+> **From the past:** In 2000 **D. Richard Hipp** was writing software for a US Navy ship and needed a database that worked without a separate database server to install and manage. He wrote **SQLite**, a full SQL database stored in one ordinary file and run as a library inside the program. He placed it in the public domain. Android and iOS both include SQLite, and it became one of the most widely deployed pieces of software in the world. The `sqflite` package and the Drift library in this section run on top of it. The lesson for you: offline data on a phone is real SQL, so the database skills from Part V apply on mobile too.
+
+> **Looking ahead:** A group of tools often called **local-first** or **sync engines**, such as PowerSync and ElectricSQL, keep a local SQLite database on the device in sync with a server database such as PostgreSQL. The app reads and writes locally, so screens are instant and work offline, and the tool sends changes in the background. Expect more mobile apps to use this model instead of hand-written cache code, especially apps used in places with weak networks. Expect conflict handling, when two devices change the same row, to remain the hard part. What to learn now: understand the caching strategies in this section and think about which data can be edited offline and how conflicts should be resolved.
 
 ## 20.20 Real-time updates with `socket_io_client`
 

@@ -699,6 +699,8 @@ adamw = torch.optim.AdamW(model.parameters(), lr=1e-3, weight_decay=0.01)
 
 > **In one line:** An optimiser turns gradients into weight updates; SGD takes plain steps, momentum adds velocity, and Adam/AdamW give every weight its own adaptive step size.
 
+> **From the past:** Adam was published in 2014 and quickly became the default optimiser in deep learning. In 2018 three researchers at Google, **Sashank Reddi, Satyen Kale and Sanjiv Kumar**, published "On the Convergence of Adam and Beyond", which won a best paper award at the ICLR conference. They showed that the original proof that Adam always reaches a good answer contained a mistake, and they built a simple problem on which Adam settles on the wrong answer. They proposed a fix called AMSGrad. In everyday training Adam kept working well, and it is still the usual first choice. The lesson for you: even the most popular default is a tool with known weak spots, so watch your loss curves instead of assuming the optimiser will always find its way.
+
 ## 38.8 Learning rate, schedules, batches and epochs
 
 ### The learning rate is the most important hyperparameter
@@ -1074,6 +1076,8 @@ result = z.cpu().numpy()                     # move back to CPU before NumPy
 
 > **In one line:** A tensor is a NumPy-like multi-dimensional array that can run on a GPU and track gradients; most PyTorch bugs are wrong shapes, wrong dtypes or wrong devices.
 
+> **Looking ahead:** For years "a GPU" for deep learning meant an NVIDIA card with CUDA. PyTorch now also runs on Apple's MPS, on AMD GPUs through ROCm, and on a growing list of other chips, and cloud providers are building their own AI accelerators. Expect this variety to grow, and expect more of your code to run on hardware you did not test on first. Code that hard-codes `"cuda"` everywhere will break on those machines. What to learn now: write device-agnostic code that picks a device once, moves the model and every batch with `.to(device)`, and checks dtypes, so the same script runs anywhere.
+
 ## 38.11 Autograd: automatic gradients
 
 **Autograd** is PyTorch's engine for automatic differentiation. When a tensor has `requires_grad=True`, PyTorch records every operation performed on it in a **computational graph**. Calling `.backward()` on the final result walks that graph backwards and fills in `.grad` for every tensor that needs it. This is the backpropagation from section 38.6, done for you.
@@ -1440,6 +1444,8 @@ watch -n 1 nvidia-smi          # refresh every second while training
 > **Tip:** If `nvidia-smi` shows GPU utilisation far below 100% while training, the GPU is waiting for data. Increase `num_workers`, set `pin_memory=True`, and make sure you are not doing slow work (such as decoding images with pure Python) inside `__getitem__`.
 
 > **In one line:** Every training step is zero_grad, forward, loss, backward, step; evaluate with `model.eval()` and `torch.no_grad()`, save `state_dict`s, and move both the model and every batch to the same device.
+
+> **Looking ahead:** PyTorch 2 added `torch.compile`, which turns a normal eager model into faster compiled code with one line, without giving up the "just Python" style. Expect compiling to become a routine step before long training runs and in serving, much as building a release version is routine for a mobile app. Compilers work best on models with steady shapes and simple control flow, and they make some errors harder to read. What to learn now: get your training loop correct in plain eager mode first, keep tensor shapes predictable, and only then try `torch.compile` and measure the speed-up yourself.
 
 ## 38.15 Building an MLP end to end
 
@@ -1849,6 +1855,8 @@ class ResidualBlock(nn.Module):
 
 > **In one line:** A CNN slides small learned filters over an image to detect local patterns everywhere, pools to shrink the maps, and stacks layers so that simple edges combine into whole objects.
 
+> **From the past:** In 2013 **Christian Szegedy** and colleagues at Google showed that image classifiers could be fooled by tiny, carefully chosen changes to the pixels. In 2014 **Ian Goodfellow, Jonathon Shlens and Szegedy** published a famous example: a photo of a panda, plus a layer of noise too faint for a person to notice, was classified by a strong CNN as a gibbon with high confidence. These inputs are called **adversarial examples**. They showed that a network can score very well on a test set and still rely on patterns that are nothing like human vision. The lesson for you: high test accuracy does not mean a model is safe against someone trying to trick it, and a scam detector faces exactly such people.
+
 ## 38.17 Recurrent networks, LSTMs and why transformers replaced them
 
 ### Sequences need memory
@@ -1961,6 +1969,8 @@ In 2014 Dzmitry Bahdanau, Kyunghyun Cho and Yoshua Bengio added **attention** to
 
 > **In one line:** RNNs and LSTMs read a sequence one step at a time with a running memory, and transformers replaced them because attention connects every position directly and trains in parallel on GPUs.
 
+> **From the past:** In September 2016 **Google** described its **Google Neural Machine Translation** system (GNMT) and switched Google Translate from its older phrase-based system to it, starting with Chinese to English and adding many more languages later that year. GNMT was a deep stack of LSTMs with the attention idea described above. The older system translated in separate pieces using many hand-built parts, while GNMT was one network trained end to end, and its translations were clearly more fluent. Within a few years, transformers replaced the LSTMs too. The lesson for you: one learned model can replace a long pipeline of hand-built parts, and even a breakthrough architecture can be overtaken quickly, so learn the ideas, not only the current model.
+
 ## 38.18 Embeddings
 
 ### From IDs to meaningful vectors
@@ -2022,6 +2032,8 @@ print(F.cosine_similarity(a, c, dim=0))   # negative here: unrelated
 > **Difference:** **trained embedding layer vs pre-trained embedding model.** An `nn.Embedding` layer starts random and learns vectors only for your task and data. A pre-trained embedding model (OpenAI's embeddings endpoint, sentence-transformers) has already learned general meaning from huge amounts of text, so its vectors are useful immediately for search and similarity. For text, start from a pre-trained model unless you have a lot of data.
 
 > **In one line:** An embedding turns a discrete item such as a word or user ID into a short learned vector, so that similar items sit close together and the network can do maths on meaning.
+
+> **Looking ahead:** Models such as OpenAI's CLIP showed that text and images can be embedded into the same vector space, so a picture of a pill bottle lands near the words "pill bottle". Embedding models that handle text, images and audio together are now offered by several providers. Expect more search and recommendation features to use one shared embedding space for every kind of input. For ScamShield AI, that could mean comparing a screenshot directly with known scam texts. What to learn now: how embeddings are trained and compared, especially cosine similarity and normalisation, because the same maths applies whatever the input is.
 
 ## 38.19 Transfer learning
 
@@ -2131,6 +2143,8 @@ For text, transfer learning almost always means starting from a pre-trained tran
 > **Real-world example:** In **Pillpoint**, pharmacists sometimes upload a photo of a medicine box to add stock. A pre-trained image model fine-tuned on a few hundred photos per product category (tablets, syrups, injections, devices) can suggest the category automatically, and an OCR or vision-LLM step can read the brand name. Neither model needs to be trained from scratch.
 
 > **In one line:** Transfer learning reuses a model pre-trained on a large data set, replaces its head and trains it briefly on your data, which gives strong results with little data and compute.
+
+> **Looking ahead:** As pre-trained models grow, even fine-tuning every weight gets expensive. Methods such as **LoRA** train a small set of extra weights and leave the original model frozen, and they are already widely used to adapt large language and image models. Expect this kind of light adaptation to become the normal way teams customise models, with many small adapters sharing one base model. Training a large network from zero is likely to stay rare outside big labs. What to learn now: freezing layers, replacing heads and using small learning rates, the skills in this section, because adapter methods build directly on them (Chapter 43).
 
 ## 38.20 GPUs, TPUs and mixed precision
 
@@ -2271,6 +2285,8 @@ The backward pass and the optimiser step stay outside the `autocast` block. Only
 
 > **In one line:** GPUs make deep learning practical because they do the same maths on thousands of numbers at once; VRAM is usually the limit, and mixed precision with `torch.autocast` (bfloat16 where possible) roughly halves memory and speeds training up.
 
+> **From the past:** In 2017 researchers from **NVIDIA and Baidu**, led by **Paulius Micikevicius**, published "Mixed Precision Training". Training in float16 had been tempting because it uses half the memory, but small gradients rounded to zero and training failed. The paper combined three tricks: keep a float32 master copy of the weights, do most maths in float16, and multiply the loss by a large number before backpropagation so that small gradients survive, then divide it back out. With these tricks, many kinds of networks reached the same accuracy as in float32. This **loss scaling** is what `GradScaler` does for you today. The lesson for you: lower precision is safe only when you know which numbers need the extra range, so keep the scaler on whenever you train in float16.
+
 ## 38.21 PyTorch vs TensorFlow/Keras vs JAX
 
 ### Three frameworks, one set of ideas
@@ -2379,6 +2395,8 @@ print(loss)
 > **Tip:** For a Flutter app such as **NOX** or **BloodBridge**, the framework you train in matters less than the format you ship. A PyTorch model can be exported to ONNX, and from there converted or run with an on-device runtime. If on-device inference is the main goal from day one, check which runtime your mobile stack supports best before you start training.
 
 > **In one line:** PyTorch, Keras and JAX implement the same ideas; PyTorch is the default for learning, research and Hugging Face, Keras is the simplest high-level API, and JAX is a functional, compiled framework that shines at large scale on TPUs.
+
+> **Looking ahead:** The walls between frameworks are getting lower. Keras 3 can run on TensorFlow, JAX or PyTorch, Hugging Face libraries load the same models in more than one framework, and export formats such as ONNX let a model trained in one tool run in another. Expect the choice of framework to matter less over time, and the choice of model format and serving tool to matter more. Expect PyTorch to stay the most common starting point for open models. What to learn now: learn one framework deeply (PyTorch is the safe choice), and learn the shared ideas of tensors, autograd, modules and training loops well enough to read code in the others.
 
 ## 38.22 Practical training tips and debugging
 
@@ -2538,6 +2556,8 @@ Also record the exact library versions (`uv pip freeze > requirements.txt`), the
 > **Remember:** Look at the data, beat a baseline, overfit one batch, then scale up. Change one thing at a time and write down every run.
 
 > **In one line:** Most training bugs are silent, so you debug a network by checking the data, the starting loss, the output/loss/label match and the ability to overfit one batch before you train for real.
+
+> **From the past:** In 2018 **John Zech** and colleagues published a study in PLOS Medicine on CNNs that detected pneumonia from chest X-rays collected at several US hospital systems. The models did well on X-rays from the hospitals they were trained on, but worse on X-rays from a hospital they had not seen. The researchers found that the networks could tell which hospital an X-ray came from, using details such as markings on the image, and the hospitals had different rates of pneumonia. Part of what looked like medical skill was the model recognising the hospital. This is called **shortcut learning**, and it fails silently because the loss and accuracy look fine. The lesson for you: test on data from a new source, such as messages from a different telecom network, and look at what the model pays attention to.
 
 ## 38.23 Putting it all together: a scam-message network for ScamShield AI
 
