@@ -58,6 +58,8 @@ th { background: #efe6d9; }
 .box.real-world-example { border-left-color: #455a64; background: #f4f6f7; } .box.real-world-example .box-title { color: #455a64; }
 .box.in-one-line { border: none; border-top: 2px solid #8a5a35; border-bottom: 2px solid #8a5a35; background: none; text-align: center; font-style: italic; font-size: 12pt; padding: 8pt 20pt; }
 .box.in-one-line p { text-align: center; } .box.in-one-line .box-title { color: #8a5a35; font-style: normal; }
+.box.from-the-past { border-left-color: #795548; background: #f8f4f1; } .box.from-the-past .box-title { color: #795548; }
+.box.looking-ahead { border-left-color: #3949ab; background: #f3f4fc; } .box.looking-ahead .box-title { color: #3949ab; }
 .box.try-it { border-left-color: #2e7d32; background: #fff; border-style: dashed; } .box.try-it .box-title { color: #2e7d32; }
 
 ul, ol { margin: 5pt 0; }

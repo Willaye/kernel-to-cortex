@@ -19,6 +19,7 @@ const BOXES = {
   "the-problem-it-solved": "The problem it solved", "difference": "Difference",
   "real-world-example": "Real-world example", "in-one-line": "In one line", "try-it": "Try it",
   "common-mistake": "Common mistake",
+  "from-the-past": "From the past", "looking-ahead": "Looking ahead",
 };
 
 const marked = new Marked({

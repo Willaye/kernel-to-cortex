@@ -89,6 +89,10 @@ CPU-heavy work is still possible in Node: you move it to **worker threads** (sec
 
 > **In one line:** Node.js is V8 plus an event loop plus non-blocking system libraries, which lets one JavaScript thread serve many connections because it never waits for I/O.
 
+> **From the past:** In March 2016 a developer named Azer Koçulu had a naming dispute with the company Kik over his npm package called `kik`. When npm sided with the company, he unpublished all of his packages from npm. One of them was **left-pad**, about 11 lines of code that added spaces to the start of a string. Thousands of projects depended on it indirectly, including build tools used by Babel and React, and their installs started failing around the world within hours. npm restored the package and changed its rules so that popular packages can no longer be removed at will. The lesson for you: every dependency, even a tiny one, is code you rely on but do not control. Lock files (Chapter 8) and fewer, well-maintained dependencies reduce this risk.
+
+> **From the past:** In 2018 the popular npm package **event-stream** was handed over by its tired original maintainer to a volunteer who offered to help. The new maintainer added a dependency, `flatmap-stream`, which contained hidden code that tried to steal bitcoin from users of the Copay wallet app. It went unnoticed for weeks because almost nobody reads the code inside `node_modules`. This is a **supply-chain attack**: the attacker targets a package instead of the app. It is why `npm audit`, Dependabot (Chapter 34) and careful review of new dependencies are part of professional Node work.
+
 ## 22.2 Installing and running Node.js
 
 ### Installing with a version manager
@@ -2604,6 +2608,8 @@ await app.listen({ port: 4000, host: "0.0.0.0" });
 > **Real-world example:** For your projects, the choice is already NestJS: NOX, BloodBridge and Pillpoint have authentication, roles, real-time gateways, scheduled jobs and many modules, and the structure pays for itself. Express is still the right tool for a tiny webhook receiver, a proxy in front of the OpenAI API, or a quick mock server for the Flutter team to develop against before the real API exists.
 
 > **In one line:** Express is minimal and universal, Fastify is minimal and fast with schemas, and NestJS adds enforced architecture and dependency injection on top of either.
+
+> **Looking ahead:** Three trends are already visible. First, Node.js is absorbing features that used to need extra packages: built-in `fetch`, a built-in test runner (`node --test`), `--watch` mode, `.env` loading with `--env-file`, and, in recent versions, running `.ts` files directly by stripping the type annotations. Expect fewer helper packages such as `nodemon`, `dotenv` and `ts-node` in new projects. Second, the alternative runtimes **Deno** and **Bun** now aim for Node compatibility, so the same Express or NestJS code increasingly runs on all three, and the competition pushes Node to get faster. Third, more server code is written to web standards (`Request`, `Response`, Web Streams) so it can run on edge platforms as well as on servers. What to learn now: the event loop, streams and web-standard APIs, because those carry over to every runtime, while the specific helper packages will keep changing.
 
 ## 22.25 Putting it all together: the BloodBridge donors API in Express
 

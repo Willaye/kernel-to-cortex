@@ -51,6 +51,8 @@ A box is a blockquote whose first words are a bold label followed by a colon. Us
 | `> **Note:**` | A side remark. |
 | `> **Remember:**` | Something to memorise. |
 | `> **In one line:**` | The whole concept in one sentence, ready to quote when teaching. Use one after each major concept. |
+| `> **From the past:**` | A real event from history that shows the concept in action: an outage, a security breach, a famous bug, a product launch or a design decision. Name the company, roughly when it happened, what went wrong or right, and the lesson. Only use events you are sure happened as described; if unsure of a detail, leave it out. |
+| `> **Looking ahead:**` | Where this technology is likely heading in the next few years. Base it on trends that are already visible (new releases, proposals, adoption). Present it clearly as a prediction ("expect", "likely"), never as fact, and say what the reader should learn now to be ready. |
 | `> **Interview:**` | ONLY in the "Interview questions" section: the box holds the question; the model answer follows as a normal paragraph right after the box. |
 
 A box is a single paragraph (no lists or code inside a box). Put code right after the box instead.
@@ -70,6 +72,8 @@ A box is a single paragraph (no lists or code inside a box). Put code right afte
    - **Common mistake** boxes (aim for 5+ per chapter).
    - **Real-world example** boxes (aim for 3+ per chapter, using the reader's projects).
    - **In one line** boxes after major concepts.
+   - **From the past** boxes (aim for 2+ per chapter): real historical events.
+   - **Looking ahead** boxes (aim for 1–2 per chapter): future direction of the technology.
 5. Comparison tables where useful.
 6. A "putting it all together" section near the end that builds or walks through something realistic end to end.
 7. `## Chapter summary` (bullets), `## Key terms` (two-column table: Term | Simple meaning), `## Exercises` (10–14 numbered, practical, increasing difficulty), `## Interview questions` (7–10 questions, each as an `> **Interview:**` box followed by a strong model answer paragraph).
