@@ -90,6 +90,8 @@ There is no separate CSS file to write. Each class is one CSS declaration (or a 
 
 > **In one line:** Tailwind replaces hand-named CSS classes with small, standard utility classes composed in your markup, and generates only the CSS you actually use.
 
+> **From the past:** In 2013 **Thierry Koblentz**, a front-end engineer at Yahoo, wrote an article for Smashing Magazine called "Challenging CSS Best Practices". He argued that Yahoo's huge sites would be easier to maintain with tiny single-purpose classes than with semantic class names, and he called the approach **Atomic CSS**. Many readers reacted angrily, because it broke the rule that class names should describe content. Yahoo kept using the idea and later released a tool called Atomizer to generate such classes. A few years later the same idea, with a friendlier design scale, became Tailwind. The lesson for you: judge a technique by the problems it solves at scale, not by whether it breaks a rule you were taught.
+
 ## 13.2 How Tailwind works under the hood
 
 Tailwind is not a runtime library. Nothing from Tailwind runs in the user's browser. It is a **build-time tool** that produces an ordinary `.css` file.
@@ -139,6 +141,8 @@ Four details explain most of Tailwind's behaviour:
 > **Difference:** **Preflight vs normalize.css vs a CSS reset.** *normalize.css* makes browsers consistent but keeps useful defaults (headings stay big). A *reset* removes nearly all defaults. Preflight is built on modern-normalize but goes further, closer to a reset, because in a utility-first project you add every style explicitly.
 
 > **In one line:** Tailwind scans your files as text, generates CSS only for the utility classes it finds, and places them in cascade layers so utilities win.
+
+> **From the past:** Preflight has a long family history. Around 2007 **Eric Meyer** published his "Reset CSS", a short stylesheet that set margins, padding and font sizes to the same values in every browser, because Internet Explorer and Firefox disagreed on almost every default. Around 2011 **Nicolas Gallagher** and **Jonathan Neal** released **normalize.css**, which took the gentler path of fixing only the inconsistencies and keeping useful defaults. Both were copied into millions of projects, and modern-normalize, the base of Preflight, descends from the second. The lesson for you: when a page looks different in two browsers, the cause is often a default style you never wrote, so check the base layer in DevTools before blaming your own CSS.
 
 ## 13.3 Installing Tailwind v4 in Next.js
 
@@ -451,6 +455,10 @@ Under the hood, Tailwind uses the CSS `color-mix()` function to mix the colour w
 > **Warning:** Colour contrast is an accessibility requirement, not decoration. Light grey text such as `text-slate-400` on white fails the WCAG AA contrast ratio of 4.5:1 for normal text. Use `text-slate-600` or darker for body text on white, and check contrast in Chrome DevTools (inspect an element, click the colour swatch). Your portfolio's README promises "AA contrast on every accent"; that promise is checked, not assumed.
 
 > **In one line:** Every colour property takes the same palette names, and `/50` style modifiers set the colour's opacity without fading the element's content.
+
+> **From the past:** The 4.5:1 contrast rule in the warning above comes from **WCAG 2.0**, which the W3C published as a standard in December 2008. Before that, "readable" was a matter of taste, and designers often chose pale grey text because it looked elegant on their own bright monitors. WCAG 2.0 turned readability into a number that tools can measure, and many countries later wrote it into accessibility laws for public and commercial websites. Even so, the WebAIM organisation's yearly scans of popular home pages keep finding low-contrast text as the most common accessibility error. The lesson for you: contrast is the easiest accessibility check to automate, so run it on every colour pair in your theme before a client or a law asks you to.
+
+> **Looking ahead:** Tailwind v4 already defines its palette in **OKLCH**, and modern phones and laptops can show the wider P3 colour range. CSS has also gained `color-mix()` and relative colour syntax, which can lighten, darken or fade a brand colour in the browser without a design tool. Expect more design systems to store a few base colours and calculate hover, border and dark-mode shades from them in CSS. Expect contrast tools to keep improving as well, since the way WCAG measures contrast is still under discussion for future versions. What to learn now: read and write OKLCH values (lightness, chroma, hue), and understand how `color-mix()` works, because generated shades will replace many hand-picked hex codes.
 
 ## 13.6 Typography
 
@@ -827,6 +835,10 @@ You can name containers when they are nested: `@container/main` on the parent an
 
 > **In one line:** Unprefixed classes apply to phones and up, `md:` style prefixes add styles from a viewport width upward, and `@md:` style prefixes respond to the parent container instead of the window.
 
+> **From the past:** In May 2010 the web designer **Ethan Marcotte** published an article in A List Apart called "Responsive Web Design". At the time, many companies built a separate mobile site, often on an `m.` subdomain, with fewer features and different code. Marcotte showed that one site with fluid grids, flexible images and media queries could adapt to any screen. A year later Luke Wroblewski's book "Mobile First" argued that design should start from the smallest screen, which is exactly how Tailwind's unprefixed classes work. Within a few years separate mobile sites became rare. The lesson for you: one codebase that adapts is cheaper to build and maintain than two that drift apart.
+
+> **Looking ahead:** Container queries have been supported in all major browsers since 2023, and component libraries are starting to use them. Expect more reusable components to size themselves with `@container` and `@md:` style variants, while viewport breakpoints are kept mainly for the page shell (sidebar, header, number of columns). This matters most in dashboards and design systems, where the same card appears in a wide list, a narrow panel and a modal. What to learn now: practise building one component that looks right in three container widths, and get used to asking "how much room does this component have?" instead of "how wide is the screen?".
+
 ## 13.10 States: hover, focus, group, peer and more
 
 In plain CSS you write a separate rule for `:hover` or `:focus`. In Tailwind you prefix the utility with the state. Under the hood each prefix becomes the matching pseudo-class or selector.
@@ -991,6 +1003,8 @@ Component libraries such as Radix communicate state through `data-*` and `aria-*
 ```
 
 > **In one line:** Any utility can be made conditional by prefixing a state, and `group`, `peer`, `has-*`, `data-*` and `aria-*` let elements react to parents, siblings, children and attributes.
+
+> **Looking ahead:** CSS keeps taking over jobs that used to need JavaScript. The `:has()` selector now works in all major browsers, the Popover API opens and closes menus without scripts, and **anchor positioning** lets a tooltip or dropdown attach itself to a button in pure CSS, with Chromium browsers shipping it first. Expect Tailwind to keep adding variants and utilities for these features as browser support grows, and expect fewer small React state hooks that only exist to toggle a class. What to learn now: before writing `useState` for a visual change, check whether a state variant such as `has-*`, `peer-*`, `open:` or `aria-*` can express it, because CSS-only state is faster and harder to break.
 
 ## 13.11 Dark mode
 
@@ -1517,6 +1531,8 @@ The last form is called **safelisting**. It is needed when class names come from
 
 > **In one line:** All v4 customisation lives in CSS: `@layer` for plain CSS, `@utility` and `@custom-variant` to extend Tailwind, `@source` for scanning, and `@apply` only for HTML you cannot put classes on.
 
+> **Looking ahead:** Plain CSS is absorbing features that once needed Sass or a build tool. Native nesting and cascade layers already work in all major browsers, `@scope` is arriving, and the CSS Working Group is discussing custom functions and mixins written directly in CSS. Tailwind v4 followed this direction by moving its configuration into CSS at-rules. Expect the gap between "Tailwind CSS" and "standard CSS" to keep shrinking, with more of today's Tailwind directives mapping onto native features. What to learn now: learn the standard features underneath each directive (custom properties, `@layer`, nesting, `@property`), because that knowledge stays useful whatever Tailwind's syntax becomes.
+
 ## 13.15 Tailwind v3 vs v4
 
 You will meet both versions: tutorials, Stack Overflow answers and older client projects still use v3. Knowing the differences lets you read old code and upgrade it.
@@ -1843,6 +1859,8 @@ export function LockDeviceDialog() {
 
 > **In one line:** Use headless primitives or shadcn/ui for complex interactive components, because accessible behaviour is far harder to build than the styling.
 
+> **Looking ahead:** AI coding tools such as Vercel's v0, GitHub Copilot and chat assistants already produce React components styled with Tailwind and shadcn/ui by default. One reason is that the styling sits in the same file as the markup, so a model can generate a complete component in one block. Expect more first drafts of interfaces to be written this way, with developers spending more of their time reviewing, simplifying and fixing accessibility than typing classes. What to learn now: be able to read a long class list quickly and spot problems in it, such as missing focus styles, poor contrast, hard-coded colours instead of tokens and dynamic class names that Tailwind cannot detect.
+
 ## 13.18 Building real interfaces
 
 ### A responsive donor card (BloodBridge)
@@ -2121,6 +2139,8 @@ ls -lh .next/static/css/   # see the real CSS file size
 ```
 
 > **In one line:** Tailwind's CSS grows with the variety of classes, not the size of the site, so the main performance rules are complete class names, small safelists, and animating only transform and opacity.
+
+> **From the past:** In 2020 Facebook rebuilt facebook.com with React and described the work in an engineering blog post. One problem was CSS: years of hand-written stylesheets had grown so large that the home page loaded far more CSS than it used. The team switched to **atomic CSS** generated at build time, where each property and value pair becomes one small reusable class, and reported that the CSS on the home page shrank to a small fraction of its old size. They later open-sourced the library as **StyleX** in 2023. The lesson for you: two very different teams, Tailwind's community and Facebook's engineers, reached the same answer, because atomic classes stop CSS from growing with the number of pages.
 
 ## 13.20 Tailwind compared with other approaches
 

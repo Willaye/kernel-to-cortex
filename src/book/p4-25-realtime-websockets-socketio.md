@@ -120,6 +120,8 @@ One WebSocket connection, many messages in both directions
 
 > **In one line:** HTTP can only answer; real-time systems keep a channel open so the server can speak first.
 
+> **From the past:** In 2008 Facebook launched Facebook Chat to its whole user base, years before browsers had WebSockets. The browser kept a long-polling request open, and the server answered it as soon as a message or a friend's online status arrived. Facebook's engineers wrote that ordinary web servers could not hold that many idle connections cheaply, so they built the chat servers in Erlang, a language designed for telephone switches with huge numbers of lightweight processes. The lesson for you: long polling can work at very large scale, but every open connection is a cost that your server design must plan for. WebSockets made the connection cheaper, but the planning is still your job.
+
 ## 25.2 The WebSocket protocol in depth
 
 You will rarely write WebSocket frames by hand, but understanding the protocol makes every Socket.IO problem easier to debug: why a proxy breaks the connection, why a mobile client "disconnects" after 30 seconds, or why a browser cannot send custom headers.
@@ -303,6 +305,10 @@ What the raw protocol does **not** give you is just as important:
 
 > **In one line:** A WebSocket is an HTTP request that upgrades into a long-lived, two-way, low-overhead message channel; everything else (events, reconnects, rooms) is up to you.
 
+> **From the past:** In late 2010, while WebSocket was still a draft, a group of security researchers showed that the draft protocol could be used to poison the caches of some transparent proxies. A malicious page could send bytes that a confused proxy read as a normal HTTP response and then served to other users. Mozilla and Opera reacted by switching WebSockets off by default in the versions of Firefox and Opera they were about to release. The working group then added client-to-server masking and the key-and-accept handshake you saw above before publishing the final standard. The lesson for you: some strange-looking parts of a protocol exist because of a real attack, so learn why a rule exists before you decide it is safe to skip.
+
+> **Looking ahead:** Classic WebSockets run over HTTP/1.1, but newer standards already describe how to open a WebSocket as one stream inside an HTTP/2 connection (RFC 8441) and an HTTP/3 connection (RFC 9220). Browsers and servers are adding this support step by step. Expect more WebSocket traffic to share one connection with the page's other requests instead of opening a separate TCP connection. Your application code will likely stay the same, while proxies and load balancers will need the right configuration. What to learn now: how the upgrade handshake, frames and close codes work, because those ideas stay the same whichever version of HTTP carries them.
+
 ## 25.3 Socket.IO architecture: Engine.IO, transports and packets
 
 **Socket.IO** is a library with a server (`socket.io` for Node) and clients for browsers and Node (`socket.io-client`), Dart/Flutter (`socket_io_client`), Swift, Kotlin/Java, Python and others. It is built in two layers.
@@ -420,6 +426,8 @@ The acknowledgement coming back:
 | Recover missed messages after a short drop | You build it | Connection state recovery |
 
 > **In one line:** Socket.IO is a messaging layer on top of Engine.IO, which keeps one logical connection alive over WebSocket or long polling; events, acks, rooms and reconnects come free, at the price of needing Socket.IO on both ends.
+
+> **From the past:** When Socket.IO 3.0 was released in late 2020, it changed the Engine.IO packet format and several defaults. A server upgraded to version 3 could no longer talk to clients still running version 2, and many teams discovered this only after deploying, when old browser tabs and old mobile app builds went into endless reconnect loops. The maintainers added an `allowEIO3` server option so that old clients could keep connecting during a migration. The lesson for you: Socket.IO is a protocol as well as a library, so the client and server versions must be compatible. Before upgrading the server, check the compatibility table and plan for the app versions your users have not updated yet.
 
 ## 25.4 A first Socket.IO server and client
 
@@ -563,6 +571,8 @@ socket.io.on('reconnect', (attempt) => console.log('back after', attempt, 'tries
 > **Difference:** **`socket` vs `socket.io` (Socket vs Manager).** A client **Manager** owns the real connection (Engine.IO) and handles reconnection. A client **Socket** is your view of one namespace on top of it. Several sockets for different namespaces on the same server share one Manager and one WebSocket. That is why `reconnect` events are on `socket.io`, while `connect` and your own events are on `socket`.
 
 > **In one line:** Socket.IO apps are a set of named events sent with `emit` and handled with `on`, over a connection that reconnects itself unless the server or your code closed it on purpose.
+
+> **Looking ahead:** Recent versions of Node.js ship a global `WebSocket` client that follows the same web standard as the browser, and Deno and Bun also include one. Expect fewer projects to install a separate package just to connect to a WebSocket from a script, a test or a backend service. Servers will likely still need a library such as `ws` or Socket.IO, because the built-in part is only the client. For features like rooms, acks and reconnection, Socket.IO stays a separate layer on top. What to learn now: the standard browser `WebSocket` API (`onopen`, `onmessage`, `onclose`, `send`), because the same code is turning up in every JavaScript runtime.
 
 ## 25.5 Acknowledgements and timeouts
 
@@ -2718,6 +2728,8 @@ The phone has the reverse problem: points recorded in a tunnel or a basement. Ke
 
 > **In one line:** Default emits are at-most-once; for messages that matter, store them first, deliver over the socket, retry on reconnect, wake offline devices with FCM, and de-duplicate by id on the receiver.
 
+> **Looking ahead:** A growing group of tools, often called **sync engines** or **local-first** libraries, keep a copy of the data on the device and sync changes in the background. Examples include Yjs and Automerge, which use CRDTs (data types that merge edits from several devices without conflicts), and products such as ElectricSQL and Replicache that sync a database to the client. Expect more apps to use one of these instead of hand-written events, acks and outbox tables for features like shared documents and offline forms. Under the hood they still use WebSockets, ids, retries and de-duplication. What to learn now: the delivery guarantees in this section, because they are exactly the problems these tools solve, and you will need them to judge whether a tool fits your app.
+
 ## 25.16 Scaling across servers: the Redis adapter and sticky sessions
 
 One Node process can hold many thousands of idle sockets, but sooner or later you run two or more instances: for more capacity, and so a deploy or a crash does not disconnect everyone. Real-time code then breaks in a way HTTP code does not.
@@ -2926,6 +2938,10 @@ emitter.of('/dashboard').to('group:lahore').emit('alert:created', {
 
 > **In one line:** Several instances need the Redis adapter so broadcasts reach every server, sticky sessions only if polling is allowed, a proxy that forwards WebSocket upgrades, and the Redis emitter for processes without sockets.
 
+> **From the past:** In 2012 WhatsApp's engineering team wrote that a single one of its chat servers was holding more than 2 million open TCP connections at once. They reached it with Erlang on FreeBSD and by tuning both the operating system and the Erlang runtime, measuring after each change. The company was famous for serving a huge user base with a very small engineering team. The lesson for you: the number of connections one server can hold is set by memory, kernel limits and your code, not by a fixed rule. Measure your own servers under load, as section 25.19 suggests, before you buy more of them.
+
+> **Looking ahead:** Several platforms now offer WebSocket hosting at the edge, close to users. Cloudflare Durable Objects, for example, can hold WebSocket connections and let them "hibernate" so that an idle connection costs almost nothing. Managed real-time services such as Ably and Pusher also keep growing. Expect more teams to hand connection handling to such a service and keep their own servers stateless. The core ideas will likely stay the same: rooms, fan-out between machines and a shared source of truth. What to learn now: how the Redis adapter and sticky sessions work, because they show you what any hosted service must do for you and what to ask before you choose one.
+
 ## 25.17 Socket.IO vs raw WebSocket vs SSE vs FCM
 
 You now know four ways to get data to a client without it asking. They are not competitors so much as tools for different jobs.
@@ -2999,6 +3015,8 @@ data: {"pharmacyId":"p_12","medicineId":"m_3","quantity":41}
 > **Real-world example:** BloodBridge's "urgent O-negative needed within 10 km" alert goes through **FCM**, because most donors' apps are closed. Once a donor opens the request and taps "I can donate", the hospital's dashboard, if open, gets "donor accepted" over **Socket.IO**, and the donor's screen updates live as the request status changes. Pillpoint's pharmacist dashboard uses **SSE** for stock changes because the browser only listens. ScamShield AI streams the explanation of a scam message with **SSE** from FastAPI.
 
 > **In one line:** SSE for one-way live feeds, FCM for reaching closed apps, Socket.IO for interactive two-way features, raw WebSocket for simple or external protocols, and polling when nobody needs it to be instant.
+
+> **Looking ahead:** **WebTransport** is a newer browser API that runs over HTTP/3 and QUIC. It offers several independent streams on one connection and can also send unreliable datagrams, which suit data like positions that are replaced by the next message anyway. Chrome and Firefox already support it, other browsers are still catching up, and Socket.IO has added experimental support for it as a transport. Expect WebTransport to take over some games, video and high-frequency tracking use cases first, while WebSocket and SSE stay the everyday choice for years. What to learn now: the trade-off between reliable, ordered delivery and fast, lossy delivery, because that is the main reason to choose WebTransport.
 
 ## 25.18 Security and rate limiting
 
@@ -3079,6 +3097,8 @@ client.on('error', (err) => this.logger.warn(`${client.data.deviceId}: ${err.mes
 > **Common mistake:** Logging every incoming event payload at `info` level. At 1,000 location updates per second, the logs become the most expensive part of the system, and they contain personal location data. Log connections, disconnect reasons, errors and rejected events; sample or aggregate the rest (counts per minute), and treat location data as personal data with a retention limit.
 
 > **In one line:** Use TLS, token auth in the `auth` payload, authorisation on every join and event, small validated payloads, per-socket token buckets and connection limits, and remember that CORS does not protect WebSockets.
+
+> **From the past:** Around 2013 the security researcher Christian Schneider described and named **cross-site WebSocket hijacking**, the attack in the warning earlier in this section. He showed that many apps authenticated their WebSocket only with the session cookie and never checked the `Origin` header. A page on another site could therefore open a socket as the logged-in user, read the private messages and send commands. Since then, the attack has appeared regularly in security audits and bug bounty reports. The lesson for you: the browser's same-origin rules that protect `fetch` do not cover WebSockets, so the server must check the token or the origin itself.
 
 ## 25.19 Debugging and testing real-time code
 

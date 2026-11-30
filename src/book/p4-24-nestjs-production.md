@@ -106,6 +106,8 @@ npm install -D supertest @types/supertest
 
 > **In one line:** Production-ready means secure, reliable, observable, tested and deployable, and each of those is a concrete set of code and configuration you can add one piece at a time.
 
+> **From the past:** In March 2017 the Apache Struts project fixed a serious flaw in its Java web framework and published a patch. The credit bureau **Equifax** ran its online dispute portal on Struts and did not apply the patch for months. Attackers used the known flaw to get in and stole personal data, including US Social Security numbers, for about 147 million people. The company's chief executive left soon after the breach became public. The attack needed no new trick, only a known bug that nobody had patched. For a NestJS app the same habit applies: run `npm audit`, turn on Dependabot (Chapter 34) and update dependencies on a schedule, not only when something breaks.
+
 ## 24.2 Storing passwords: hashing with argon2 and bcrypt
 
 Before anyone can log in, you must store something that lets you check their password later. The only safe answer is a **password hash**.
@@ -192,6 +194,8 @@ export const checkPassword = (plain: string, hash: string) => bcrypt.compare(pla
 > **Tip:** When a user logs in successfully and `needsRehash` returns `true`, hash the password again with the new settings and save it. This upgrades old hashes gradually without forcing anyone to reset their password.
 
 > **In one line:** Store passwords only as slow, salted hashes (argon2id or bcrypt), so a stolen database does not reveal anyone's password.
+
+> **From the past:** In 2012 about 6.5 million password hashes from **LinkedIn** were posted on a hacker forum. LinkedIn had stored them with SHA-1 and no salt, so identical passwords had identical hashes, and attackers cracked a large share of them very quickly. In 2016 it emerged that the 2012 breach was much larger, with more than 100 million accounts, and the cracked passwords were used to break into accounts on other sites where people had reused them. LinkedIn moved to salted, slow hashing afterwards. The lesson is the one this section teaches: a fast, unsalted hash barely slows an attacker down, while argon2id or bcrypt with a unique salt makes every single guess expensive.
 
 ## 24.3 JSON Web Tokens: what is inside a token
 
@@ -591,6 +595,8 @@ curl -s -i localhost:3000/api/v1/auth/me | head -n 1                      # HTTP
 
 > **In one line:** Log in once with a password, receive a short-lived signed token, and let one global guard verify that token on every request unless a route is explicitly `@Public()`.
 
+> **From the past:** In 2015 the security researcher Tim McLean reported serious flaws in several popular JWT libraries. The JWT header names its own algorithm, and some libraries trusted it. An attacker could set `"alg": "none"`, remove the signature, and the library accepted the forged token as valid. A second trick switched the algorithm from RS256 to HS256, so the server's public key, which anyone may know, was used as the HMAC secret. The libraries were fixed, but the lesson stays: the server decides which algorithm is allowed, never the token. Keep `jsonwebtoken` up to date and pass an explicit `algorithms` list when you verify tokens.
+
 ## 24.5 Passport strategies: local and JWT
 
 **Passport** is the most widely used authentication library for Node.js, with hundreds of "strategies" (local username and password, JWT, Google, GitHub, Apple, SAML...). `@nestjs/passport` wraps it in Nest guards. You will meet it in many existing NestJS codebases and tutorials, so you must be able to read and write it.
@@ -732,6 +738,8 @@ export class AuthModule {}
 > **Real-world example:** In **BloodBridge**, donors log in with email and password, but hospitals asked for "Sign in with Google" for their staff accounts. Adding `passport-google-oauth20` as a third strategy beside `local` and `jwt` let the team support both without touching the donor login. After Google confirms the user, the API issues the same BloodBridge access and refresh tokens, so the rest of the system does not care how the user logged in.
 
 > **In one line:** Passport packages each login method as a strategy whose `validate()` result becomes `req.user`; for plain JWT a small custom guard does the same job.
+
+> **Looking ahead:** In 2022 Apple, Google and Microsoft committed to support **passkeys**, a FIDO Alliance standard built on WebAuthn. A passkey is a key pair: the private key stays on the user's phone or laptop, unlocked with a fingerprint or face, and the server stores only the public key. There is no password to phish, reuse or leak from your database. Expect more web and mobile apps to offer passkeys as the main login, with passwords kept as a fallback for years. In NestJS this is likely to arrive as one more strategy or WebAuthn library beside `local` and `jwt`. What to learn now: public-key signatures and the challenge-and-response idea, and keep hashing passwords properly, because most systems will support both for a long time.
 
 ## 24.6 Access and refresh tokens with rotation
 
@@ -1231,6 +1239,8 @@ async updateMyProfile(userId: string, dto: UpdateDonorDto) {
 > **Real-world example:** **Pillpoint** lets pharmacies update their own stock. The first version had `PATCH /stock/:id`, which checked that the caller was a pharmacy but not *which* pharmacy. A tester changed the id and set a competitor's paracetamol stock to zero. The fix added `pharmacyId: user.pharmacyId` to the Prisma `where` clause of every stock query and an e2e test with two pharmacies.
 
 > **In one line:** Never trust an id from the request on its own: put "and it belongs to the current user" into the database query itself, and answer `404` when it does not.
+
+> **From the past:** In 2019 the journalist Brian Krebs reported that **First American Financial**, a large US title insurance company, was exposing hundreds of millions of documents from property deals on its website. Each document had a link with a number in it, and anyone who changed the number could open other customers' records, including bank account details and Social Security numbers. No login or ownership check stood in the way. The company later faced penalties from US regulators. This is IDOR in its simplest form, and it is why the ownership check must live in the query itself, as this section shows.
 
 ## 24.9 File uploads with Multer
 
@@ -1912,6 +1922,8 @@ bootstrap();
 
 > **In one line:** Put slow or unreliable work on a Redis-backed BullMQ queue, return to the user immediately, and let idempotent workers process and retry it.
 
+> **Looking ahead:** In 2024 Redis changed its licence away from a standard open-source licence. In response, former contributors and companies including AWS and Google started **Valkey**, an open-source fork under the Linux Foundation, and several cloud providers now offer it as a managed service. Redis later added an open-source licence option again, but both projects now exist side by side. Expect BullMQ, cache stores and rate-limit storage to keep working with any Redis-compatible server, and expect teams to choose between Redis and Valkey on price and hosting. What to learn now: the Redis commands and data types that queues and caches use, such as lists, sorted sets and key expiry, because they work the same on both.
+
 ## 24.13 Caching with `@nestjs/cache-manager` and Redis
 
 Pillpoint's "which pharmacies near me stock insulin?" query joins three tables and runs a geospatial search. Thousands of people ask almost the same question every minute, and the answer changes only when stock changes. Computing it every time wastes database time.
@@ -2034,6 +2046,8 @@ export class StatsController {
 
 > **In one line:** Look in Redis first, compute and store on a miss, delete or expire entries when the data changes, and never cache private data under a shared key.
 
+> **From the past:** On Christmas Day 2015, Valve changed the caching setup of the **Steam** store while it was under a heavy denial-of-service attack. The new rules cached pages that should have been private, so for a short time some users who opened their account page saw another user's page instead. Those pages showed details such as billing addresses, email addresses and partial card numbers, and Valve said tens of thousands of users may have been affected. The cause was not a hacker but a cache that ignored who was asking. It is exactly the mistake the warning above describes: private responses must never be stored under a shared key.
+
 ## 24.14 Rate limiting with `@nestjs/throttler`
 
 Without limits, an attacker can try thousands of passwords per minute against `/auth/login`, a buggy Flutter build can call `/donors/nearby` in a tight loop, and a scraper can download every pharmacy's stock.
@@ -2106,6 +2120,8 @@ The default storage is in memory, so with three instances each one keeps its own
 > **Real-world example:** **ScamShield AI** forwards every message to the OpenAI API, so each request costs real money. Its NestJS gateway limits anonymous users to 10 checks per hour and logged-in users to 100 per day, tracked by user id. When a bot started submitting thousands of messages from rotating IPs, the per-user limit and a required login kept the OpenAI bill flat.
 
 > **In one line:** `ThrottlerGuard` answers `429` once a client exceeds its window; use strict limits on auth routes, trust the proxy correctly, and use Redis storage when you run several instances.
+
+> **Looking ahead:** Today every API reports rate limits in its own way: `X-RateLimit-Remaining`, `Retry-After`, or nothing at all. The IETF HTTP API working group is drafting a standard for `RateLimit` and `RateLimit-Policy` response headers, so a client can see its quota and slow down before it hits `429`. Expect API gateways, client libraries and throttling packages to adopt these headers once the standard settles. Expect well-behaved clients, including AI agents that call APIs in loops, to back off on their own. What to learn now: send `Retry-After` with every `429`, and design Flutter and Next.js clients to wait and retry instead of hammering the server.
 
 ## 24.15 Security headers with helmet, CORS and request limits
 
@@ -2902,6 +2918,8 @@ npm run test:e2e        # migrate the test database, then run the e2e suite
 
 > **In one line:** E2E tests run the real app, set up exactly like production, against a disposable database, and prove that authentication, authorisation and ownership actually hold.
 
+> **Looking ahead:** Tools such as **Testcontainers**, which has a Node.js version, start a real PostgreSQL or Redis container from inside the test code and remove it when the tests finish. Docker bought AtomicJar, the company behind it, in 2023, and the approach is spreading across languages. Expect e2e suites to rely less on a separately started test database and more on containers created for each test run, so tests behave the same on a laptop and in CI. Mocking the database in e2e tests is likely to become even less accepted. What to learn now: the setup this section uses, with a disposable database, migrations before the tests and clean data between them, because Testcontainers automates exactly those steps.
+
 ## 24.22 Dockerising a NestJS app
 
 You now have an API, a worker, PostgreSQL and Redis. Installing all of them by hand on every laptop and server is slow and fragile. A **Docker image** packages your compiled app, the exact Node.js version and the production dependencies into one file that runs the same way everywhere. Chapter 33 (Docker and Docker Compose) explains images, containers and layers in depth. This section applies them to a NestJS project.
@@ -3176,6 +3194,8 @@ docker image ls bloodbridge-api
 > **Real-world example:** NOX runs its API as three containers behind a load balancer and two worker containers that process GPS batch inserts and alert fan-out, all from one image tagged with the commit SHA. A deploy runs the `migrate` job once, waits for it to succeed, then replaces API containers one by one; each old container fails readiness during its 5-second Terminus shutdown window, so the load balancer drains it before Docker stops it.
 
 > **In one line:** A multi-stage Dockerfile compiles in one stage and runs `dist/` as a non-root user in a small clean stage, one image serves both API and worker, migrations run once per deploy, and every environment differs only in its variables.
+
+> **Looking ahead:** After several large supply-chain attacks, the US government and many large customers began asking vendors for a **software bill of materials** (SBOM), a list of every package inside what they ship. Docker can already generate SBOMs and attestations during a build, and tools such as Sigstore's cosign sign images so a server can check where an image came from. Expect signed images, SBOMs and automatic scanning of base images to become a normal part of CI, not an extra for big companies. Expect smaller base images with fewer packages, such as distroless images, to become more common for the same reason. What to learn now: what is inside your image, how to rebuild it when the Node base image gets a security fix, and how to read a scan report.
 
 ## 24.23 Performance: the Fastify adapter, compression and the usual suspects
 

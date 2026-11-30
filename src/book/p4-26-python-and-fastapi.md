@@ -63,6 +63,8 @@ In a bigger system, NestJS might own users, payments and real-time features, whi
 
 > **In one line:** Python is the language of AI libraries, and FastAPI is the quickest way to put that Python behind a typed, documented HTTP API.
 
+> **Looking ahead:** Python has a reputation for being slow, and the core team is working on it directly. Since around 2021 the "Faster CPython" effort has made each new release quicker, and recent versions include an experimental just-in-time (JIT) compiler that is switched off by default. Expect plain Python code to keep getting faster with each release, while the heavy work in AI still runs in C, C++, CUDA or Rust inside libraries like NumPy and PyTorch. Python's place on the backend will likely depend more on its AI libraries than on raw speed. What to learn now: where time really goes in your service (database calls, network calls, model calls), because that is what you will measure and fix, whatever the interpreter does.
+
 ## 26.2 Installing Python and managing environments
 
 ### Checking and installing Python
@@ -186,6 +188,8 @@ testpaths = ["tests"]
 
 > **In one line:** A virtual environment isolates one project's packages; `uv` creates and manages it for you from `pyproject.toml` and `uv.lock`.
 
+> **Looking ahead:** Python packaging was split for years between pip, virtualenv, pip-tools, Poetry, Pipenv, pyenv and conda. `uv` spread very quickly after its release, and many open-source projects and tutorials now use it by default. The standard `pyproject.toml` file, and a newer standard for lock files (PEP 751), push all tools towards the same formats. Expect most new Python projects to use one fast tool with a lock file, much like npm or Cargo. What to learn now: what `pyproject.toml`, a lock file and a virtual environment each do, because those ideas stay the same even if the tool on top changes.
+
 ## 26.3 Values, types and type hints
 
 ### Running Python
@@ -299,6 +303,8 @@ Handler = Callable[[str], bool]                   # a function type
 
 > **In one line:** Type hints describe what your values should be; tools and libraries read them, and FastAPI uses them to validate real requests.
 
+> **From the past:** Type hints did not come from the core team alone. Jukka Lehtosalo started **mypy** as a research project around 2012, and his ideas became the basis of PEP 484, which added standard type hints to Python 3.5 in 2015. Guido van Rossum later joined Dropbox, where engineers added type hints step by step to their very large Python codebase. In a 2019 blog post they explained that untyped code had become hard to understand and change safely, and that mypy caught bugs before they reached production. The lesson for you: type hints pay off most in large, long-lived code, and you can add them gradually, one module at a time.
+
 ## 26.4 Collections and comprehensions
 
 ### Lists, tuples, dicts and sets
@@ -386,6 +392,8 @@ for line in read_lines("messages.txt"):       # each loop step resumes the funct
 ```
 
 > **In one line:** Comprehensions build collections declaratively in one readable line; generators stream values lazily without holding them all in memory.
+
+> **From the past:** In 2018 PEP 572 proposed the **walrus operator** (`:=`), which assigns a value inside an expression, for example inside a comprehension or an `if`. The debate on the mailing lists was long and bitter. Guido van Rossum accepted the proposal, and in July 2018 he stepped down as Python's "Benevolent Dictator For Life", saying he did not want to fight that hard for a change again. Python now makes decisions through an elected Steering Council. The lesson for you: small syntax features can divide a community, and a short, clever line is not always the most readable one. Prefer the clear version unless the shorter one is obviously easier to read.
 
 ## 26.5 Functions, arguments, `*args` and `**kwargs`
 
@@ -761,6 +769,8 @@ Python 3.11 added `enum.StrEnum`, which does the same as `(str, Enum)` more neat
 
 > **In one line:** Use classes for behaviour, dataclasses for plain internal records, enums for fixed sets of values, and Pydantic models for anything coming from outside.
 
+> **Looking ahead:** Type checking in Python has been slow on large projects, so new type checkers written in Rust have appeared. Astral, the company behind `uv` and Ruff, is building one called **ty**, and Meta has released one called **Pyrefly**. Both aim to check code fast enough to run on every keystroke in the editor. Expect type checking to become as normal in Python projects as linting, and expect libraries to rely on typed classes even more, as Pydantic and SQLAlchemy already do. What to learn now: write type hints on your classes, dataclasses and function signatures from the start, so your code is ready for whichever checker your team chooses.
+
 ## 26.9 Exceptions
 
 Python reports errors by **raising exceptions**, like `throw` in TypeScript and Dart. You handle them with `try`/`except`.
@@ -884,6 +894,8 @@ Python ships with "batteries included". These modules appear constantly in backe
 
 > **In one line:** A module is a file, a package is a folder of modules, and you should run package code from the project root with `python -m` or a server command.
 
+> **From the past:** Over the Christmas holidays in 2022, PyTorch's nightly builds depended on a package called `torchtriton`, which was hosted on PyTorch's own package index. An attacker uploaded a package with the same name to the public PyPI index. Because pip searched PyPI first, people who installed the nightly build received the attacker's package, which collected information from their machines and sent it away. PyTorch renamed the dependency and published a warning with clean-up steps. This attack is called **dependency confusion**. The lesson for you: a package name is only safe if you control where it is downloaded from, so pin versions and hashes in a lock file and be careful when mixing private and public indexes.
+
 ## 26.11 `async`/`await` and asyncio
 
 ### The problem
@@ -993,6 +1005,8 @@ async def unavoidable_blocking() -> None:
 > **Difference:** **JavaScript Promises vs Python coroutines.** Calling an `async` function in JavaScript starts it immediately and returns a Promise. Calling an `async def` function in Python starts **nothing**; it only creates a coroutine object, which runs when awaited or scheduled as a task. Forgetting `await` in Python therefore means the work never happens, and you get a warning: "coroutine was never awaited".
 
 > **In one line:** asyncio lets one thread serve many waiting requests, as long as every slow operation is awaited and nothing blocks the event loop.
+
+> **Looking ahead:** PEP 703 was accepted to make the GIL optional, and the free-threaded build mentioned above is the first step. Library authors are now testing NumPy, Pydantic and other packages against it, and the plan is to move towards free-threading as the default only if it works well in practice. Expect CPU-heavy Python code to use several cores with threads in a few years, without starting extra processes. asyncio will likely stay the main tool for waiting on I/O, because threads and async solve different problems. What to learn now: the difference between concurrency and parallelism, and how to share data between threads safely, with locks and queues.
 
 ## 26.12 FastAPI: the problem it solved and your first app
 
@@ -2223,6 +2237,8 @@ Refresh tokens with rotation, logout and token revocation work exactly as descri
 
 > **In one line:** The OAuth2 password flow exchanges email and password for a signed JWT, and a `get_current_user` dependency verifies that token on every protected request.
 
+> **From the past:** In September 2018 **Facebook** announced that attackers had combined bugs in its "View As" feature (which shows your profile as another person sees it) to steal **access tokens** for millions of accounts. An access token is exactly like the JWT in this section: whoever holds it is treated as that user, with no password needed. Facebook's fix was to invalidate the stolen tokens and also reset the tokens of tens of millions of other accounts as a precaution, which logged all those people out. The lesson: a token is as powerful as a password, so keep access tokens short-lived, make sure you can revoke them (Chapter 24 covers refresh-token rotation and revocation), and never log them.
+
 ## 26.21 CORS and middleware
 
 ### CORS
@@ -2673,6 +2689,8 @@ Inside the Compose network the database host is the service name `db`, not `loca
 
 > **In one line:** Uvicorn serves the app, workers use multiple CPU cores, and a slim, non-root Docker image built from `uv.lock` makes deployment reproducible.
 
+> **From the past:** Instagram's backend is one of the largest Django deployments in the world, run as many worker processes forked from one parent. In 2017 Instagram's engineers wrote that they had switched off Python's garbage collector in those workers. Forked workers share memory with the parent until a page is written to, and the garbage collector kept writing to objects, which forced each worker to make its own copy. With it disabled, the shared memory lasted longer, and each server could run more workers. The lesson for you: worker processes are not free, and memory use per worker is often the real limit on how many you can run. Measure memory before you raise the worker count.
+
 ## 26.26 Calling the OpenAI API from FastAPI
 
 This section shows the pattern for ScamShield AI's core feature. Chapter 40 (Prompt Engineering and Building with LLM APIs) goes much deeper into prompts, streaming, cost control and evaluation; here the focus is clean integration with FastAPI.
@@ -2788,6 +2806,8 @@ async def classify_image(self, image: bytes, mime: str, language: str) -> LLMVer
 > **Real-world example:** In ScamShield AI, a user in Lahore pastes "Aap ka JazzCash account block ho gaya hai. Foran apna PIN is number par bhejein." with language `ur`. The endpoint validates the text length, checks the user's daily quota, sends the message inside `<message>` tags with the system prompt, and receives `{"verdict": "scam", "confidence": 0.96, "reasons": [...], "explanation": "..."}` with the explanation in Urdu script. Because the output is a Pydantic model, a malformed answer can never reach the Flutter app.
 
 > **In one line:** Create one `AsyncOpenAI` client in the lifespan, wrap it in a service with a Pydantic output model, and inject it with `Depends` so endpoints stay small and tests can fake it.
+
+> **Looking ahead:** Anthropic introduced the **Model Context Protocol** (MCP) in late 2024 as an open standard for letting AI models call tools and read data from outside services. OpenAI, Google and many developer tools have since added support for it, and Python libraries such as FastMCP let you build an MCP server from type-hinted functions, in a style very close to FastAPI. Expect many backends to offer an MCP interface for AI agents next to their REST API for apps. The same rules will likely apply to both: validated inputs, authentication and clear schemas. What to learn now: Pydantic models, OpenAPI schemas and dependency injection, because the agent tools in Chapter 42 are built on the same ideas.
 
 ## 26.27 Putting it all together: the ScamShield AI backend
 

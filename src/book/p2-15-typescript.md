@@ -99,6 +99,8 @@ TypeScript lets you add types gradually. A file can be fully typed, partly typed
 
 > **In one line:** TypeScript is JavaScript plus a compile-time type checker that compares types by shape and then erases them, leaving plain JavaScript to run.
 
+> **From the past:** TypeScript was not the only attempt to add types to JavaScript. In 2014 Facebook released **Flow**, a type checker with a very similar goal, and for a few years React itself and many Facebook projects were typed with Flow. Both tools added type annotations on top of JavaScript, so the contest was decided by tooling and community rather than by the idea. TypeScript won on editor support, ready-made type definitions for popular libraries and steady releases. Over time, well-known projects such as Jest moved their own code from Flow to TypeScript. The lesson for you: when two tools do the same job, the one with better editor support and a larger ecosystem usually wins, so weigh those things when you choose a tool.
+
 ## 15.2 Setting up and running TypeScript
 
 ### Installing the compiler
@@ -225,6 +227,8 @@ The non-erasable features are `enum`, `namespace` with code inside, constructor 
 
 > **In one line:** Install TypeScript per project, type-check with `tsc --noEmit`, and remember that every tool except `tsc` only strips types without checking them.
 
+> **From the past:** In 2018 the Babel team released **Babel 7**, which could compile TypeScript for the first time. The TypeScript and Babel teams worked together on it. Babel's approach was simple: delete the types from each file and do no type-checking at all. This let projects that already used Babel add TypeScript without changing their build, and it set the pattern that esbuild, SWC and Node.js follow today. It also created a common trap: teams saw their app build and run and assumed the types were correct. The lesson for you: a successful build only proves the types were removed, so always run `tsc --noEmit` as a separate step.
+
 ## 15.3 Type annotations and inference
 
 ### Annotations
@@ -303,6 +307,8 @@ let current: Donor | null = null;        // will hold a Donor later
 > **Tip:** A good rule used in many teams: annotate at the **boundaries** (function parameters, exported return types, class fields, data from outside) and let TypeScript infer everything inside.
 
 > **In one line:** Annotate parameters and boundaries, let inference handle the rest, and remember that `const` gives literal types while `let` widens them.
+
+> **Looking ahead:** In 2022 a group including members of the TypeScript team proposed to TC39, the committee that designs JavaScript, that JavaScript itself should accept type annotations and simply ignore them, an idea often called "types as comments". The proposal is still at an early stage and may change a lot or never be accepted. Node.js type stripping already works in a similar way, by treating annotations as text to skip. If something like this becomes part of JavaScript, expect simple TypeScript files to run in browsers and servers with no build step, while `tsc` stays the tool that checks them. What to learn now: the difference between erasable syntax and features that generate code, because only erasable syntax would fit that future.
 
 ## 15.4 Primitive types and the special types
 
@@ -396,6 +402,8 @@ function fail(message: string): never {
 > **Remember:** Use `unknown` for values you have not checked yet, `never` for impossible cases, and `any` almost never. Many teams turn on the ESLint rule `@typescript-eslint/no-explicit-any` to enforce this.
 
 > **In one line:** `any` turns checking off, `unknown` keeps it on and demands proof, and `never` is the empty type of impossible values.
+
+> **From the past:** For its first six years TypeScript had only `any` for "a value we know nothing about". The `unknown` type arrived in **TypeScript 3.0** in 2018, as a safe partner to `any`: you can store anything in it, but you must check it before you use it. Later, TypeScript 4.4 (2021) added the flag `useUnknownInCatchVariables`, which is part of `strict` and makes the error in a `catch` block `unknown` instead of `any`. Many existing codebases saw new errors when they turned it on, because their code had assumed every thrown value was an `Error`. The lesson for you: anything that crosses a boundary (JSON, a thrown value, user input) should start as `unknown`, so the compiler forces you to check it.
 
 ## 15.5 Arrays and tuples
 
@@ -874,6 +882,8 @@ console.log(url.startsWith("postgresql://"));   // url: string from here on
 > **Difference:** **Type predicate vs assertion function.** A type predicate (`value is Donor`) returns `true` or `false`, and narrows only inside the `if` that tests it. An assertion function (`asserts value is Donor`) returns nothing and **throws** on failure, so it narrows everything after the call. Use predicates when both outcomes are normal (filtering a list), and assertions when failure means the program cannot continue (a missing environment variable at start-up).
 
 > **In one line:** Narrowing is TypeScript following your runtime checks; discriminated unions plus a `never` check give you compile-time proof that every case is handled.
+
+> **From the past:** In 2009, at the QCon conference in London, the computer scientist **Tony Hoare** gave a talk in which he called his invention of the null reference, in the ALGOL W language in 1965, his "billion-dollar mistake". His point was that letting any reference be null makes every use of it a possible crash, and decades of bugs had followed. Modern languages answered by making "may be missing" part of the type: Kotlin, Swift, Rust and Dart's null safety all do this. TypeScript's narrowing is the same idea applied to JavaScript, where you prove a value is present before you use it. The lesson for you: when the compiler asks you to handle `undefined`, it is pointing at a real crash that has not happened yet.
 
 ## 15.10 Functions
 
@@ -1751,6 +1761,8 @@ In NestJS you rarely write decorators like this; you use **interceptors** for ti
 
 > **In one line:** Decorators are functions that run when a class is defined and attach behaviour or metadata; NestJS uses the experimental system plus emitted constructor types to route requests and inject dependencies.
 
+> **Looking ahead:** Standard decorators are now part of the JavaScript standards process and supported by TypeScript, while NestJS, TypeORM and class-validator still depend on the older experimental version and on emitted type metadata. The standard version does not emit constructor parameter types, which is what NestJS uses for dependency injection, so moving over is not a simple switch. Expect these frameworks to move slowly, and expect new libraries to target standard decorators first. For a while you will likely see both styles in real projects. What to learn now: what a decorator does (a function that runs when the class is defined), because that idea is the same in both systems.
+
 ## 15.21 Modules, declaration files and `@types`
 
 ### Modules and type-only imports
@@ -1838,6 +1850,8 @@ npx tsc --explainFiles | less              # why each file is part of the progra
 
 > **In one line:** `.d.ts` files describe JavaScript to the compiler; they come from the package, from `@types`, or from you, and module augmentation lets you extend library types such as Express's `Request`.
 
+> **From the past:** In 2012, soon after TypeScript appeared, a developer named **Boris Yankov** started a GitHub repository called **DefinitelyTyped** to collect hand-written `.d.ts` files for popular JavaScript libraries such as jQuery. It grew into one of the busiest repositories on GitHub, maintained by thousands of volunteers. At first you had to fetch these files with separate tools such as `tsd` and later `typings`. With TypeScript 2.0 in 2016, the files began to be published automatically to npm under the `@types` scope, so `npm install @types/express` was all you needed. The lesson for you: `@types` packages are written by the community, not by the library authors, so they can lag behind or be wrong, and a library that ships its own types is usually the safer choice.
+
 ## 15.22 Strict mode and the flags worth turning on
 
 Chapter 8 lists every flag. Here is what they mean for the code you write.
@@ -1869,6 +1883,8 @@ console.log(u?.name ?? "Unknown");   // fine
 > **Common mistake:** Turning `strict` off to make errors disappear when converting a JavaScript project. The errors are real bugs or real gaps in information. Keep `strict` on, and use a temporary `// @ts-expect-error` comment with a reason on the few lines you cannot fix yet. Unlike `// @ts-ignore`, `@ts-expect-error` itself becomes an error once the line no longer has a problem, so these comments do not pile up forever.
 
 > **In one line:** `strict` is the minimum for new code, and `noUncheckedIndexedAccess` is the most valuable extra flag because it catches "this element may not exist".
+
+> **Looking ahead:** Strictness has moved steadily from an option to the default. Project templates from tools such as Vite and `create-next-app` already turn on `strict`, and most popular libraries now type-check under it. Expect stricter settings, and flags such as `noUncheckedIndexedAccess`, to show up in more templates and team style guides over the next few years. Expect code that only compiles with `strict` turned off to be seen as legacy code that needs fixing. What to learn now: write all new code with `strict` on, and learn to fix the errors properly instead of silencing them with `any` or `!`.
 
 ## 15.23 Runtime validation with Zod
 
@@ -2020,6 +2036,8 @@ export const env = parsed.data;   // env.PORT: number, env.DATABASE_URL: string
 > **Tip:** The OpenAI SDKs accept Zod schemas for **structured outputs**, so the model's JSON reply is validated and typed with the same tool (Chapter 40). ScamShield AI can describe its verdict as `z.object({ verdict: z.enum(["scam", "safe", "unsure"]), reasons: z.array(z.string()) })` and get a typed object back.
 
 > **In one line:** Zod is the runtime guard at the door: write one schema, validate untrusted data with `parse` or `safeParse`, and get the TypeScript type with `z.infer`.
+
+> **Looking ahead:** Zod now has well-known rivals such as Valibot and ArkType, and their authors worked together on **Standard Schema**, a small shared interface that each library implements. A form library, router or API framework can accept "any Standard Schema" instead of supporting each validator one by one, and several libraries already do. Expect more tools to accept your schema directly, so the same schema validates a form, an API request and an environment file. Expect the choice of validation library to matter less over time. What to learn now: the pattern of one schema as the single source of truth for both runtime checks and static types, because it stays the same whichever library you pick.
 
 ## 15.24 Typing React components
 
@@ -2326,6 +2344,8 @@ Read it bottom up: a plain `string` is being used where only the eight blood gro
 > **Common mistake:** "Fixing" an error by adding `as any` or `!` at the line where it appears. The error line is often where a wrong type is **used**, not where it was **created**. Follow the value back to its source and fix the type there. A cast at the end of the chain hides the problem and moves the crash to runtime.
 
 > **In one line:** Read the error code, the location and the last line of the chain, then fix the type where the value is created, not where it is used.
+
+> **Looking ahead:** The compiler rewritten in Go makes type-checking much faster, and editors built on it report errors sooner after each keystroke. Expect large monorepos to type-check the whole codebase in CI where they used to check only changed parts, and expect stricter type-level code to become practical because it costs less time. Tools that relied on the old JavaScript compiler API, such as some linters and code generators, will likely need updates, so expect a period of mixed support. Editors and AI assistants are also getting better at explaining long error chains in plain words. What to learn now: reading errors yourself, from the code to the last line of the chain, because explanations from tools are only useful if you can judge whether they are right.
 
 ## 15.27 Putting it all together: a typed, validated donor API client
 

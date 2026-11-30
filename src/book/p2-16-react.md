@@ -106,6 +106,8 @@ React itself only does one job: turning components and state into UI and keeping
 
 > **In one line:** React is a library that lets you describe your UI as a function of data, and it updates the real page for you whenever the data changes.
 
+> **From the past:** For its first years React was released under a "BSD plus Patents" licence written by Facebook. In 2017 the Apache Software Foundation banned that licence from its projects, and Matt Mullenweg announced that WordPress would stop its plans to build on React because of it. Many companies' lawyers had the same worry about the patent clause. In September 2017 Facebook relicensed React under the standard MIT licence, starting with React 16. The lesson for you: a library's licence is part of the decision to use it, and clients and employers will check it even if you do not.
+
 ## 16.2 Creating a React project
 
 There are two common ways to start a React app today:
@@ -236,6 +238,8 @@ const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
 ```
 
 > **Warning:** Everything in a Vite `VITE_` variable (and a Next.js `NEXT_PUBLIC_` variable) is copied into the JavaScript bundle and is readable by anyone who opens DevTools. Only put public values there, such as an API base URL or a public Maps key restricted by domain. Secrets stay on the server (Chapter 3, section 3.9).
+
+> **From the past:** In 2016 the React team released **Create React App** (CRA), a single command that set up webpack, Babel and a dev server so beginners could start without any configuration. For years it was the standard way to begin a React project, and countless tutorials used it. Over time it fell behind faster tools such as Vite, and it had no answer for routing, data loading or server rendering. In early 2025 the React team officially deprecated Create React App and now recommends starting with a framework or a build tool such as Vite. The lesson for you: starter tools come and go, so learn what they set up for you (a bundler, a dev server, environment variables) rather than only the command that runs them.
 
 ## 16.3 Components and JSX
 
@@ -751,6 +755,8 @@ function Summary({ donors }: { donors: { available: boolean }[] }) {
 
 > **In one line:** `useState` gives a component memory that survives re-renders; treat each value as a read-only snapshot, replace objects instead of mutating them, and store only what you cannot derive.
 
+> **Looking ahead:** Several other frameworks, including Solid, Preact, Vue and Angular, have moved to **signals**: values that know exactly which parts of the page read them, so only those parts update. In 2024 a proposal to add signals to JavaScript itself was brought to TC39, though it is at an early stage. React has so far kept its own model, where a state change re-renders a component and the React Compiler removes the wasted work. Expect the two models to keep borrowing ideas from each other, and expect to meet signals if you work with Angular or Vue. What to learn now: the snapshot model and immutable updates in this section, because they explain how React behaves and make the differences with signals easy to see.
+
 ## 16.8 How rendering really works
 
 Understanding this section is what separates developers who guess from developers who know why a component re-rendered.
@@ -860,6 +866,8 @@ function MedicineSearch({ allMedicines }: { allMedicines: string[] }) {
 In development, `<StrictMode>` calls your component functions **twice** and runs every effect's **setup, cleanup, setup** once on mount. If your component is pure and your effects clean up properly, you will not notice anything. If you see a duplicate network request or a counter that increases by two, StrictMode has found a real bug: an impure render or a missing cleanup. Production builds do not double-render.
 
 > **In one line:** A state change triggers a render (React calls your functions and diffs the result), then a commit (React applies only the differences to the DOM); Fiber lets React split and prioritise that work.
+
+> **From the past:** In 2018 **Rich Harris**, the creator of the Svelte framework, published a widely shared blog post titled "Virtual DOM is pure overhead". He argued that the virtual DOM was never fast in itself: it is extra work React does so that you can write simple code, and a compiler can find the needed DOM changes ahead of time instead. The post did not stop people using React, but it changed how many developers talked about performance. Svelte and Solid took the compiler path, and React later added its own compiler for memoisation. The lesson for you: the virtual DOM is a trade-off that buys simpler code at some runtime cost, not a magic speed trick, so explain it that way in interviews.
 
 ## 16.9 `useEffect` correctly
 
@@ -1015,6 +1023,8 @@ Call effect events only from inside effects, never during render or pass them to
 > **Difference:** **`useEffect` vs `useLayoutEffect`.** `useEffect` runs after the browser has painted, so it never delays what the user sees; it is right for almost everything (subscriptions, timers, logging). `useLayoutEffect` runs after the DOM update but **before** paint, so changes it makes are invisible to the user; use it only to measure or adjust layout, because it slows painting.
 
 > **In one line:** Use `useEffect` only to synchronise with systems outside React, always clean up, list every dependency, and move everything else into render calculations or event handlers.
+
+> **From the past:** When React 18 came out in 2022, StrictMode began to mount every component, unmount it and mount it again in development. Many developers upgraded and suddenly saw every API request fire twice and analytics events logged twice, and forums filled with questions about it. Some teams simply removed `<StrictMode>` to make it stop. The React team explained that the double run was on purpose: it exposes effects that do not clean up, which would also break when a component is shown, hidden and shown again. The lesson for you: if an effect breaks when it runs twice, fix the effect with a cleanup or move the work into an event handler, and keep StrictMode on.
 
 ## 16.10 `useRef`: values and elements that do not render
 
@@ -1195,6 +1205,8 @@ npm install -D babel-plugin-react-compiler@latest
 In Next.js 16 you enable it with `reactCompiler: true` in `next.config.ts` (Chapter 17). In Vite you add the Babel plugin to `@vitejs/plugin-react`'s options; check the React Compiler installation docs for your exact Vite plugin version. With the compiler on, most manual memoisation becomes unnecessary in new code.
 
 > **In one line:** `useMemo` caches values, `useCallback` caches functions, and `memo` skips re-rendering a component with unchanged props; use them after measuring, or let the React Compiler add them for you.
+
+> **Looking ahead:** The React Compiler is now released and supported by tools such as Vite and Next.js, and the React team uses it in production at Meta. Expect new projects to turn it on by default, and expect hand-written `useMemo`, `useCallback` and `memo` to become rare in new code. You will still meet them for years in existing codebases and in cases the compiler cannot handle. The compiler only works on components that follow the rules of React, such as pure rendering and no mutation of props or state. What to learn now: those rules, and the lint warnings that report breaking them, because they decide whether the compiler can optimise your code.
 
 ## 16.12 `useReducer`: state with rules
 
@@ -1791,6 +1803,8 @@ function SaveButton({ id }: { id: string }) {
 
 > **In one line:** Use local state first, context for rare app-wide values, TanStack Query for server data, the URL for shareable state, and Zustand or Redux Toolkit only for genuinely global client state.
 
+> **Looking ahead:** A few years ago many React apps put almost everything, including server data, into one global Redux store. Today server data is usually handled by TanStack Query or by Server Components, and much of what is left fits in local state or the URL. Expect global stores to keep shrinking to genuinely client-only data such as UI preferences, drafts and offline queues. Expect small stores like Zustand to stay popular for that remaining state, with Redux Toolkit mainly in large existing apps. What to learn now: how to sort each piece of state into server data, URL state, local state or global client state, because that decision matters more than which library you choose.
+
 ## 16.18 React 19 features
 
 React 19 became stable in December 2024. Releases 19.1, 19.2 (October 2025) and 19.3 (September 2026) added more. These are the features you will use most.
@@ -1964,6 +1978,8 @@ export function Tabs({ map, list }: { map: React.ReactNode; list: React.ReactNod
 
 > **In one line:** React 19 makes async work first-class with Actions, `useActionState`, `useFormStatus`, `useOptimistic` and `use`, and removes old ceremony such as `forwardRef` and `Context.Provider`.
 
+> **Looking ahead:** React 19 made Actions part of React itself, and frameworks such as Next.js and React Router already build their form and mutation features on them. Expect more forms to be written as `<form action>` with server functions, and less hand-written `onSubmit` code with manual loading flags. Expect form libraries to adapt to Actions rather than disappear, because complex forms still need field-level validation. Optimistic updates are also likely to become a normal expectation in apps instead of a nice extra. What to learn now: how a plain HTML form submits data, plus pending and optimistic states, because Actions are built directly on those ideas.
+
 ## 16.19 Server Components and Client Components (the concept)
 
 So far, every component ran in the browser. **React Server Components** (RSC) add a second kind of component that runs **only on the server** (or at build time) and sends its rendered result to the browser, with **none of its code** in the JavaScript bundle.
@@ -2022,6 +2038,8 @@ export function ContactButton({ donorId }: { donorId: string }) {
 Server Components need a framework that supports them (a bundler, a server and a router working together). In practice that means **Next.js App Router**, which Chapter 17 covers in depth. A plain Vite app has only Client Components.
 
 > **In one line:** Server Components run only on the server and send their output with zero JavaScript, while Client Components (marked `"use client"`) ship to the browser for interactivity.
+
+> **From the past:** In December 2020 the React team, in a talk by **Dan Abramov** and **Lauren Tan**, first showed **Server Components** as an experimental demo. Many developers were confused at first, because React had been a browser library for seven years. The idea did not reach most developers until Next.js 13 introduced the **App Router** in 2022, built on Server Components. The early App Router was criticised for bugs, unclear caching rules and the sudden need to think about where each component runs, and many teams stayed on the older Pages Router for a while. The lesson for you: big architecture changes take years to settle, so learn the concept (what runs where) carefully before you copy patterns from the newest release.
 
 ## 16.20 Error boundaries and Suspense
 
@@ -2105,6 +2123,8 @@ You can nest boundaries to reveal a page progressively: the header appears first
 > **Difference:** **Suspense vs error boundary.** Suspense handles the **waiting** state ("not ready yet, show a skeleton"). An error boundary handles the **failed** state ("this broke, show a message"). A robust section of UI usually has both: `<ErrorBoundary><Suspense>...</Suspense></ErrorBoundary>`.
 
 > **In one line:** Error boundaries catch render errors and show a fallback instead of a blank page, and Suspense shows a fallback while code or data is still loading.
+
+> **Looking ahead:** Suspense started as a way to wait for lazy-loaded code, and React 19's `use` and Server Components now let it wait for data as well. Libraries are following: TanStack Query has `useSuspenseQuery`, and frameworks stream HTML to the browser in pieces as each Suspense boundary is ready. Expect more apps to describe loading states by placing Suspense boundaries in the tree, instead of checking `isLoading` in every component. Expect error boundaries and Suspense to be used together as a pair around each part of a page that loads on its own. What to learn now: how to choose where boundaries go, so that each part of the screen loads and fails independently without the whole page flashing.
 
 ## 16.21 Performance
 

@@ -101,6 +101,8 @@ If the browser does not understand a property or a value, it **ignores that one 
 
 > **In one line:** CSS is a list of rules, each made of a selector and declarations, that the browser combines through the cascade to style every element.
 
+> **From the past:** In 2003 the designer **Dave Shea** launched the **CSS Zen Garden**, a website with one fixed HTML file and an invitation to designers: change only the stylesheet. Hundreds of designers sent in their own CSS files, and the same HTML appeared as completely different sites, from clean magazines to hand-drawn artwork. At the time many people still believed that serious design needed table layouts and images of text. The Zen Garden showed that it did not, and it persuaded a generation of designers to take CSS seriously. The lesson for you: if your HTML describes the content well, you can redesign the whole site without touching it.
+
 ## 12.2 Selectors
 
 A selector is a pattern that matches elements in the DOM (Chapter 11). Selectors are also used outside CSS: `document.querySelector()` in JavaScript and Playwright's locators accept the same syntax.
@@ -326,6 +328,8 @@ Each property on each element passes through stages: the **specified** value (wh
 
 > **In one line:** When rules conflict, the cascade picks a winner by origin and importance, inline styles, layers, specificity and finally order, while inheritance fills in only the properties that nothing set.
 
+> **Looking ahead:** For most of its history CSS has been global, so teams used naming rules such as BEM or build tools such as CSS Modules to stop styles leaking (section 12.18). The new `@scope` rule lets you say in plain CSS "these rules apply only inside this component, and stop at this inner boundary". Chromium browsers and Safari already support it, and Firefox has been adding it. Expect `@scope` together with cascade layers to replace some of the naming conventions and tooling that large projects use today. What to learn now: the cascade itself, because scope and layers are new steps inside the same algorithm you just read.
+
 ## 12.4 The box model
 
 Every element is drawn as a rectangular **box**. Understanding how its size is calculated is the foundation of all layout.
@@ -462,6 +466,8 @@ button:focus-visible {
 > **Real-world example:** ScamShield AI's web dashboard shows explanations in English or Urdu with `dir="auto"` (Chapter 11). With logical properties, the warning icon sits at the start of each line in both languages, and the coloured bar on the "start" edge of each verdict card moves to the right side for Urdu automatically. With `margin-left` and `border-left`, every rule would need a second `[dir="rtl"]` version.
 
 > **In one line:** Every element is a box of content, padding, border and margin; use `border-box` everywhere, expect vertical margins to collapse, and prefer logical properties for international layouts.
+
+> **From the past:** In the late 1990s **Internet Explorer 5** for Windows calculated box sizes differently from the CSS specification: its `width` included the padding and border. The same stylesheet therefore produced boxes of different sizes in Internet Explorer and in Netscape or Opera, and developers wrote "box model hacks" that exploited parser bugs to send each browser a different width. Microsoft followed the specification in later versions when a page had a proper doctype, and kept the old behaviour in quirks mode. Years later, CSS added `box-sizing` so authors could choose either model, and many developers decided that Internet Explorer's way, `border-box`, was the easier one to think in. The lesson for you: the "wrong" design is sometimes the more useful one, and a standard that lets you choose ends the fight.
 
 ## 12.5 Units
 
@@ -622,6 +628,8 @@ WCAG AA requires a contrast ratio of at least **4.5:1** for normal text and **3:
 
 > **In one line:** Write colours in whatever notation you like, but build palettes in OKLCH for even, predictable lightness, and check every text colour's contrast ratio.
 
+> **Looking ahead:** Most phone and laptop screens sold today can show more colours than the old sRGB range that hex codes describe. CSS can already reach those colours with `oklch()`, `color(display-p3 ...)` and relative colour syntax, and Tailwind CSS v4 defines its default palette in OKLCH. Expect design tools and design systems to move their palettes into OKLCH, and to generate hover, border and dark-mode shades from one base colour with `color-mix()` or relative colours instead of picking each hex code by hand. Contrast rules are also being studied again, and newer methods such as APCA are being discussed as possible successors to the WCAG 2 contrast ratio. What to learn now: how lightness, chroma and hue work in OKLCH, and keep checking contrast with today's WCAG ratio until a new rule is actually adopted.
+
 ## 12.7 Typography and web fonts
 
 ### The font properties
@@ -699,6 +707,8 @@ p {
 Nastaliq, the usual style of written Urdu, stacks letters diagonally and is much taller than Latin text. A line height that is comfortable for English will make Urdu lines overlap. Many apps use a Naskh-style Urdu font for small UI text, because it is more compact, and Nastaliq for longer reading.
 
 > **In one line:** Build typography from a font stack, `rem` sizes, unitless line heights and a readable line length, and load web fonts as WOFF2 with `font-display: swap`, ideally self-hosted.
+
+> **From the past:** **Google Fonts** launched in 2010 and made it easy to add a web font with one `link` tag pointing at Google's servers. In January 2022 a regional court in **Munich**, Germany, ruled that a website had broken the GDPR by loading Google Fonts this way, because every visitor's browser sent their IP address to Google without consent. The court awarded the visitor damages, and a wave of warning letters to other German and Austrian site owners followed. Many sites in Europe switched to self-hosting their fonts. The lesson for you: every third-party file your page loads also shares something about your users, so self-hosting fonts is a privacy decision as well as a speed decision.
 
 ## 12.8 Display and normal flow
 
@@ -794,6 +804,8 @@ The `position` property takes an element out of (or adjusts it within) normal fl
 
 > **Note:** **Floats** (`float: left`) were the main layout tool from the early 2000s until Flexbox and Grid, used with "clearfix" hacks to stop containers collapsing. Today, use floats only for their original purpose: letting text wrap around an image.
 
+> **From the past:** In 2005 the **Web Standards Project**, a group of developers campaigning for browsers to follow the specifications, released the **Acid2** test. It was a single page that used positioning, floats, margins and other tricky CSS, and drew a smiling face only if the browser followed the rules exactly. Most browsers of the time showed a broken face, and Internet Explorer's result was famously far off. Because the test was public and easy to understand, browser makers raced to pass it over the next few years, and it gave developers a simple way to judge standards support. The lesson for you: shared, public tests are what make browsers agree. Today that role is played by the Web Platform Tests and the yearly Interop project, which is why modern CSS behaves the same in every major browser.
+
 ## 12.10 z-index and stacking contexts
 
 When positioned elements overlap, the `z-index` property decides which is in front: higher numbers are closer to the viewer. It works on positioned elements (`relative`, `absolute`, `fixed`, `sticky`) and on flex and grid items.
@@ -837,6 +849,8 @@ Common things that create a new stacking context:
 > **Tip:** Keep z-index values in a small, named scale instead of inventing numbers: for example `--z-header: 10; --z-dropdown: 20; --z-overlay: 100; --z-toast: 200;`. Use `isolation: isolate` on a component to deliberately create a stacking context, so its internal z-indexes cannot leak out and fight the rest of the page.
 
 > **In one line:** `z-index` only competes within a stacking context, so when a high z-index "does not work", find the ancestor that created a stacking context and fix the layering there.
+
+> **Looking ahead:** Tooltips, dropdown menus and popovers have long needed JavaScript libraries to measure the page and place a box next to its button, and they often fought with `overflow` and stacking contexts. **CSS anchor positioning** lets you name an element as an anchor with `anchor-name` and place another element relative to it with `position-anchor` and the `anchor()` function, including flipping to the other side when there is no room. Chromium browsers shipped it first, and other browsers have been adding it. Combined with the `popover` attribute, which puts content in the top layer above every stacking context, expect many positioning libraries to become unnecessary. What to learn now: containing blocks and stacking contexts, because anchor positioning builds on exactly those rules.
 
 ## 12.11 Flexbox in depth
 
@@ -1628,6 +1642,8 @@ reduce.addEventListener("change", () => location.reload()); // or switch modes l
 
 > **In one line:** Use transitions for state changes and keyframes for independent motion, animate only `transform` and `opacity` where you can, and always honour `prefers-reduced-motion`.
 
+> **Looking ahead:** Two kinds of animation that used to need JavaScript are moving into CSS. **Scroll-driven animations** tie a keyframe animation to scroll position with `animation-timeline: scroll()` or `view()`, so reading-progress bars and fade-in-on-scroll effects need no scroll listeners. **View transitions** let the browser animate between two states of a page, and between two separate pages of a multi-page site. Chromium browsers support both, Safari has added them, and the specifications are still growing. Expect animation libraries to be used less for these common effects, because the browser can run them off the main thread. What to learn now: keyframes, `transform`, `opacity` and `prefers-reduced-motion`, since the new features reuse all of them.
+
 ## 12.17 Modern CSS
 
 CSS has changed more since 2020 than in the ten years before. Features that once needed Sass, JavaScript or hacks are now built in. Several have already appeared in this chapter (`:has()`, container queries, cascade layers, `oklch()`, `dvh`); this section collects the rest you will use regularly.
@@ -1733,6 +1749,8 @@ input[type="checkbox"] { accent-color: var(--a1); }
 
 > **In one line:** Modern CSS gives you nesting, `min()`/`max()`/`clamp()`, `aspect-ratio`, `@supports`, `:has()`, container queries and layers, which replace most of what preprocessors and JavaScript layout hacks used to do.
 
+> **Looking ahead:** Variables and nesting were the two main reasons to use Sass, and both are now native CSS. The remaining reasons are logic and reuse, and those are arriving too. Chrome has started shipping an `if()` function for choosing a value inside a declaration, and the CSS Working Group is specifying custom functions with `@function` and reusable groups of declarations called mixins. Expect new projects to need preprocessors less each year, with build tools used mainly for bundling, minifying and older-browser fallbacks. What to learn now: write plain modern CSS first, and check each new feature's Baseline status on MDN before you rely on it in production.
+
 ## 12.18 CSS architecture
 
 On a one-page site, any CSS works. On an application with hundreds of components and several developers, CSS has a structural problem: **every selector is global**. A `.title` rule written for donor cards also styles every other `.title` in the app. Developers become afraid to delete or change anything, so the stylesheet only grows. CSS architecture is the set of conventions and tools that keep styles predictable at scale.
@@ -1825,6 +1843,8 @@ These **runtime** libraries generate and inject CSS while the app runs. That cos
 > **Difference:** **CSS Modules vs Tailwind.** With **CSS Modules**, you write traditional CSS rules with meaningful class names in a separate file per component, and the build tool makes those names unique. With **Tailwind**, you compose small single-purpose utility classes (`p-4 rounded-xl border`) directly in the markup and rarely write CSS files at all. Both produce static CSS with no runtime cost. Modules suit teams that prefer CSS syntax and separate files; Tailwind suits teams that want speed and a shared design scale enforced by the class names.
 
 > **In one line:** CSS is global by default, so large projects need a convention (BEM) or a tool (CSS Modules, Tailwind, zero-runtime CSS-in-JS) to keep styles scoped and predictable.
+
+> **From the past:** In November 2014 **Christopher Chedeau** (known as Vjeux), an engineer on the React team at Facebook, gave a talk called "CSS in JS". He listed the problems Facebook had with CSS at scale, such as global names, dead code nobody dared delete and unpredictable order, and showed styles written as JavaScript objects inside components. The talk started a wave of libraries, including styled-components and Emotion, that ruled React projects for years. In 2022 **Sam Magura**, a maintainer of Emotion, published a widely read post explaining why his team was moving away from runtime CSS-in-JS: generating styles while the page rendered added work to every render and made the app slower. The lesson for you: the problems Vjeux named were real, but the fix should not cost the user speed, which is why zero-runtime tools, CSS Modules and Tailwind took over.
 
 ## 12.19 Debugging layout in DevTools
 

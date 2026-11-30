@@ -60,6 +60,8 @@ Since 2015 a new edition is published **every year**, named after the year. The 
 
 > **In one line:** JavaScript is the popular name for ECMAScript, a standard that TC39 extends every year, plus whatever extra APIs the browser or Node.js provides.
 
+> **From the past:** The "abandoned" ES4 in the table above was one of the biggest standards fights on the web. Through the mid-2000s, Mozilla, Adobe and others worked on ES4, which added classes, optional static types, packages and much more. Microsoft and Yahoo argued it was too large and would break the existing web, and the committee split. In 2008 TC39 dropped ES4, agreed on a smaller update that became **ES5** in 2009, and planned the remaining ideas as a long-term project called **Harmony**, which eventually shipped as ES2015. The lesson for you: the web cannot break old sites, so new language features arrive in small, compatible steps, and that rule explains many of JavaScript's odd corners.
+
 ## 14.2 Engines and runtimes
 
 ### What the engine does
@@ -151,6 +153,8 @@ node -e "console.log(2 ** 10)"   # run one line
 > **Try it:** Open any web page, press F12 (or Ctrl+Shift+J) to open the browser console, and type `typeof document`. You get `"object"`. Now run `node -e "console.log(typeof document)"` in a terminal. You get `"undefined"`. Same language, different runtime.
 
 > **In one line:** The engine runs the language; the runtime (browser or Node.js) gives it a world to talk to and an event loop to schedule work.
+
+> **From the past:** In September 2008 Google released the **Chrome** browser together with a new JavaScript engine, **V8**. Most engines of the time interpreted JavaScript slowly, but V8 compiled it to machine code, and Google showed it running benchmarks many times faster than its rivals. Mozilla, Apple and Microsoft answered with their own compiling engines, and a speed race followed for several years. Fast JavaScript made web apps such as Google Docs practical, and in 2009 Ryan Dahl built Node.js on top of V8. The lesson for you: a faster engine changed what people were willing to build in the language, which is why it pays to know how the engine optimises your code.
 
 ## 14.3 Values and types
 
@@ -1004,6 +1008,8 @@ Array.of(7);                                  // [7] (whereas new Array(7) makes
 
 > **In one line:** Prefer non-mutating methods (`map`, `filter`, `toSorted`, `with`) for data you share, always pass a compare function when sorting numbers, and use `Object.groupBy` for grouping.
 
+> **From the past:** In 2018 TC39 was close to adding an array method called `flatten`. Firefox shipped it in a test build and discovered that it broke real websites. The cause was **MooTools**, an old library that had added its own, different `Array.prototype.flatten` years earlier, and sites still using it stopped working. A proposal author jokingly suggested renaming the method `smoosh`, the internet called the episode **SmooshGate**, and the method was finally named `flat`. The same problem is why `Array.prototype.contains` became `includes`. The lesson for you: never add methods to built-in prototypes in your own code, because you may block the language from ever using that name.
+
 ## 14.14 Iterators and generators
 
 ### The iteration protocol
@@ -1290,6 +1296,8 @@ With `"type": "module"` in the nearest `package.json`, `.js` files are ES module
 
 > **In one line:** ES modules are the standard, static module system for all JavaScript; CommonJS is Node's older dynamic system, and `"type"` in `package.json` or the `.mjs`/`.cjs` extension decides which one a file uses.
 
+> **Looking ahead:** The long split between CommonJS and ES modules is slowly closing. Recent Node.js versions can `require()` an ES module in most cases, which removes the main reason library authors kept publishing CommonJS builds, and a growing number of popular packages are already ESM-only. Expect new libraries to ship only ES modules, and expect "dual package" builds with two copies of the same code to become rarer. CommonJS will still exist in older projects for years. What to learn now: write all new code as ES modules with `"type": "module"`, but learn to read `require` and `module.exports`, because you will meet them in older servers and in `node_modules`.
+
 ## 14.18 Promises and `async`/`await` in depth
 
 Chapter 4 introduced Promises and `async`/`await`. This section covers the details professionals rely on.
@@ -1497,6 +1505,8 @@ These are for **logging and clean shutdown**, not for normal error handling. Aft
 
 > **In one line:** Throw `Error` subclasses with clear names and a `cause`, never swallow errors silently, and treat global handlers as a last-resort logger rather than a way to keep running.
 
+> **Looking ahead:** A newer proposal called **explicit resource management** adds a `using` declaration, which automatically closes a file, database connection or lock when the block ends, even if an error is thrown. It works through a `Symbol.dispose` method on the object, similar to `with` in Python or `using` in C#. It has started shipping in some browsers and in recent Node.js versions, and TypeScript already supports it. Expect libraries for databases, files and streams to add dispose methods, and expect `using` to replace many hand-written `try...finally` blocks. What to learn now: write correct `try...finally` cleanup today, because `using` is a shorter way to express the same rule.
+
 ## 14.20 The event loop, rendering and long tasks
 
 Chapter 4 explained the core rule: run synchronous code to completion, then **all** microtasks, then **one** macrotask, and repeat. In the browser there is one more step: **rendering**.
@@ -1581,6 +1591,8 @@ self.onmessage = (e) => {
 > **Difference:** **microtask vs macrotask (task).** Microtasks (promise callbacks, `await` continuations, `queueMicrotask`) run immediately after the current task, all of them, before rendering. Macrotasks (`setTimeout`, events, network callbacks) run one per loop turn, with a chance to render in between. Yielding with `await Promise.resolve()` does **not** let the browser paint; yielding with `setTimeout` (a new task) does.
 
 > **In one line:** The browser runs one task, then all microtasks, then possibly renders a frame, so long tasks freeze the page and heavy work belongs in chunks or a Web Worker.
+
+> **Looking ahead:** In March 2024 Google replaced First Input Delay with **INP** as a Core Web Vital, which means a page is now judged on how quickly it responds to every interaction, not just the first. Chrome has also shipped `scheduler.yield()`, a simple way for a long function to pause, let the browser handle input and paint, and then continue. Expect performance advice and frameworks to focus more on breaking work into small pieces, and expect `scheduler.yield()` style APIs to spread to other browsers. What to learn now: the task and microtask model in this section, and how to read the Performance panel in DevTools, because spotting a long task is the first step to fixing a slow interaction.
 
 ## 14.21 Timers, debounce and throttle
 
@@ -1733,6 +1745,8 @@ items.forEach((el, i) => { el.style.height = `${widths[i] / 2}px`; });
 > **Difference:** **`textContent` vs `innerText` vs `innerHTML`.** `textContent` gets or sets the raw text of an element and its children, fast and safe. `innerText` returns text as it is **rendered** (it respects CSS such as `display: none`), which forces a layout calculation and is slower. `innerHTML` gets or sets HTML markup, parsing strings as HTML, which is powerful but an XSS risk with user data.
 
 > **In one line:** The DOM is a live tree you query with `querySelector` and change with `createElement`, `textContent` and `append`, while avoiding `innerHTML` for user data and batching layout reads before writes.
+
+> **From the past:** In the mid-2000s every browser had its own DOM quirks. Internet Explorer used `attachEvent` while other browsers used `addEventListener`, and simple tasks such as finding elements by class needed different code per browser. In 2006 **John Resig** released **jQuery**, which hid these differences behind one short API such as `$(".card").hide()`. It became the most used JavaScript library on the web for years. Then the standard DOM caught up: `querySelector`, `classList`, `fetch` and consistent events arrived in every browser. In 2018 GitHub wrote publicly about removing jQuery from its front end, and Bootstrap 5 (2021) dropped it too. The lesson: libraries often exist to fill gaps in the platform, and once the platform fills the gap, plain DOM code like the code in this section is the better choice.
 
 ## 14.23 Events: bubbling, capturing and delegation
 
@@ -2155,6 +2169,8 @@ const safe = new RegExp(RegExp.escape(term), "i");   // escapes . and + so they 
 
 > **In one line:** Regexes match text patterns with characters, classes, quantifiers and groups; anchor validation patterns with `^` and `$`, and avoid nested quantifiers that open you to ReDoS.
 
+> **From the past:** On 2 July 2019 **Cloudflare**, which sits in front of millions of websites, suffered a global outage. Engineers had deployed a new rule for their web application firewall, and the rule contained a regular expression that backtracked catastrophically. CPU usage on servers around the world jumped to 100%, and sites behind Cloudflare returned errors until the rule was turned off. Cloudflare's public write-up explained that the new rule had been rolled out everywhere at once, so there was no gradual rollout to catch the problem. The lesson for you: a single regex can take down a whole system, so test patterns against long, hostile inputs and roll out changes gradually.
+
 ## 14.29 Immutability patterns
 
 **Immutability** means not changing data in place, but creating a new version with the change. JavaScript does not enforce it, but React, Redux, Riverpod-style thinking and most modern code rely on it, because detecting a change becomes a cheap reference comparison (Chapter 1).
@@ -2196,6 +2212,8 @@ console.log(next.donors === state.donors);   // true: unchanged parts are shared
 > **Difference:** **`Object.freeze` vs immutable updates.** `Object.freeze` makes one object read-only at runtime, but only one level deep, and it does not help you create the next version. Immutable updates are a coding discipline: you never change existing objects, you create new ones that share unchanged parts. Most codebases use the discipline (often with TypeScript's `readonly` types) and freeze only constants.
 
 > **In one line:** Update data by copying each level you change and sharing the rest, so changes can be detected by comparing references.
+
+> **Looking ahead:** Many frameworks have converged on **signals** for reactive state: Solid, Preact, Vue, Angular and Svelte all use the idea in some form. A signal holds a value, remembers who read it and notifies only those readers when it changes, so the UI updates without comparing whole objects. A TC39 proposal to add signals to JavaScript itself is at an early stage, backed by authors of several of these frameworks. Expect signals to become more common even if the proposal changes shape or takes years. What to learn now: the reference-based immutability in this section and the closures from section 14.6, because both explain how signals and React state detect change.
 
 ## 14.30 Memory and performance
 
@@ -2325,6 +2343,8 @@ npm run preview    # serve dist/ locally to test the production build
 > **Common mistake:** Importing a whole library when you need one function, for example `import _ from "lodash"` to use `debounce`. The bundle then includes the entire library. Import the specific function (`import debounce from "lodash/debounce"`), use an ESM version that tree-shakes (`lodash-es`), or write the ten-line function yourself, as in section 14.21. Check bundle size with your framework's analyser before adding heavy dependencies.
 
 > **In one line:** Build tools resolve imports, transpile TypeScript and JSX, bundle, tree-shake and minify, and today's fast ones (esbuild, SWC, Vite, Turbopack) are written in Go or Rust.
+
+> **Looking ahead:** Two trends point to lighter build pipelines. First, a TC39 proposal called "types as comments" would let engines ignore TypeScript-style type annotations, and Node.js already runs simple `.ts` files by stripping them. Second, the tools that remain are being rewritten in Rust: Vite is moving to **Rolldown**, a Rust bundler, and Next.js uses Turbopack. Expect small scripts and servers to run TypeScript with no build step, and expect bundling for large apps to keep getting faster rather than disappearing. What to learn now: what each stage of the pipeline does (resolve, transpile, bundle, tree-shake, minify), because the tool names will change but those stages will not.
 
 ## 14.32 JavaScript in Node.js vs the browser
 

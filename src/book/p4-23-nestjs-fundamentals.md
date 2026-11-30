@@ -339,6 +339,8 @@ The important dependencies the starter installs:
 
 > **In one line:** A NestJS project is organised by feature folders, compiled by `tsc` into `dist/`, and depends on two TypeScript flags, `experimentalDecorators` and `emitDecoratorMetadata`, that make dependency injection possible.
 
+> **Looking ahead:** Compiling a large NestJS project with `tsc` can take many seconds, and that wait repeats on every change. The Nest CLI can already use **SWC**, a TypeScript compiler written in Rust, as its builder, and it is usually much faster. Expect fast native compilers to become the normal choice for development builds, with `tsc` kept for type checking in CI. Microsoft is also rewriting the TypeScript compiler itself in Go, which is likely to make type checking much faster too. What to learn now: the difference between type checking and transpiling, and why NestJS needs a compiler that supports `emitDecoratorMetadata`, because that is what breaks first when you switch tools.
+
 ## 23.4 `main.ts`: bootstrapping the application
 
 `main.ts` is the only file Node runs directly. It creates the application from the root module and starts the HTTP server. This is called **bootstrapping**.
@@ -517,6 +519,10 @@ TypeScript types normally disappear at runtime. This flag keeps the constructor 
 > **Difference:** **TypeScript decorators vs Dart annotations.** Dart annotations such as `@override` or `@JsonSerializable()` (Chapter 18) are passive labels read by the analyser or by code generators at build time. TypeScript decorators are functions that run when the class is defined, at runtime, so NestJS can read their effects while the app is starting. Same `@` symbol, different mechanism.
 
 > **In one line:** NestJS decorators attach metadata to your classes, and `emitDecoratorMetadata` keeps constructor parameter types at runtime so the container knows what to inject.
+
+> **From the past:** In 2014 the Angular team at Google announced **AtScript**, its own extension of TypeScript with annotations, because it wanted labels like these for dependency injection in Angular 2. A separate language would have split the community in two. In early 2015 Google and Microsoft announced that Angular 2 would be written in TypeScript instead, and TypeScript added decorators, which is where the `experimentalDecorators` flag comes from. NestJS later carried the same decorator-and-DI style from Angular to the server. The lesson: the `@Injectable()` you type today exists because two companies chose one shared tool over two competing ones, and that choice is why Angular and NestJS code look so alike.
+
+> **Looking ahead:** The decorators NestJS uses are TypeScript's older, experimental version. JavaScript now has a standard decorators proposal at stage 3, and TypeScript 5.0 added support for it, but the standard version works differently: it has no parameter decorators yet and does not emit constructor types for DI. A separate decorator metadata proposal is also moving forward. Expect NestJS and similar frameworks to move toward the standard slowly, because parameter decorators such as `@Body()` have no direct replacement yet. What to learn now: the idea that a decorator is a function that attaches metadata, which stays true in both versions, and keep `experimentalDecorators` on until NestJS itself says otherwise.
 
 ## 23.6 Modules
 
@@ -1437,6 +1443,8 @@ export class PaginationQueryDto {
 
 > **In one line:** A DTO class with class-validator decorators is both the type and the rule for client input, and a global `ValidationPipe` with `whitelist`, `forbidNonWhitelisted` and `transform` enforces it on every route.
 
+> **From the past:** In March 2012 a developer named Egor Homakov showed that GitHub, a Ruby on Rails app, was open to **mass assignment**. Rails copied every field in a request into the database model unless developers listed the allowed fields, and many forgot. He used the hole to add his own SSH key to the official Rails organisation on GitHub and pushed a commit to the Rails repository to prove the point. GitHub fixed it quickly, and Rails later made "strong parameters" the standard, so allowed fields must be listed explicitly. That is the same idea as `whitelist` and `forbidNonWhitelisted` in `ValidationPipe`: accept only the fields you declared, and reject the rest.
+
 ## 23.11 Pipes
 
 A **pipe** is a class that receives one handler argument before the handler runs and either **transforms** it (returns a new value) or **validates** it (throws an exception). `ValidationPipe` is one pipe; NestJS ships several more.
@@ -1528,6 +1536,8 @@ Global pipes run first, then controller, method and parameter pipes. Section 23.
 > **Difference:** **transformation vs validation in a pipe.** Both happen in `transform()`. Validation means "return the value unchanged, or throw". Transformation means "return a different value", such as a number instead of a string or a normalised phone. Many pipes do both, like `ParseIntPipe` and the phone pipe above.
 
 > **In one line:** A pipe validates or converts one handler argument before the handler runs; use the built-in `Parse*` pipes for parameters and write a custom pipe for repeated, domain-specific clean-up.
+
+> **Looking ahead:** Validation libraries are converging. **Standard Schema** is a small shared interface agreed by the authors of Zod, Valibot and ArkType, so a framework can accept any of them without special code, and NestJS 12 already supports it in pipes. Expect more teams to write one schema and share it between the Next.js form and the NestJS pipe. class-validator DTOs are likely to stay common in existing NestJS code for years. What to learn now: the pipe's job of checking and converting input at the edge of the app, because that stays the same whichever schema library sits inside it.
 
 ## 23.12 Exceptions and exception filters
 
@@ -1648,6 +1658,8 @@ The filter receives an `ArgumentsHost`, an object that wraps the arguments of th
 > **Common mistake:** Writing `@Catch()` (no argument, catches everything) and then calling `exception.getStatus()`. For a `TypeError` that method does not exist, so the filter itself throws, and the client gets an unformatted error. A catch-all filter must check `exception instanceof HttpException` first and fall back to 500.
 
 > **In one line:** Throw built-in `HttpException` subclasses for expected failures, let unknown errors become a safe 500, and use exception filters to control how errors are formatted.
+
+> **From the past:** HTTP status code **418 I'm a teapot** began as an April Fools' joke, RFC 2324 from 1998, about controlling coffee pots over HTTP. In 2017 Mark Nottingham, who chaired the IETF HTTP working group, asked Node.js and other projects to remove it because it was never a real code. Developers protested loudly, Node.js kept it, and a later HTTP standard reserved 418 so nobody can reuse it for something else. The joke survived because real code already depended on it. The lesson for your API: once clients rely on a status code or an error shape, changing it is a breaking change, so choose your exception statuses and error format carefully from the start.
 
 ## 23.13 Guards
 
@@ -1955,6 +1967,8 @@ app.useGlobalInterceptors(new LoggingInterceptor()); // every route (main.ts)
 > **Difference:** **interceptor vs middleware.** Middleware sees only the request on the way in and must call `next()`; it cannot easily see or change what the handler returns. An interceptor wraps the handler: it knows which handler runs, sees the returned value or the thrown error, and can transform, replace or time it. Use middleware for raw request processing, interceptors for anything that needs the result.
 
 > **In one line:** An interceptor wraps the handler call with RxJS, so it can act before and after, transform the result, handle errors, add timeouts, or skip the handler with a cached value.
+
+> **Looking ahead:** Many teams write a timing interceptor like `LoggingInterceptor` by hand today. **OpenTelemetry**, a vendor-neutral standard from the Cloud Native Computing Foundation for traces, metrics and logs, already has automatic instrumentation for Node.js, Express and NestJS. Expect it to become the default way to measure requests, so one trace can follow a request from the Next.js frontend through NestJS to PostgreSQL and Redis. Hand-written timing interceptors are likely to shrink to adding business details, such as which hospital a request was for. What to learn now: what a trace and a span are, and how an interceptor wraps a handler, because instrumentation libraries hook into the same places.
 
 ## 23.15 Middleware
 
@@ -2366,6 +2380,8 @@ Error: Invalid environment variables:
 
 > **In one line:** `@nestjs/config` loads `.env` files and real environment variables, validates them at start-up, and provides typed values through `ConfigService` or `registerAs` namespaces, so no code reads `process.env` directly.
 
+> **From the past:** In 2016 attackers found access keys for Uber's Amazon Web Services account inside code that Uber engineers kept in a private GitHub repository. With those keys they downloaded personal data on about 57 million riders and drivers from cloud storage. Uber paid the attackers to delete the data and did not disclose the breach until late 2017, and its former security chief was later convicted in the United States over the cover-up. The root cause was a secret written into code instead of being loaded from the environment. Keep secrets in environment variables or a secret manager, commit only `.env.example`, and remember that a private repository is not a safe place for passwords.
+
 ## 23.19 Connecting to PostgreSQL with Prisma
 
 **Prisma** is the ORM used across your projects. Chapter 31 covers it in full: the schema language, every query, relations, transactions and migrations in depth. This section covers what NestJS needs: installing it, defining the `Donor` model, and wrapping Prisma Client in an injectable `PrismaService` that connects and disconnects with the application's lifecycle.
@@ -2701,6 +2717,8 @@ To enable comment introspection, use the plugin's options form in `nest-cli.json
 
 > **In one line:** `@nestjs/swagger` builds an OpenAPI document from your controllers and DTOs, serves an interactive UI at `/docs`, and lets frontend and mobile teams generate typed clients.
 
+> **Looking ahead:** OpenAPI documents are no longer read only by people and client generators. AI assistants and agent frameworks can already turn an OpenAPI file into a set of tools that a language model may call. Expect APIs to be called more often by AI agents, which read your descriptions and examples literally. A vague summary or a missing enum then becomes a wrong call, not just a confused developer. What to learn now: write accurate `@ApiProperty()` descriptions, examples and response types, and treat the OpenAPI document as part of the product.
+
 ## 23.22 Logging with the built-in `Logger`
 
 NestJS has a built-in `Logger` class. It prints coloured, timestamped lines with a **context** (usually the class name), and it is used by Nest itself for start-up and error messages.
@@ -2747,6 +2765,8 @@ For production, logs should be **structured** (one JSON object per line) so that
 > **Common mistake:** Logging personal data: full names with phone numbers, blood groups with locations, request bodies "for debugging". BloodBridge handles medical information, and logs are kept for months and seen by more people than the database. Log ids (`donorId`), not people.
 
 > **In one line:** Create one `Logger` per class with the class name as context, use levels deliberately, keep personal data out of logs, and switch to structured JSON logging for production.
+
+> **From the past:** In December 2021 a flaw nicknamed **Log4Shell** was disclosed in Log4j, the most widely used logging library in Java. Log4j looked for special patterns such as `${jndi:...}` inside the text it logged, and could load and run code from a remote server. Attackers only had to get such a string into a log line, for example in a username or a browser's User-Agent header, and many companies spent weeks finding every copy of the library in their systems. Node.js apps were not affected, but the lesson carries over. A logger must treat messages as plain data, user input in logs is attacker input, and logging libraries are dependencies you must keep patched.
 
 ## 23.23 Putting it all together: the BloodBridge donors module
 

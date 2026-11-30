@@ -76,6 +76,8 @@ That causes four real problems:
 
 > **In one line:** Next.js is a React framework that renders on the server, so pages load fast and are visible to search engines, and it bundles routing, data fetching, APIs and optimisation into one project.
 
+> **Looking ahead:** Next.js is no longer the only framework built around server rendering for React. React Router (which absorbed the Remix framework) and newer projects such as TanStack Start offer similar features, and several of them are adding support for React Server Components. Expect the core ideas of this chapter, Server Components, streaming, server functions and explicit caching, to become normal across React frameworks rather than a Next.js speciality. The file names and config options will differ from one framework to another. What to learn now: the server and client boundary, how data flows from server to browser, and how caching works, because those ideas will carry over to whichever framework a future client uses.
+
 ## 17.2 Creating a project
 
 ### `create-next-app`
@@ -475,6 +477,8 @@ In Server Components and Server Actions, use `redirect("/login")` and `notFound(
 
 > **In one line:** Square brackets create dynamic segments whose `params` you must `await`, round brackets group routes without changing URLs, and `<Link>` gives prefetched client-side navigation.
 
+> **Looking ahead:** Browsers have shipped the **View Transitions API**, which animates smoothly from one page state to the next without a heavy animation library. React has been working on a `<ViewTransition>` component, and Next.js has an experimental option to use it during navigation. Expect animated page changes, such as a medicine card growing into its detail page, to become a built-in feature of routing instead of custom code. Support across browsers is still growing, so these animations should stay an extra layer on top of a page that works without them. What to learn now: how client-side navigation and layouts work, and the basic CSS of view transitions, so you can add them when they become stable.
+
 ## 17.5 Parallel and intercepting routes
 
 These two advanced conventions are often used together to build modals that have their own URL.
@@ -720,6 +724,8 @@ const ParticleCore = dynamic(() => import("./ParticleCore"), { ssr: false });
 
 > **In one line:** In the App Router everything is a Server Component by default; add `"use client"` only to small interactive leaves, pass them serialisable props, and guard server code with `server-only`.
 
+> **From the past:** Server Components were not the only sign that the industry was moving work back to the server. In 2019 the Elixir framework **Phoenix** released **LiveView**, which renders pages on the server and sends small HTML updates over a WebSocket. In December 2020 **Basecamp** released **Hotwire** together with its email app HEY, built on the same idea: send HTML over the wire instead of JSON, and keep most logic on the server. Developers had spent the previous decade moving everything into large client-side JavaScript apps, and many found those apps slow to load and hard to maintain. The lesson for you: the line between server and client keeps moving with fashion and with real costs, so learn why each side exists. In Next.js you draw that line yourself with `"use client"`, and good apps keep it as close to the leaves of the tree as possible.
+
 ## 17.7 Rendering strategies
 
 "Rendering" here means **turning components into HTML**. The question is **when** and **where** that happens.
@@ -820,6 +826,8 @@ STATIC SHELL (built once, served from the CDN)     STREAMED (per request)
 If a site has no server features at all, `output: "export"` in `next.config.ts` turns `next build` into a folder of plain HTML, CSS and JS (`out/`) that any static host can serve. Server Actions, Route Handlers that read requests, `cookies()`, Proxy and image optimisation are then unavailable.
 
 > **In one line:** Next.js prerenders everything it can into a static shell at build time and streams the parts that need request data, giving you SSG, SSR, ISR and streaming in the same page.
+
+> **From the past:** In 2010 **Twitter** relaunched its website as a client-rendered JavaScript app. Pages used "hashbang" URLs such as `twitter.com/#!/username`, and the browser had to download and run a large script before any tweet appeared. In 2012 Twitter's engineers published a blog post explaining that they had moved rendering back to the server and dropped the hashbang URLs. Their main measure was "time to first tweet", and server rendering made it much faster. The lesson for you: rendering everything in the browser has a real cost on first load, especially on slower phones, which is exactly the problem SSR, SSG and streaming in Next.js are designed to fix.
 
 ## 17.8 Data fetching and caching
 
@@ -962,6 +970,8 @@ For data that changes while the user watches (live device positions in NOX, a ch
 
 > **In one line:** Fetch directly in Server Components, run independent requests in parallel, and decide explicitly what is cached with `"use cache"`, `cacheLife` and `cacheTag`, invalidating with `updateTag` or `revalidateTag` after changes.
 
+> **Looking ahead:** Cache Components and the `"use cache"` directive are opt-in today, and the previous caching model still works. Given the direction of the last few Next.js releases, expect explicit, declared caching with a static shell and streamed dynamic parts to become the normal way to build new Next.js apps, and the older route-level options to fade from tutorials. Hosting platforms are also likely to offer better tools for seeing what is cached and why. What to learn now: for every piece of data, ask whether it is public or per-user, how stale it may be, and which event should refresh it, because those answers decide your caching code in any version.
+
 ## 17.9 Server Actions and forms
 
 A **Server Function** is an async function marked with `"use server"` that always runs on the server but can be called from the client. When it is used to change data, usually from a form, it is called a **Server Action**. React and Next.js create a hidden endpoint for it and send a POST request when the client calls it, so you never write the fetch yourself.
@@ -1082,6 +1092,8 @@ You can also call a Server Function from an event handler, for example `onClick=
 > **Common mistake:** Calling `redirect()` inside a `try` block. `redirect()` and `notFound()` work by **throwing** a special error that Next.js catches. A surrounding `catch` swallows it and the redirect never happens. Call them after the `try/catch`, or rethrow with `unstable_rethrow(error)` from `next/navigation`.
 
 > **In one line:** Server Actions are `"use server"` functions that forms and client code call like normal functions, running on the server to validate, authorise, mutate and refresh cached data.
+
+> **From the past:** On 3 December 2025, the React team disclosed a critical vulnerability in React Server Components that the community named **React2Shell**. A flaw in how React decoded the data sent to Server Function endpoints let an attacker run their own code on the server without logging in. Next.js App Router apps were affected because they use this protocol, and attackers started exploiting it in the wild within days. React and Next.js released patched versions, and teams had to upgrade urgently. The lesson for you: Server Actions are real network endpoints that receive untrusted input, so keep `next` and `react` updated, watch security advisories, and never assume the framework's hidden plumbing is safe forever.
 
 ## 17.10 Route Handlers: an API inside Next.js
 
@@ -1207,6 +1219,8 @@ curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" localhost:3000/dashboar
 > **Common mistake:** Writing a Proxy without a `matcher`. It then runs for **every** request, including `/_next/static` JavaScript, images and `favicon.ico`, which slows the site and can redirect asset requests to the login page so CSS stops loading. Always limit it with a matcher, or exclude assets with a negative pattern such as `"/((?!api|_next/static|_next/image|favicon.ico).*)"`.
 
 > **In one line:** `proxy.ts` (called `middleware.ts` before Next.js 16) runs before routes to redirect, rewrite or add headers, and should do only fast, optimistic checks.
+
+> **From the past:** In March 2025 a security flaw in Next.js middleware was published. Next.js used an internal request header, `x-middleware-subrequest`, to stop middleware from calling itself in a loop. An attacker could add that header to their own request, and Next.js would then skip the middleware completely. Self-hosted apps that checked logins only in middleware were open to anyone who knew the trick. Patched versions were released quickly. The lesson for you: this is exactly why the warning above tells you to check authorisation again next to the data, so one bypassed layer does not expose everything.
 
 ## 17.12 Metadata and SEO
 
@@ -1379,6 +1393,8 @@ const jsonLd = {
 > **Real-world example:** Because the portfolio's title, description, canonical URL, Open Graph tags, generated image, JSON-LD, sitemap and robots all read from `src/content/site.ts`, changing `site.siteUrl` to the real domain fixes every absolute URL in one edit. Before launch, check the result with your browser's "View page source", with Google's Rich Results Test for the JSON-LD, and by pasting the URL into a WhatsApp chat to see the preview.
 
 > **In one line:** Export `metadata` or `generateMetadata` for titles and social tags, and add `sitemap.ts`, `robots.ts` and `opengraph-image.tsx` files so search engines and link previews see your site correctly.
+
+> **From the past:** In 2009 **Google** proposed an "AJAX crawling scheme" for JavaScript-heavy sites. A site using `#!` URLs had to serve a separate, pre-rendered HTML snapshot of each page just for the crawler, which meant building and maintaining two versions of every page. In 2015 Google deprecated the scheme, saying Googlebot could now render pages itself. In 2019 it announced that Googlebot would run an up-to-date version of Chromium. Even so, rendering JavaScript costs the crawler extra work, and many other crawlers and link-preview bots still read only the first HTML. The lesson for you: put titles, descriptions and main content in the server HTML, as Next.js metadata does, and do not count on every bot running your JavaScript.
 
 ## 17.13 Built-in components: image, font, link, script
 
@@ -1644,6 +1660,8 @@ Because `verifySession` reads cookies, it is runtime data, so the component that
 > **Difference:** **cookie vs `localStorage` for tokens.** A token in `localStorage` is readable by any JavaScript on the page, so one XSS bug leaks it, and it is not sent with server requests, so Server Components cannot see who the user is. An **httpOnly cookie** cannot be read by JavaScript, is sent automatically with every request to your domain, and works with server rendering. For Next.js, keep session tokens in httpOnly cookies. Mobile apps (Flutter) store tokens in secure storage instead (Chapter 20).
 
 > **In one line:** For a NestJS-backed app, let a Server Action exchange credentials for a JWT, store it in an httpOnly cookie, make Proxy do an optimistic check, and verify the token again wherever private data is read or changed.
+
+> **Looking ahead:** **Passkeys**, built on the WebAuthn standard, are now supported by the major browsers and by Android and iOS, and large services such as Google and GitHub let users sign in with them. Expect more apps to offer passkeys next to passwords or in place of them, because they cannot be phished or reused across sites. The login step will change, but what happens after it will not: the server still creates a session, stores it in an httpOnly cookie and checks it near the data. What to learn now: the cookie and session flow in this section, and the basic idea of public-key sign-in, so adding passkeys to Pillpoint later is a small change rather than a rewrite.
 
 ## 17.16 Connecting to a NestJS backend
 
@@ -1969,6 +1987,8 @@ export function WebVitals() {
 ```
 
 > **In one line:** Fast Next.js apps ship little client JavaScript, stream slow parts, cache public data, preload the LCP image and reserve space for everything, then verify with real Core Web Vitals.
+
+> **Looking ahead:** In 2024 Google replaced First Input Delay with **Interaction to Next Paint** (INP) in Core Web Vitals, which moved attention from the first load to how quickly a page reacts to every tap and click. At the same time the **React Compiler** has become stable and can be turned on in Next.js, adding memoisation automatically so you write fewer `useMemo` and `useCallback` calls by hand. Expect performance work to focus more on responsiveness during use, and less on manual optimisation tricks that tools now do for you. What to learn now: how to find long tasks in the browser's Performance panel and how to keep client components small, because no compiler can fix a page that runs too much JavaScript.
 
 ## 17.21 Common errors and how to fix them
 

@@ -441,6 +441,8 @@ A healthy API shows a p99 delay of a few milliseconds. Hundreds of milliseconds 
 
 > **In one line:** The event loop runs your callbacks phase by phase (timers, poll, check, close), drains `nextTick` and Promise microtasks between every callback, and only stays fast if each callback is short.
 
+> **From the past:** In July 2016 **Stack Overflow** went down for about half an hour. A user had posted content containing a very long run of whitespace characters, and a regular expression meant to trim whitespace from the end of a line had to backtrack through every possible match. That one regex used the CPU for so long that the servers stopped answering, and because the post appeared on the home page, the load balancer's health check failed and took the site offline. Stack Overflow does not run on Node, but the lesson is even sharper for you: a Node server has one JavaScript thread, so a single slow regex on user input blocks every request. This kind of attack is called **ReDoS** (regular expression denial of service), and it is why you limit input sizes and test regexes against long, unusual strings.
+
 ## 22.4 The `process` object
 
 `process` is a global object that describes the running Node process and lets you control it. You do not need to import it, although `import process from "node:process"` makes the dependency explicit.
@@ -642,6 +644,8 @@ Node loads each module **once** and caches it. A second `require` or `import` of
 Core modules can be written with the `node:` prefix: `import fs from "node:fs"`. The prefix makes it obvious that the module is built in and cannot be confused with an npm package of the same name. Some newer modules, such as `node:test` and `node:sqlite`, exist only with the prefix. Use it everywhere.
 
 > **In one line:** CommonJS uses synchronous `require`/`module.exports`; ES modules use hoisted `import`/`export`, need file extensions, support top-level await, and are the modern standard.
+
+> **Looking ahead:** Several well-known packages, such as `chalk` and `node-fetch`, have already released versions that are ESM-only, and now that modern Node can `require()` an ES module, the cost of publishing only ESM is falling. Expect more libraries to drop their CommonJS builds, and expect new tools and examples to assume `"type": "module"`. CommonJS will not disappear soon, because millions of existing packages and older NestJS projects use it. What to learn now: write your own projects as ES modules, understand the `.js` extension rule and `nodenext` resolution, and know enough CommonJS to read and maintain older code.
 
 ## 22.6 Files, paths and the operating system
 
@@ -876,6 +880,8 @@ const joined = Buffer.concat([a, urdu]); // join buffers
 | `latin1` / `ascii` | Legacy protocols only |
 
 > **In one line:** A Buffer is a fixed array of bytes for binary data; convert to and from text with an explicit encoding, and remember that characters and bytes are not the same length.
+
+> **From the past:** In January 2016 a security advisory was published for **ws**, the most popular WebSocket library for Node. If a program passed a **number** to its `ping()` method where text was expected, the library called the old `new Buffer(number)` constructor, which returned that many bytes of uninitialised memory. That memory was then sent over the network, so it could leak data left behind by earlier work, such as tokens. The real problem was the constructor itself, which did two very different things depending on the type of its argument. Node added `Buffer.from`, `Buffer.alloc` and `Buffer.allocUnsafe` that year and later deprecated `new Buffer()`. The lesson for you: prefer APIs whose name says exactly what they do, and validate the type of every value before it reaches low-level code.
 
 ## 22.9 Streams and backpressure
 
@@ -1126,6 +1132,8 @@ Workers do not share normal JavaScript objects; they exchange messages, which ar
 > **Difference:** **worker threads vs child processes vs cluster.** **Worker threads** run extra JavaScript threads inside one process; use them for CPU-heavy JavaScript. **Child processes** run separate programs, possibly not Node at all; use them for tools like `pg_dump` or `ffmpeg`. **Cluster** (section 22.22) starts several copies of your whole server, one per CPU core, sharing one port; use it to serve more HTTP traffic.
 
 > **In one line:** Use `crypto` for secure randomness, hashing and safe comparison, `child_process` with argument arrays for external programs, and worker threads to keep CPU-heavy JavaScript off the event loop.
+
+> **Looking ahead:** By default a Node process can read any file, start any program and open any network connection that its user account allows. Node now has a **Permission Model**: started with the `--permission` flag, a process can only touch the files, child processes and workers you allow on the command line. Deno has worked this way from the start, and supply-chain attacks keep showing why it matters. Expect permission flags to appear in Dockerfiles and deployment guides as the feature matures and frameworks test against it. What to learn now: list exactly what your server needs to access, such as one uploads folder and no child processes, and apply least privilege at the operating system and container level today.
 
 ## 22.11 Environment variables and configuration
 
@@ -1411,6 +1419,8 @@ Express wraps Node's `req` and `res` and adds properties and methods. The origin
 > **Common mistake:** Sending two responses for one request, for example calling `res.json()` inside an `if` and then again after it. The second call throws `ERR_HTTP_HEADERS_SENT: Cannot set headers after they are sent to the client`. Always `return res.json(...)` when you respond early, so the function stops there.
 
 > **In one line:** Express wraps `node:http` with a router, convenient `req`/`res` helpers and a middleware chain; `app.listen` creates the actual HTTP server.
+
+> **From the past:** In 2014 **TJ Holowaychuk**, who created Express, moved away from Node to work mainly in Go. Around the same time the Express repository was transferred to **StrongLoop**, a company that sold Node tooling, and many community members objected that a commercial company now controlled the most used Node framework. StrongLoop was bought by IBM in 2015, and in 2016 Express moved to the Node.js Foundation, a neutral home. Development slowed for years, which is part of why Express 5 took so long to arrive. The lesson for you: before you build on a library, check who maintains it, how often it is released and who owns it, because even the most popular package depends on a few people.
 
 ## 22.14 Routing in depth
 
@@ -1848,6 +1858,8 @@ app.get("/api/donors/:id", asyncHandler(async (req, res) => { /* ... */ }));
 
 > **In one line:** Put a four-argument error handler last, throw typed errors such as `HttpError` from handlers, log unexpected errors with a request ID, and rely on Express 5 to forward rejected Promises.
 
+> **Looking ahead:** Express now has an active technical committee, a published support schedule for older major versions, and regular security releases again. Expect Express 4 to fade from new tutorials and job tests over the next few years, and expect libraries and middleware to drop the wrappers they kept for Express 4's async problems. Many companies will still run Express 4 code for a long time, so upgrades will be common freelance work. What to learn now: write new code in the Express 5 style shown here, and learn the differences listed above so you can migrate an old project safely when a client asks.
+
 ## 22.18 Static files, CORS, security headers, rate limiting and logging
 
 ### Static files
@@ -2019,6 +2031,8 @@ app.get("/api/ping", (req, res) => {
 > **Difference:** **morgan vs pino-http.** **morgan** is the classic Express request logger: it prints one text line per request in formats like `combined` or `dev`, which is nice to read but hard to search. **pino-http** writes structured JSON, includes the request ID, attaches a per-request child logger (`req.log`) for your own messages, and is faster. Use morgan for a quick prototype if you like its output; use pino for anything that goes to production.
 
 > **In one line:** Serve static files with `express.static` (or better, a CDN), allow exact origins with CORS, add helmet's security headers, rate-limit with the right `trust proxy` setting, and log structured JSON with pino.
+
+> **Looking ahead:** **OpenTelemetry** is an open standard for traces, metrics and logs, and most monitoring vendors now accept its data. Its Node packages can record every incoming request, database query and outgoing `fetch` as linked steps of one trace, without changing your route code. Expect structured logs plus distributed traces to become the default for production Node services, so that a slow request in BloodBridge can be followed from the Flutter app through NestJS to PostgreSQL. What to learn now: structured JSON logging, request IDs and the idea of a trace made of spans, because these are the building blocks every observability tool uses.
 
 ## 22.19 Validation with Zod
 

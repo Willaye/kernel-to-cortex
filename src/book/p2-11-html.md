@@ -567,6 +567,8 @@ Urdu and Arabic are written right to left. Set `lang` and `dir` so the browser l
 
 > **In one line:** Semantic HTML means choosing the element that describes the content's role, which gives you accessibility, SEO and built-in behaviour for free.
 
+> **Looking ahead:** A new kind of visitor is starting to read web pages: AI agents that browse, fill in forms and click buttons on a user's behalf. Several AI companies and browser makers have already released early versions of such agents. Many of them work out what a page contains from its DOM and accessibility tree, the same structure a screen reader uses. Expect pages built from clear landmarks, real headings, labelled controls and real buttons to work better with these tools than pages built from anonymous `div` elements. What to learn now: semantic HTML and accessible names, because the same habits that help screen-reader users are likely to help software agents too.
+
 ## 11.7 Links
 
 The `a` (anchor) element creates a **hyperlink**, the feature that made the web a web.
@@ -754,6 +756,8 @@ Modern HTML includes several interactive widgets that used to need JavaScript li
 
 > **In one line:** Links go somewhere, buttons do something; always use the real element and style it, instead of faking it with a `div`.
 
+> **Looking ahead:** The `popover` attribute was the first step in letting HTML open and close things without JavaScript. The next step, **invoker commands**, adds `command` and `commandfor` attributes so a plain `button` can open a dialog, close it or toggle a popover by itself. Chromium-based browsers shipped them first, and other browsers have been following. Expect more everyday interface behaviour, such as menus, tooltips and dialogs, to move from JavaScript libraries into native HTML over the next few years. What to learn now: the real `button`, `dialog` and `popover` elements, because these new features are built on top of them.
+
 ## 11.9 Images
 
 Images are usually the heaviest part of a web page. On many sites they make up most of the downloaded bytes, and the largest image on the screen is often the element the browser measures for **Largest Contentful Paint** (LCP), one of Google's Core Web Vitals (section 11.17). Getting images right is the quickest performance win in front-end work.
@@ -937,6 +941,8 @@ The `picture` element wraps several `source` elements and one `img`. The browser
 > **Warning:** Never allow users to upload SVG files that you then display inline or serve from your main domain without sanitising them. An SVG can contain `script` elements and event handlers, which makes it a route for cross-site scripting (XSS, Chapter 9). Treat user-uploaded SVG like user-uploaded HTML.
 
 > **In one line:** Every image needs a meaningful (or deliberately empty) `alt`, real `width` and `height`, the right size for the screen, a modern format, and lazy loading only when it is below the fold.
+
+> **From the past:** In February 1993 **Marc Andreessen**, a student working on the **Mosaic** browser, posted a proposal for a new `img` tag to the mailing list where early web developers discussed HTML. Other people on the list suggested more general designs that could embed any kind of media with fallback content inside it. Andreessen's team shipped `img` in Mosaic anyway, Mosaic became hugely popular, and the tag became part of HTML because pages already used it. That is why `img` is a void element with its text alternative squeezed into an attribute, and why `picture` and `source` had to be added decades later to offer choices. The lesson for you: features that ship first in a popular product often become the standard, and you live with their design for a long time.
 
 ## 11.10 Lists
 
@@ -1364,6 +1370,8 @@ JavaScript can read and extend the built-in validation:
 
 > **In one line:** A good form uses the right input types, a connected label for every control, `name` on every field, built-in validation for the user, and validation again on the server for security.
 
+> **Looking ahead:** Developers have long replaced the native `select` with large JavaScript dropdowns, only because the native one could hardly be styled. A new opt-in, `appearance: base-select` in CSS, makes a real `select` fully stylable, including its button, its list and options that contain icons or images. Chrome and Edge already ship an early version, and the work is being written into the HTML standard so other browsers can follow. Expect custom dropdown libraries to become less common, because the native element keeps keyboard support, form submission and screen-reader behaviour for free. What to learn now: build forms from native controls first and style them, instead of reaching for a component library at the start.
+
 ## 11.13 Media: video, audio and iframes
 
 ### Video
@@ -1478,6 +1486,8 @@ Content inside a canvas is invisible to screen readers and search engines, becau
 > **Real-world example:** The portfolio's hero is a hand-written Canvas 2D particle engine that morphs between developer-themed shapes. The `h1` with the name is real HTML text placed over the canvas, so it is visible to search engines and screen readers and can be the LCP element. The canvas itself has an `aria-label`, and with `prefers-reduced-motion` it draws one static frame (Chapter 12).
 
 > **In one line:** Use `video` and `audio` with controls and captions, give every iframe a `title` and lazy loading, and remember that canvas content is invisible to assistive technology unless you describe it.
+
+> **From the past:** Through the 2000s almost every video on the web, including YouTube, played inside **Adobe Flash**, a browser plug-in. When Apple released the iPhone in 2007, its browser did not support Flash, and in April 2010 **Steve Jobs** published an open letter, "Thoughts on Flash", explaining why it never would: poor battery life, crashes, security holes and controls designed for a mouse. Sites that wanted mobile visitors switched to the new HTML5 `video` element, and YouTube made HTML5 video its default in 2015. Adobe ended support for Flash at the end of 2020. The lesson for you: content locked inside a plug-in disappears when the plug-in does, while content built on open web standards keeps working.
 
 ## 11.14 The head: meta tags and SEO
 
@@ -1612,6 +1622,8 @@ A **sitemap** is an XML file listing the URLs you want search engines to know ab
 > **Warning:** `robots.txt` is public, and it is a **request**, not a lock. Well-behaved crawlers obey it; attackers read it to find interesting paths such as `/admin/`. Protect private pages with authentication, never by hiding them in `robots.txt`.
 
 > **In one line:** The `head` tells browsers how to load the page, search engines what it is about, and chat apps how to preview it, so every page needs its own title, description, canonical URL and Open Graph tags.
+
+> **From the past:** In the 1990s early search engines trusted a tag called `<meta name="keywords">`, where a page listed the words it was about. Site owners quickly stuffed it with popular words that had nothing to do with their content, so the tag became a tool for spam. Search engines gave it less and less weight, and in 2009 **Google** stated publicly that it does not use the keywords meta tag in web ranking at all. Google ranks pages on their visible content, their links and signals such as the `title` and structured data instead. The lesson for you: search engines reward what users actually see, so spend your effort on a clear title, a real description and good content, not on hidden tricks.
 
 ## 11.15 Accessibility
 
@@ -1790,6 +1802,8 @@ Tools catch only part of the problems: they can see that an image has no `alt`, 
 > **Real-world example:** BloodBridge is used in emergencies, often by stressed relatives on old phones in bright hospital corridors. Accessibility features help everyone here: large, high-contrast "Request blood" buttons, a form that works with auto-fill, clear error text instead of red borders only, and `aria-live="polite"` announcements such as "8 donors found within 10 km" so a screen-reader user hears the result without hunting for it.
 
 > **In one line:** Accessibility starts with semantic HTML, keyboard access and visible focus; ARIA only fills the gaps, and testing with real tools and a real keyboard finds what you missed.
+
+> **From the past:** In 2016 **Guillermo Robles**, a blind man in California, sued **Domino's Pizza** because he could not order a pizza on its website or app with his screen reader. Domino's argued that the US disability law, the ADA, did not cover websites. In 2019 a federal appeals court disagreed and ruled that the site and app had to be accessible, and later that year the US Supreme Court declined to hear Domino's appeal. The case became a well-known warning to every company that sells online. The lesson for you: an inaccessible checkout is a legal and business risk, not only a design flaw, and fixing it with semantic HTML is far cheaper than fixing it in court.
 
 ## 11.16 How the browser turns HTML into pixels
 
@@ -1973,6 +1987,8 @@ INP replaced the older First Input Delay (FID) metric in March 2024. Measure the
 
 > **In one line:** Use `defer` or modules for your scripts, `async` for independent third-party scripts, preload only what the first view needs, and give media fixed dimensions to protect the Core Web Vitals.
 
+> **Looking ahead:** Resource hints tell the browser what to fetch early. The newer **Speculation Rules API** goes further: a small JSON block in a `script type="speculationrules"` tag tells the browser which pages the user is likely to visit next, so it can prefetch them or even fully prerender them in the background. A click on such a link can then show the next page almost instantly. Chromium browsers support it today, and some large sites and platforms have already turned it on. Expect frameworks and hosting platforms to add speculation rules by default, as they did with image optimisation. What to learn now: the loading basics in this section, plus how prefetching affects your analytics and server load, because a prerendered page is requested before the user clicks.
+
 ## 11.18 HTML in React: JSX
 
 React components do not return HTML. They return **JSX**, a syntax that looks like HTML but is converted to JavaScript function calls. React then creates the real DOM elements (in the browser) or HTML text (on the server, in Next.js). Because JSX is JavaScript, it follows JavaScript's rules and uses DOM **property** names (section 11.4), not HTML attribute names.
@@ -2089,6 +2105,8 @@ Next.js adds the doctype, `meta charset`, `meta viewport`, the `title`, the `met
 
 > **In one line:** JSX is JavaScript that describes HTML, using DOM property names such as `className` and `htmlFor`, closing every tag, and escaping text by default, but the HTML rules for meaning and nesting still apply.
 
+> **From the past:** In October 2005 a young developer named **Samy Kamkar** found that **MySpace** let users put some HTML into their profile pages and only partly filtered out scripts. He hid JavaScript in his own profile that added him as a friend, and copied itself onto the profile of anyone who viewed it, along with the line "but most of all, samy is my hero". Each infected profile infected its own visitors, and within about a day more than a million profiles carried the code, so MySpace had to take the site down to clean it. The **Samy worm** became the classic example of stored cross-site scripting (XSS), and Kamkar later faced criminal charges for it. The lesson for you: never insert user-supplied text into a page as HTML, which is exactly the mistake that JSX's automatic escaping and DOMPurify protect you from.
+
 ## 11.19 Validating and debugging HTML
 
 Browsers never show HTML errors; they silently repair them. You need tools to find them.
@@ -2121,6 +2139,8 @@ npm install -D eslint-plugin-jsx-a11y
 > **Tip:** In the Elements panel, right-click a node and choose **Break on → subtree modifications** to pause JavaScript at the exact line that changes that part of the DOM. It is the fastest way to answer "what keeps changing this element?".
 
 > **In one line:** Browsers hide HTML errors, so validate with a checker, inspect the real DOM and accessibility tree in DevTools, and run Lighthouse before you ship.
+
+> **Looking ahead:** The **European Accessibility Act** began to apply in June 2025 to many products and services sold to people in the EU, including online shops, banking and e-books, and other countries are tightening similar rules. Expect accessibility checks to become a normal part of the build, in the same way that linting and tests already are: automated tools such as axe running in CI, and teams blocking a merge when a page loses its labels or contrast. Expect clients, including those outside Europe, to ask for WCAG AA in contracts more often. What to learn now: run html-validate, axe and Lighthouse on your own projects, and learn to fix what they report, because this skill is likely to move from "nice to have" to a hiring requirement.
 
 ## 11.20 Putting it all together: the Pillpoint medicine search page
 
