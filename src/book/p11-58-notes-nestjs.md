@@ -28,8 +28,6 @@ These notes are for quick review before an interview, a code review or a new Nes
 | Errors | Error middleware | Exception classes and filters |
 | API docs | Hand-written | `@nestjs/swagger` from decorators |
 
-> **From the past:** NestJS borrowed its modules, decorators and DI container from **Angular**. Angular itself had replaced **AngularJS** with a full rewrite in 2016 that old apps could not simply upgrade to, and Google ended long-term support for AngularJS on 31 December 2021. Teams still on AngularJS had to rewrite or pay for outside support. The ideas survived the framework: developers who understood modules and dependency injection moved easily to Angular, Nest or Spring. Learn the patterns, not only the API.
-
 > **Remember:** NestJS does not replace Express. Every Nest request is still an Express (or Fastify) request underneath.
 
 Full detail: Chapter 23, section 23.1
@@ -434,6 +432,8 @@ export const AppConfig = ConfigModule.forRoot({ isGlobal: true, validate: (env) 
 > **Common mistake:** Reading `process.env.X` all over the code with no validation. A typo in a variable name shows up as `undefined` on the first real request, perhaps days later. Validate once at start-up so a bad deploy fails before it takes traffic.
 
 > **From the past:** In January 2023 the US mobile carrier **T-Mobile** disclosed that an attacker had used one of its APIs, from around late November 2022, to collect data linked to about 37 million customer accounts before the activity was detected in early January. Each request looked normal. Weeks of unusual volume went unnoticed. Rate limits, structured logs and alerts, switched on by configuration in every environment, are part of security.
+
+> **From the past:** In July 2019 **Capital One** disclosed that an attacker had read data about roughly 100 million people in the United States and 6 million in Canada. A misconfigured web application firewall let the attacker make the server fetch the cloud metadata service, which returned temporary credentials. Those credentials had far more permission than the firewall needed, so they could list and download storage buckets. US regulators later fined the bank $80 million. The lesson for Nest config: give each service only the secrets and permissions it needs, and validate configuration at startup.
 
 Full detail: Chapter 23, section 23.18, and Chapter 24, section 24.19
 
