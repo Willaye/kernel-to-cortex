@@ -94,3 +94,61 @@ Each chapter should be roughly **900–1,300 lines of Markdown** (about 25–40 
 - Write your chapter to the exact path given in your task. Create it with the file-writing tool. If the file is very long, you may write it in several appends, but the end result must be one complete file.
 - Do not modify any other file. Do not run the PDF build.
 - When finished, reply with: the file path(s), the line count of each file (run `wc -l`), and a one-paragraph summary of what each chapter covers.
+
+## Additions for chapters 44 and later (Parts VIII to XIII)
+
+### Simple vocabulary
+
+- Write in everyday English that a reader with intermediate English understands. Prefer common words: "use" not "utilise", "start" not "commence", "help" not "facilitate", "show" not "demonstrate".
+- Keep technical terms, because the reader must learn them, but explain each one in plain words the first time it appears.
+- Short sentences. If a sentence needs a second comma clause, split it.
+
+### Examples from many kinds of apps
+
+Every new chapter must have **at least 5 `Real-world example` boxes**, and at least 3 of them must come from these general domains (not only the reader's own projects):
+
+- an online store like **Daraz** (catalogue, cart, orders, payments, search)
+- a ride-hailing app like **Careem** or **Uber** (live location, matching, pricing)
+- a payments or banking app like **JazzCash**, **Easypaisa** or a bank (transactions, fraud, ledgers)
+- a **hospital** system (appointments, patient records, lab results, privacy)
+- a **school or university LMS** (students, courses, results, online classes)
+- a food delivery app like **foodpanda** (orders, riders, restaurants, notifications)
+
+Describe how such an app *could* use the idea. Never claim that a named company uses a specific tool or design unless it has said so publicly. Write "an online store like Daraz could ..." rather than "Daraz uses ...".
+
+### Required counts in every new chapter
+
+- 5 `From the past` boxes (events not used anywhere else in the book)
+- 5 `Looking ahead` boxes
+- 5 or more `Real-world example` boxes (see above)
+- the usual Difference, Common mistake and In one line boxes
+
+### Revision Notes chapters (Part XI)
+
+These are short revision chapters, about 500 to 800 lines. They do not re-teach from zero. Structure:
+
+- Opening paragraph: what the notes cover and which full chapters to read for detail.
+- One `##` section per topic. In each: 3 to 6 short bullet points, a short code example, a `Remember` or `Common mistake` box, and a line "Full detail: Chapter N, section N.M".
+- Many tables (syntax, comparisons).
+- The 5 + 5 + 5 boxes still apply, but keep them short (3 to 5 sentences).
+- End with a one-page cheat sheet, then the usual Chapter summary, Key terms, Exercises (8 to 10) and Interview questions (10 to 15, because revision is for interviews).
+
+### Language and framework chapters (Part XII)
+
+Full chapters, about 1,200 to 1,600 lines, basic to advanced:
+
+1. The problem it solved and a short history
+2. Installing, the toolchain and the first program
+3. Syntax and types, control flow, functions, collections
+4. OOP or the language's model (structs, traits, protocols)
+5. Errors, null safety, memory model where relevant
+6. Concurrency (threads, async, goroutines, coroutines, actors)
+7. Packages, project structure, build tool, testing
+8. The main modern framework(s), with a small REST API or app
+9. Comparison with TypeScript, Python and Dart (the reader's languages)
+10. Putting it all together: a small project from one of the general domains
+11. Cheat sheet and the usual ending sections
+
+### Appendices
+
+Appendix files start with `# Appendix A: Title` (no other `#` heading). They have no Exercises or Interview sections and no box-count requirements.

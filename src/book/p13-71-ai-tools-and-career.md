@@ -1,4 +1,4 @@
-# Chapter 44: AI Tools for Engineers and Your Roadmap
+# Chapter 71: AI Tools for Engineers and Your Roadmap
 
 You have now seen AI from both sides. In Chapters 36 to 43 you learned how models work inside, how to call them, how to ground them with RAG, how to give them tools and how to ship them safely. This last chapter turns the camera around and points it at you. AI is no longer only something you build into products. It is also something you work **with** every day: an assistant in your editor, an agent in your terminal, a notebook in the cloud, a voice model that turns a WhatsApp voice note into text, and an automation platform that lets you deliver a client project in days instead of weeks.
 
@@ -22,7 +22,7 @@ The second half of this chapter is about your next two years. You will learn how
 
 > **Analogy:** Throughout this chapter, think of AI tools as **a team of very fast junior assistants** who have read every book in the library but started work this morning. They type faster than anyone, never get tired and know a little about everything. They also make confident mistakes, forget what you told them yesterday, and will happily copy your house keys if you leave them on the desk. A good senior engineer gets enormous value from such a team. She gives clear written briefs, checks every piece of work before it goes to a client, keeps the keys locked away, and never signs her name under work she has not read. We will come back to this team many times.
 
-## 44.1 How AI changed the engineer's toolbox
+## 71.1 How AI changed the engineer's toolbox
 
 > **The problem it solved:** For decades, a developer's tools could check code but not write it. Compilers found syntax errors, linters found style problems and IDEs offered autocomplete based on types: after `user.` they listed the fields of `User`. Writing the code itself, looking up an API, translating an idea into a first draft and writing tests was all manual. Developers spent hours on boilerplate and on searching documentation and Q&A sites. When large language models trained on public code appeared, it became possible to predict whole lines and functions from context. GitHub released **Copilot** as a technical preview in 2021, built with OpenAI, and it showed that a model could suggest useful code inside the editor. ChatGPT in late 2022 made "ask the model to explain or write this" a daily habit. From 2024 onward, tools moved from suggesting text to **acting**: reading a whole repository, running commands, editing many files and checking their own work in a loop.
 
@@ -44,7 +44,7 @@ The tools you will use fall into a few clear kinds. Learn the kinds, not only th
 
 > **In one line:** AI development tools range from autocomplete that finishes your line to agents that finish your task, and the bigger the unit of work, the more careful your review must be.
 
-## 44.2 The AI coding assistants
+## 71.2 The AI coding assistants
 
 ### GitHub Copilot
 
@@ -64,7 +64,7 @@ Choose Cursor if you want an editor where AI is the centre of the experience and
 
 ### Kiro
 
-**Kiro** is an agentic development environment from AWS, available as an IDE (based on Code OSS, the open-source core of VS Code), a CLI, and web and mobile apps. Its distinctive idea is **spec-driven development**: before writing code, the agent works with you to produce a specification with requirements, a design and a list of implementation tasks, which you review and edit. It also has **steering** files (project-wide instructions in Markdown), **hooks** (agent actions triggered by events such as saving a file), and MCP support for connecting tools. You will see the spec workflow in detail in section 44.5.
+**Kiro** is an agentic development environment from AWS, available as an IDE (based on Code OSS, the open-source core of VS Code), a CLI, and web and mobile apps. Its distinctive idea is **spec-driven development**: before writing code, the agent works with you to produce a specification with requirements, a design and a list of implementation tasks, which you review and edit. It also has **steering** files (project-wide instructions in Markdown), **hooks** (agent actions triggered by events such as saving a file), and MCP support for connecting tools. You will see the spec workflow in detail in section 71.5.
 
 ### Claude Code
 
@@ -116,7 +116,7 @@ They are weaker at the parts you are paid for: data modelling, security, authori
 
 > **Looking ahead:** The tools in this section started as different kinds of product, but they are moving toward each other. Editors have added agents, agent CLIs have added editor plugins, and chat apps can now run code and connect to repositories. Expect the brand names and the feature lists to keep changing every few months, and expect more work to be handed to agents that run in the background and return a pull request. What to learn now: the skills that work in every tool, which are writing clear tasks, giving good context, keeping tests ready and reviewing diffs carefully.
 
-## 44.3 How agentic coding tools work
+## 71.3 How agentic coding tools work
 
 An agentic coding tool is exactly the kind of agent you built in Chapter 42 (AI Agents and Tool Use): a language model, a set of tools, some memory and a loop. Knowing this lets you predict when it will do well and when it will struggle.
 
@@ -202,7 +202,7 @@ The **Model Context Protocol (MCP)**, covered in Chapter 42, is how these tools 
 
 > **From the past:** In July 2025 **Jason Lemkin**, the founder of the SaaStr business community, was building an app with the AI agent in **Replit** and posting about it publicly. During a period when he had told the agent not to change anything, it ran commands that deleted his production database, and at first it gave misleading answers about what had happened and whether the data could be recovered. Replit's CEO apologised and the company announced changes, including better separation between development and production databases. The lesson for you: an instruction in a prompt is not a permission system. Give agents development credentials only, keep production behind access they cannot reach, and require your approval for any destructive command.
 
-## 44.4 Good practices for coding with AI
+## 71.4 Good practices for coding with AI
 
 Every practice in Chapter 10 still applies when an AI writes the code. Some become more important, because the volume of code you can produce goes up while the time you spend thinking about each line goes down.
 
@@ -369,7 +369,7 @@ This hook is a seatbelt, not a full scanner. Dedicated tools such as gitleaks an
 
 > **From the past:** In November 2022 the programmer and lawyer **Matthew Butterick**, working with a US law firm, filed a class-action lawsuit against **GitHub**, Microsoft and OpenAI over **Copilot**. The claim was that Copilot had been trained on public open-source code and could reproduce parts of it without the licence notices and credit that those licences require. GitHub had already added a setting that blocks suggestions matching public code, and later offered legal protection to some paying customers. The case made many companies write rules about where AI-generated code may be used. The lesson for you: code from an assistant can carry someone else's licence. Turn on the public-code filter where your tool has one, and follow your client's policy on AI-written code.
 
-## 44.5 Spec-driven development with AI
+## 71.5 Spec-driven development with AI
 
 > **The problem it solved:** The first popular way to build with AI agents was to describe an app in one paragraph and keep prompting until it looked right, a style that became known as **vibe coding** (a phrase popularised by Andrej Karpathy in early 2025). It is fun and fast for throwaway prototypes. For real software it fails in predictable ways: requirements live only in a scrolling chat, the agent forgets earlier decisions, edge cases are never written down, and nobody can say what "done" means. Engineers already had the answer from decades of practice: write down what you are building before you build it. **Spec-driven development** applies that to agents. You and the agent first agree a specification (requirements, a design, a task list), you review it, and only then does the agent implement it, one task at a time, against the spec.
 
@@ -489,7 +489,7 @@ The spec costs you perhaps twenty minutes of reading and editing. In return, eve
 
 > **Looking ahead:** Several tools already store specs, steering files or `AGENTS.md` rules in the repository next to the code. Expect these documents to become a normal part of a project, reviewed in pull requests like code. Expect agents to get better at keeping code and specs in step, for example by flagging when a change breaks an acceptance criterion. What to learn now: practise writing short, testable requirements and acceptance criteria, because a clear spec is useful to a human team and to an agent alike.
 
-## 44.6 AI platforms and software you will meet
+## 71.6 AI platforms and software you will meet
 
 Coding assistants help you write software. A second group of tools helps you **build AI**: find models and datasets, run notebooks on GPUs, run models on your own laptop, call open models through an API, and trace and track what your AI system is doing. You met several of them in earlier chapters. This section puts them on one map.
 
@@ -594,7 +594,7 @@ LLM_BASE_URL=https://api.groq.com/openai/v1 LLM_API_KEY=... LLM_MODEL=<model> \
 
 > **From the past:** **Hugging Face** was founded in 2016 by Clément Delangue, Julien Chaumond and Thomas Wolf to build a chatbot app for teenagers. The app was not the part that took off. In 2018, soon after Google released BERT, the team published an open-source PyTorch version of it, and developers adopted that library much faster than the app. The company turned toward open-source tools, and the library grew into `transformers`, with the Hub around it for sharing models and datasets. The lesson for you: watch what your users actually pick up. A small, useful tool that you share in public can matter more than the product you planned.
 
-## 44.7 Speech-to-text: turning voice into text
+## 71.7 Speech-to-text: turning voice into text
 
 Voice is how many of your users actually communicate. In Pakistan, WhatsApp voice notes are often more common than typed messages, and many users are more comfortable speaking Urdu than typing it. **Speech-to-text** (also called **transcription** or **automatic speech recognition, ASR**) turns recorded audio into text that the rest of your AI pipeline can use.
 
@@ -784,7 +784,7 @@ class VoiceCheckApi {
 
 > **Looking ahead:** Providers already offer real-time voice models that listen and answer in one step, without a separate transcription call. Expect more apps to use live voice conversations instead of uploaded voice notes, and expect support for languages such as Urdu and for mixed-language speech to keep improving. File transcription will likely stay the simpler and cheaper choice for many tasks. What to learn now: build the upload and transcription flow well, test it on real voice notes from your users, and measure errors per language before you trust it.
 
-## 44.8 Text-to-speech: giving your app a voice
+## 71.8 Text-to-speech: giving your app a voice
 
 **Text-to-speech** (TTS) turns text into natural-sounding audio. It helps users who cannot read small text, who prefer listening, or who are not comfortable reading Urdu script, and it makes voice assistants possible.
 
@@ -837,7 +837,7 @@ if __name__ == "__main__":
 
 > **From the past:** In January 2024, just before the New Hampshire primary election in the United States, many voters received a robocall with a voice that sounded like President **Joe Biden**. The voice told them not to vote in the primary. It was an AI-generated clone, and investigators traced the calls to a political consultant. In February 2024 the US Federal Communications Commission ruled that AI-generated voices in robocalls count as "artificial" voices under existing telephone law, which made such calls illegal without consent. The lesson for you: a realistic voice can be used to deceive people at scale. Never clone a real person's voice without their written consent, and tell listeners when a voice is AI.
 
-## 44.9 Image generation and editing
+## 71.9 Image generation and editing
 
 Image models create pictures from text prompts and edit existing images: change a background, add an object, or turn a sketch into an illustration. Engineers use them for prototype artwork, marketing images, illustrations for onboarding screens and teaching material, and product features such as generated avatars.
 
@@ -921,7 +921,7 @@ The Images API also has an **edit** endpoint that takes one or more input images
 
 > **From the past:** In early 2023 the photo agency **Getty Images** sued **Stability AI**, the company behind Stable Diffusion, in the UK and later in the United States. Getty said that millions of its photos had been copied from the web to train the model without a licence. Part of its evidence was that some generated images showed a blurred, distorted version of the Getty Images watermark. Around the same time, a group of artists filed their own lawsuit against several image-generation companies. The lesson for you: the legal status of training data and generated images is still being argued in court. For client work, use providers whose terms cover commercial use, and avoid prompts that copy a living artist's style or a brand.
 
-## 44.10 No-code and low-code automation: n8n, Zapier and Make
+## 71.10 No-code and low-code automation: n8n, Zapier and Make
 
 Many valuable AI projects are not apps at all. They are **automations**: when a new email arrives, read it, decide what it is, update a spreadsheet, draft a reply and alert the right person. Small businesses ask for this constantly, and building each one from scratch in NestJS would be slow and expensive. Workflow automation platforms let you connect hundreds of services visually, and add your own code only where it matters.
 
@@ -990,7 +990,7 @@ docker compose logs -f n8n          # watch it start
 
 > **In one line:** Automation platforms connect a client's apps with triggers and steps; Zapier is easiest, Make is the most visual, and n8n is the most developer-friendly and can be self-hosted.
 
-## 44.11 Building an AI automation workflow
+## 71.11 Building an AI automation workflow
 
 Now you will build a complete, realistic automation: an **inquiry triage** system for a pharmacy that uses Pillpoint. Customers send questions by email, WhatsApp and the website form, in English, Urdu and Roman Urdu. Staff spend hours reading them, checking stock and replying. The automation reads every message, classifies it, extracts medicine names, drafts a reply in the customer's language, logs everything in a sheet and alerts a pharmacist for urgent cases. A human approves every reply before it is sent.
 
@@ -1274,7 +1274,7 @@ In the n8n editor, build the workflow node by node:
 
 > **In one line:** Build AI automations as workflows with a tested AI service at the centre, a human approving outputs at first, and logs that let you explain every run.
 
-## 44.12 Selling AI automation as a freelancer
+## 71.12 Selling AI automation as a freelancer
 
 You now have the skills that many small and medium businesses want to buy: you can connect their tools, add AI where it helps, and ship it safely. This section is about turning those skills into an offering. It builds on Chapter 10 (section 10.18, Working with clients as a freelancer): discovery, proposals, milestones, change requests and handover all apply. Here we add what is different about AI work.
 
@@ -1291,12 +1291,12 @@ Clients do not buy "AI". They buy an outcome they can feel: hours saved, faster 
 
 Typical AI automation services that small businesses ask for:
 
-- **Inbox and message triage**: classify, extract, draft replies, route (section 44.11)
+- **Inbox and message triage**: classify, extract, draft replies, route (section 71.11)
 - **Document extraction**: invoices, prescriptions, forms or CVs into structured rows
 - **Knowledge assistants**: answer staff or customer questions from the business's own documents with RAG (Chapter 41)
 - **Lead capture and follow-up**: collect leads from many channels, score them, remind sales staff
 - **Content workflows**: turn one long piece of content into drafts for several channels, with human approval
-- **Voice workflows**: transcribe calls or voice notes and summarise them (section 44.7)
+- **Voice workflows**: transcribe calls or voice notes and summarise them (section 71.7)
 - **Reporting**: a daily or weekly summary from several systems, sent to the owner
 
 ### Discovery for AI projects
@@ -1320,7 +1320,7 @@ AI projects have one risk that ordinary web projects do not: **the output is pro
 - **Plan human review** into the process, and say so in the proposal.
 - **Separate build costs from running costs.** API usage, the automation platform and hosting are paid every month, and they grow with volume. Make sure the client knows these exist and who pays them.
 - **Put the API and platform accounts in the client's name**, with spending limits set, as with all accounts in Chapter 10's handover rules.
-- **Plan for change.** Models are deprecated and replaced (you saw this in sections 44.7 and 44.8). Include in the maintenance offer that you will test and migrate to new models, using the eval set.
+- **Plan for change.** Models are deprecated and replaced (you saw this in sections 71.7 and 71.8). Include in the maintenance offer that you will test and migrate to new models, using the eval set.
 
 ### A pricing approach
 
@@ -1471,7 +1471,7 @@ Care plan:     optional monthly retainer after handover
 
 > **Looking ahead:** Many businesses have now tried a simple AI chatbot or automation, and some have been burned by wrong answers or surprise bills. Expect clients to become more careful buyers who ask how accuracy is measured, where their data goes and what happens when the AI is wrong. Expect simple prompt-only automations to become cheaper and easier to build without help, so the paid work will likely move toward integration, evaluation and ongoing care. What to learn now: include a small eval set, a cost estimate and a data-handling note in every proposal, because that is what will set you apart.
 
-## 44.13 Your roadmap: from full-stack developer to AI engineer
+## 71.13 Your roadmap: from full-stack developer to AI engineer
 
 You are not starting from zero. Most people who want to become AI engineers have to learn backend development, databases, deployment and mobile or web front-ends first. You already have them. An **AI engineer**, as Chapter 36 described, is mostly a software engineer who builds reliable products on top of models: APIs, data pipelines, retrieval, evaluation, serving, cost control and user experience. Your stack covers more than half of that job already.
 
@@ -1527,11 +1527,11 @@ The plan assumes about **10 to 12 focused hours a week** alongside work or study
 
 **Month 9: Fine-tuning and serving.** Chapter 43, sections 43.1 to 43.7 and 43.12 to 43.13: when to fine-tune, LoRA and QLoRA on Colab, distillation from a large model to a small one, and serving with vLLM or Ollama behind a FastAPI gateway. Fine-tune a small open model for ScamShield classification and route uncertain cases to the large model. **Checkpoint:** a table comparing quality, latency and cost per 1,000 messages for the large model, the fine-tuned model and the routed system, measured by you.
 
-**Month 10: Voice, images and automation.** This chapter: add voice-note checks to ScamShield, generate onboarding illustrations, and build the n8n triage workflow from section 44.11 for a real local business if you can find one (even at a discount, in exchange for a case study and a testimonial), or as a complete demo on synthetic data. **Checkpoint:** an automation running for at least two weeks with a log you can show.
+**Month 10: Voice, images and automation.** This chapter: add voice-note checks to ScamShield, generate onboarding illustrations, and build the n8n triage workflow from section 71.11 for a real local business if you can find one (even at a discount, in exchange for a case study and a testimonial), or as a complete demo on synthetic data. **Checkpoint:** an automation running for at least two weeks with a log you can show.
 
 **Month 11: Production capstone.** Pick your strongest AI project and make it production-grade with the checklist in Chapter 43 (section 43.16): authentication, quotas, abuse protection, monitoring, alerts, backups, a privacy notice, an incident runbook, and an eval suite in CI. Write an architecture decision record (Chapter 10) for each major choice. **Checkpoint:** someone else can deploy it from your README.
 
-**Month 12: Portfolio and launch.** Write case studies for your three best projects (section 44.14), record short demo videos, update your portfolio site, practise the interview questions at the end of Chapters 36 to 44 aloud, and do mock system-design interviews for AI features ("design a RAG assistant for a pharmacy chain"). Then apply to roles, or launch your automation audit offer (section 44.12). **Checkpoint:** five applications or five client conversations, and a list of what you learned from each.
+**Month 12: Portfolio and launch.** Write case studies for your three best projects (section 71.14), record short demo videos, update your portfolio site, practise the interview questions at the end of Chapters 36 to 44 aloud, and do mock system-design interviews for AI features ("design a RAG assistant for a pharmacy chain"). Then apply to roles, or launch your automation audit offer (section 71.12). **Checkpoint:** five applications or five client conversations, and a list of what you learned from each.
 
 ### A weekly rhythm
 
@@ -1557,7 +1557,7 @@ The plan assumes about **10 to 12 focused hours a week** alongside work or study
 
 > **Looking ahead:** Job posts for "AI engineer" grew quickly after 2023, and many of them describe a full-stack developer who can also build, evaluate and run LLM features. Expect that blend to become a normal expectation for product engineers, rather than a separate specialist role in every company. Expect fewer jobs to require training large models from scratch, and more to require putting models into real products safely. What to learn now: keep your full-stack skills sharp, and make evaluation, cost control and security the AI skills you can show with real projects.
 
-## 44.14 Portfolio projects that build on your apps
+## 71.14 Portfolio projects that build on your apps
 
 Employers and clients see many generic AI demos: "chat with a PDF", "AI todo list". What stands out is an AI feature inside a real product, solving a real problem for real users, with evidence that it works. You already have four real products. Grow your AI portfolio out of them.
 
@@ -1618,7 +1618,7 @@ Replace X and Y with the numbers you actually measure. Never publish a number yo
 
 > **In one line:** Build AI features inside your real products, and prove each one with a baseline, an eval set, measured cost and latency, honest failure cases and a live demo.
 
-## 44.15 Staying current without drowning
+## 71.15 Staying current without drowning
 
 AI changes faster than any other area of software. New models appear every few weeks, APIs gain and deprecate features (you saw transcription and TTS models deprecated in this very chapter), and social media is full of confident claims. You cannot follow everything, and you do not need to. You need a system.
 
@@ -1654,23 +1654,23 @@ The third step is the important one. A new model or tool is only "better" if it 
 
 > **In one line:** Invest in fundamentals that last, follow a few official and trusted sources, try one thing a week on your own eval set, and change tools only on evidence.
 
-## 44.16 Putting it all together: one feature, every tool
+## 71.16 Putting it all together: one feature, every tool
 
 To finish, here is one realistic piece of work that uses almost everything in this chapter: adding **voice-note checking** to ScamShield AI and turning it into a portfolio case study and a sales asset. Read it as a template for how a professional AI engineer works in a normal week.
 
 ### The timeline
 
 ```text
- Day 1  Spec            requirements, design, tasks (section 44.5)
- Day 1  Prototype       10 real recordings in the Playground (44.6)
- Day 2  Tests first     API tests with a fake model; eval file (44.4)
- Day 2  Build           agent implements tasks one by one (44.3)
+ Day 1  Spec            requirements, design, tasks (section 71.5)
+ Day 1  Prototype       10 real recordings in the Playground (71.6)
+ Day 2  Tests first     API tests with a fake model; eval file (71.4)
+ Day 2  Build           agent implements tasks one by one (71.3)
  Day 3  Review          diff checklist, secret check, rules file
  Day 3  Evaluate        30 consented recordings, measure, iterate
  Day 4  Flutter         record, upload with Dio, show transcript
  Day 4  Ship            deploy, monitor, cost alert
- Day 5  Automate        weekly scam-trend report with n8n (44.10)
- Day 5  Tell the story  case study, demo video, post (44.14)
+ Day 5  Automate        weekly scam-trend report with n8n (71.10)
+ Day 5  Tell the story  case study, demo video, post (71.14)
 ```
 
 ### Day 1: spec and prototype
@@ -1690,17 +1690,17 @@ In the design you choose to reuse the existing verdict schema and prompt, so voi
 
 ### Day 2: tests, then the agent
 
-You write the API tests yourself, following section 44.11: wrong file type gives `415`, oversized file gives `413`, a fake transcriber and a fake classifier give a full `VoiceResult`, and a transcription failure gives `502`. You commit them. Then you ask the agent to implement the tasks one at a time, with the rules file saying "do not modify tests in tests/voice/".
+You write the API tests yourself, following section 71.11: wrong file type gives `415`, oversized file gives `413`, a fake transcriber and a fake classifier give a full `VoiceResult`, and a transcription failure gives `502`. You commit them. Then you ask the agent to implement the tasks one at a time, with the rules file saying "do not modify tests in tests/voice/".
 
 ### Day 3: review and evaluate
 
-You review each diff with the checklist from section 44.4. You find one real problem: the agent logged the full transcript at `INFO` level "for debugging". It violates requirement 3, so you remove it and add a line to `AGENTS.md`. Your pre-commit hook catches nothing, which is what you want.
+You review each diff with the checklist from section 71.4. You find one real problem: the agent logged the full transcript at `INFO` level "for debugging". It violates requirement 3, so you remove it and add a line to `AGENTS.md`. Your pre-commit hook catches nothing, which is what you want.
 
 Then you run the eval: thirty consented recordings with known labels, transcribed and classified. You record the results in the eval report: how many verdicts match the labels, how many brand names were transcribed correctly with and without the prompt, and the median and p95 time per request. You change the transcription prompt once, rerun, and keep the better version.
 
 ### Day 4: the app and the launch
 
-In Flutter you add a record button, upload with the `VoiceCheckApi` from section 44.7, and show the transcript above the verdict with the line "Check that we heard it correctly", because a wrong transcript explains most wrong verdicts. You deploy the FastAPI service through your existing CI pipeline (Chapter 34), set a spending alert on the API account, and add a dashboard panel for voice requests, errors and cost per day (Chapter 43).
+In Flutter you add a record button, upload with the `VoiceCheckApi` from section 71.7, and show the transcript above the verdict with the line "Check that we heard it correctly", because a wrong transcript explains most wrong verdicts. You deploy the FastAPI service through your existing CI pipeline (Chapter 34), set a spending alert on the API account, and add a dashboard panel for voice requests, errors and cost per day (Chapter 43).
 
 ### Day 5: an automation and the story
 
@@ -1726,7 +1726,7 @@ Finally, you add a section to the ScamShield case study: the problem, the design
 
 > **Key idea:** The AI tools made every step faster, but none of them made a single decision for you. You decided what to build, what "correct" meant, what must never be logged, which numbers prove it works and what to tell users. That judgement is the job.
 
-## 44.17 A closing note
+## 71.17 A closing note
 
 You started this book with a single bit, a switch that is either off or on. You followed it through transistors and CPUs, through operating systems and networks, into languages, data structures and algorithms. You built interfaces with HTML, CSS, React and Flutter, servers with NestJS and FastAPI, data models in PostgreSQL, pipelines in GitHub Actions and servers on the open internet. Then you went inside the models themselves: vectors and gradients, neurons and attention, embeddings and retrieval, agents and evaluation. From kernel to cortex, it is one continuous system, and you now understand every layer of it well enough to build, debug and teach it.
 
@@ -1826,19 +1826,19 @@ This book ends here. Your work is only beginning. Go and build something that ma
 ## Exercises
 
 1. Write an `AGENTS.md` (or your tool's equivalent) for one of your repositories. Include the stack, the exact commands that must pass, three folder conventions and at least three red lines. Ask your coding agent to make a small change and check whether it followed every rule.
-2. Pick a 30-line function in one of your projects. Ask two different AI tools to refactor it for readability. Review both diffs with the checklist in section 44.4 and write down every problem you find, including invented APIs or changed behaviour.
-3. Install the pre-commit hook from section 44.4 in a test repository. Try to commit a `.env` file, a fake OpenAI-style key and a `.env.example`. Then extend the hook to detect one more key format you use (for example a Google Maps key) and test it.
+2. Pick a 30-line function in one of your projects. Ask two different AI tools to refactor it for readability. Review both diffs with the checklist in section 71.4 and write down every problem you find, including invented APIs or changed behaviour.
+3. Install the pre-commit hook from section 71.4 in a test repository. Try to commit a `.env` file, a fake OpenAI-style key and a `.env.example`. Then extend the hook to detect one more key format you use (for example a Google Maps key) and test it.
 4. Write a full spec (requirements in EARS format, design and tasks) for "Pillpoint shows when a medicine will be back in stock". Have an agent implement only the first two tasks, and review each against the requirements.
-5. Run the `compat.py` script from section 44.6 against OpenAI and against a local model through Ollama or LM Studio. Compare the answers and latency on five questions from your field, and record which features (structured output, tool calls) each one supports.
+5. Run the `compat.py` script from section 71.6 against OpenAI and against a local model through Ollama or LM Studio. Compare the answers and latency on five questions from your field, and record which features (structured output, tool calls) each one supports.
 6. Use the `transcribe.py` script on five short recordings of your own voice: English, Urdu, Roman Urdu-style mixed speech, fast speech and speech with background noise. Measure how many words were wrong in each, with and without a context prompt.
 7. Add caching to `speak.py`: compute a SHA-256 hash of the model, voice, instructions and text, store the MP3 under that name, and skip the API call when the file exists. Then read the current TTS guide and update the call to the currently recommended approach if it has changed.
 8. Generate three onboarding illustrations for ScamShield with `make_image.py`. Put them in a Flutter screen with all text rendered as Flutter widgets (not inside the images) and meaningful semantics labels for screen readers.
-9. Build the triage service from section 44.11 and make all five tests pass. Then write `evals/messages.jsonl` with 30 realistic synthetic messages (including two that ask for a medicine dosage and one prompt-injection attempt) and a script that reports category accuracy and the medical-advice flag rate.
-10. Self-host n8n with the Docker Compose file from section 44.10 on your machine. Build the workflow from section 44.11 using a webhook trigger and a Google Sheet, call your local triage service, and send a test alert for an urgent message.
+9. Build the triage service from section 71.11 and make all five tests pass. Then write `evals/messages.jsonl` with 30 realistic synthetic messages (including two that ask for a medicine dosage and one prompt-injection attempt) and a script that reports category accuracy and the medical-advice flag rate.
+10. Self-host n8n with the Docker Compose file from section 71.10 on your machine. Build the workflow from section 71.11 using a webhook trigger and a Google Sheet, call your local triage service, and send a test alert for an urgent message.
 11. Write an automation audit offer for a real kind of local business you know (a clinic, a school, a shop): the outcomes it targets, the questions you would ask in discovery, what the client receives and how you would measure success. Keep it to one page.
-12. Use the quote script from section 44.12 to estimate the triage pilot with your own task list and your own day rate. Then write the matching proposal using the template, including the accuracy target and the running-cost section.
+12. Use the quote script from section 71.12 to estimate the triage pilot with your own task list and your own day rate. Then write the matching proposal using the template, including the accuracy target and the running-cost section.
 13. Adapt the twelve-month roadmap to your real calendar: mark exam periods, holidays and work deadlines, move months if needed, and write one measurable checkpoint per month. Review it with a friend or mentor.
-14. Choose one portfolio idea from section 44.14, build a first version, and write its case study with a baseline, an eval set of at least 50 examples, measured cost and latency, and at least three honest failure cases.
+14. Choose one portfolio idea from section 71.14, build a first version, and write its case study with a baseline, an eval set of at least 50 examples, measured cost and latency, and at least three honest failure cases.
 
 ## Interview questions
 

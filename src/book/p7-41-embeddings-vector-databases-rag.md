@@ -1212,7 +1212,7 @@ A judge is itself a model and makes mistakes. Check it against 20 to 30 answers 
 
 ## 41.14 Putting it all together: a Pillpoint medicine assistant
 
-You will now build the feature that Chapter 44's roadmap calls the Pillpoint medicine-information assistant. A user asks "Panadol kitni dafa le sakte hain?" or "Can I take ibuprofen with my blood pressure tablets?" and gets a short answer drawn only from Pillpoint's leaflet library, with numbered citations. Pharmacies can also upload their own internal guides, which only their staff can search.
+You will now build the feature that Chapter 71's roadmap calls the Pillpoint medicine-information assistant. A user asks "Panadol kitni dafa le sakte hain?" or "Can I take ibuprofen with my blood pressure tablets?" and gets a short answer drawn only from Pillpoint's leaflet library, with numbered citations. Pharmacies can also upload their own internal guides, which only their staff can search.
 
 The stack is the one from this chapter: **PostgreSQL 17 with pgvector** in Docker, **psycopg 3** with the `pgvector` package, **FastAPI**, and the **OpenAI API** for embeddings and generation. The Next.js site or the Flutter app calls `POST /ask` exactly like any other API (Chapter 40 shows how to stream it).
 

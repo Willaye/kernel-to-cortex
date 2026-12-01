@@ -71,7 +71,7 @@ Good documentation sites separate four kinds of pages, a structure described by 
 
 > **Tip:** Keep a personal **"today I learned"** file. When you finally find the answer to a confusing problem, write two lines: the symptom and the fix. Within a year it becomes your most useful reference, and it is excellent raw material for teaching content.
 
-> **Common mistake:** Trusting an AI assistant's answer about a fast-moving tool without checking it. AI tools are very useful for explanations and drafts, but they are often trained on older versions and can invent options that do not exist. Treat their output like a blog post from an unknown author: check it against the official docs and test it before relying on it (Chapter 44).
+> **Common mistake:** Trusting an AI assistant's answer about a fast-moving tool without checking it. AI tools are very useful for explanations and drafts, but they are often trained on older versions and can invent options that do not exist. Treat their output like a blog post from an unknown author: check it against the official docs and test it before relying on it (Chapter 71).
 
 > **In one line:** Check your version, go to the official source, pick the right kind of page, and confirm with a tiny experiment.
 

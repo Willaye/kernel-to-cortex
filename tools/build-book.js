@@ -39,7 +39,7 @@ const marked = new Marked({
         return `<div class="part-open" id="${id}"><div class="part-label">${pm[1]}</div><div class="part-title">${pm[2]}</div></div>`;
       }
       if (depth === 1) {
-        const m = html.match(/^(Chapter \d+):\s*(.*)$/);
+        const m = html.match(/^(Chapter \d+|Appendix [A-Z]):\s*(.*)$/);
         if (m) return `<div class="chapter-open" id="${id}"><div class="chap-label">${m[1]}</div><h1 class="chapter">${m[2]}</h1></div>`;
         return `<div class="chapter-open" id="${id}"><h1 class="chapter">${html}</h1></div>`;
       }
