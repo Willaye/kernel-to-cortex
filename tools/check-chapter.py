@@ -2,7 +2,10 @@
 """Check a chapter file against STYLE.md rules. Usage: check-chapter.py FILE..."""
 import re, sys, pathlib
 TAGS = {"typescript","tsx","javascript","jsx","dart","python","sql","bash","json","yaml","ini",
-        "html","css","dockerfile","nginx","text"}
+        "html","css","dockerfile","nginx","text",
+        # extra tags allowed for Part XII language chapters
+        "java","kotlin","swift","csharp","go","rust","cpp","php","xml","toml","graphql",
+        "groovy","cmake","makefile","scss"}
 LABELS = {"The problem it solved","Analogy","Difference","Real-world example","Key idea",
           "Common mistake","Warning","Tip","Try it","Note","Remember","In one line",
           "From the past","Looking ahead","Interview"}

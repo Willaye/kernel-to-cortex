@@ -135,6 +135,8 @@ These are short revision chapters, about 500 to 800 lines. They do not re-teach 
 
 ### Language and framework chapters (Part XII)
 
+These chapters may also use the code tags `java`, `kotlin`, `swift`, `csharp`, `go`, `rust`, `cpp`, `php`, `xml`, `toml`, `graphql`, `groovy`, `cmake`, `makefile` and `scss`. Use `html` for Vue, Svelte, Astro and Blade templates.
+
 Full chapters, about 1,200 to 1,600 lines, basic to advanced:
 
 1. The problem it solved and a short history
