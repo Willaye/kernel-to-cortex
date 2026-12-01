@@ -384,7 +384,7 @@ A spec has three parts. Kiro creates them as `requirements.md`, `design.md` and 
 └── tasks.md          STEPS: small ordered tasks, each linked to criteria
 ```
 
-**Requirements** describe behaviour, not implementation. A useful format for acceptance criteria is **EARS** (Easy Approach to Requirements Syntax), which Kiro also uses. Each criterion follows a pattern such as "WHEN <event> THE SYSTEM SHALL <response>", which makes it clear, testable and hard to misread.
+**Requirements** describe behaviour, not implementation. A useful format for acceptance criteria is **EARS** (Easy Approach to Requirements Syntax), which Kiro also uses. Each criterion follows a pattern such as `WHEN <event> THE SYSTEM SHALL <response>`, which makes it clear, testable and hard to misread.
 
 ```text
 # Requirements: donor cooldown in BloodBridge
