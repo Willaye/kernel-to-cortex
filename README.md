@@ -13,7 +13,7 @@
 ![Parts](https://img.shields.io/badge/parts-7-8a5a35)
 ![Chapters](https://img.shields.io/badge/chapters-44-8a5a35)
 ![Languages](https://img.shields.io/badge/examples-TypeScript%20%7C%20Dart%20%7C%20Python%20%7C%20SQL-14110e)
-![Status](https://img.shields.io/badge/status-in%20progress-c9a77c)
+![Status](https://img.shields.io/badge/status-complete-2e7d32)
 
 [📖 Read the PDF](Kernel_to_Cortex_Syeda_Willaye_Haider.pdf) · [🗺️ Chapter plan](src/book/PLAN.md) · [✍️ Style guide](src/book/STYLE.md)
 

@@ -51,6 +51,11 @@
     "p7-36-ai-landscape-and-maths.md",
     "p7-37-machine-learning-fundamentals.md",
     "p7-38-deep-learning.md",
-    "p7-43-fine-tuning-evaluation-and-deployment.md"
+    "p7-39-nlp-transformers-llms.md",
+    "p7-40-prompt-engineering-and-llm-apis.md",
+    "p7-41-embeddings-vector-databases-rag.md",
+    "p7-42-ai-agents.md",
+    "p7-43-fine-tuning-evaluation-and-deployment.md",
+    "p7-44-ai-tools-and-career.md"
   ]
 }
