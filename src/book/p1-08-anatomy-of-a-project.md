@@ -356,6 +356,8 @@ The `integrity` field is a cryptographic hash of the downloaded file. If anyone 
 
 > **Common mistake:** Mixing package managers in one project, for example running `npm install` in a project that uses pnpm. You get two lock files that disagree, and different developers end up with different trees. Pick one manager, record it in `packageManager`, and delete any stray lock file from the others.
 
+> **Real-world example:** An online store like Daraz could run its checkout service on twenty servers, built at different times. Without a lock file, a server built on Monday and one built on Friday could install different patch versions of the same payment library, and a bug might appear on only some servers. With `package-lock.json` committed and `npm ci` in the build, every server installs exactly the same tree.
+
 > **In one line:** The range says what is acceptable, the lock file says exactly what was installed, and `npm ci` reproduces it on every machine.
 
 > **From the past:** In October 2016 **Facebook**, working with Google and other companies, released **Yarn**, a new client for the npm registry. At the time, npm did not write a lock file by default, so two developers running `npm install` a week apart could get different versions of deep dependencies, and "works on my machine" bugs were common at Facebook's scale. Yarn wrote a `yarn.lock` file automatically on every install and installed packages in parallel, which made it both reproducible and fast. Developers moved to it quickly. In 2017 npm 5 answered with `package-lock.json`, created by default. Competition between tools is how the lock file became a normal part of every JavaScript project.
@@ -902,6 +904,8 @@ Chapter 10 covers writing good documentation in more depth.
 ### LICENSE
 
 A `LICENSE` file states what others may legally do with your code. **Without one, nobody else has permission to use, copy or modify it**, even if the repository is public. For open-source work, **MIT** (very permissive: do anything, keep the notice) and **Apache-2.0** (permissive, with an explicit patent grant) are common; **GPL** requires derived works to be open-sourced too. For client work, the contract decides ownership, and the code usually has no public licence at all; set `"license": "UNLICENSED"` and `"private": true` in `package.json`. GitHub's "Add file → Create new file → LICENSE" offers templates.
+
+> **Real-world example:** A hospital system's `.env.example` could list `DATABASE_URL`, `LAB_RESULTS_API_KEY` and `SMS_SENDER_ID` with fake values and a comment for each. A new developer copies it to `.env` and fills in test values from the team's password manager. The real production values live only in the hosting platform's secret settings, so no copy of the patient database password ever sits in the repository.
 
 > **In one line:** Secrets live in uncommitted `.env` files, their names live in a committed `.env.example`, version files pin runtimes, the README explains how to start, and the LICENSE says who may use the code.
 

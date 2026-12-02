@@ -290,6 +290,8 @@ JavaScript and Dart strings count length in **UTF-16 units**, not in characters,
 
 > **Tip:** Use UTF-8 everywhere: in your source files, in HTTP headers (`Content-Type: application/json; charset=utf-8`), and in your database (on most Linux installs PostgreSQL creates databases with `ENCODING 'UTF8'`; check with `\l` in psql). When you see broken text such as `Ø§Ù„`, it almost always means UTF-8 bytes were read with the wrong encoding somewhere.
 
+> **Real-world example:** A school or university LMS stores student names in both English and Urdu. If every layer uses UTF-8, "عائشہ" is saved as 10 bytes and shown correctly on the results page. If one layer, such as an old CSV export or a database set to Latin-1, reads those same bytes with the wrong encoding, the parent sees `Ø¹Ø§Ø¦Ø´Û` instead. This garbled text is called **mojibake**, and the fix is never to edit the names but to make every layer agree on UTF-8.
+
 > **From the past:** In September 1992 **Ken Thompson** and **Rob Pike** of Bell Labs heard that a standards group was about to approve a byte format for Unicode that they thought was poor. Over dinner at a diner in New Jersey, they sketched a better design on a placemat. That design was UTF-8, and within a few days they had it running in their Plan 9 operating system. Its key choice was that every plain ASCII file is already valid UTF-8, so old English text and old tools kept working. The lesson for you: a new format wins when it does not force everyone to throw away what already works.
 
 ## 1.6 The hardware: the parts of the kitchen
@@ -349,7 +351,7 @@ Storage keeps data permanently, even without power. Your operating system, your 
 | Type | How it works | Typical speed | Notes |
 |---|---|---|---|
 | **HDD** (hard disk drive) | Spinning magnetic platters and a moving arm | ~100–200 MB/s | Cheap per GB; slow; can break if dropped |
-| **SATA SSD** | Flash memory chips, no moving parts | ~500 MB/s | Much faster, silent, more robust |
+| **SATA SSD** | Flash memory chips, no moving parts | ~500 MB/s | Much faster, silent, survives drops better |
 | **NVMe SSD** | Flash memory connected directly to the fast PCIe bus | ~2,000–7,000 MB/s | Standard in modern laptops and servers |
 
 ```bash
@@ -682,6 +684,8 @@ class _SearchBoxState extends State<SearchBox> {
 ```bash
 node --inspect dist/main.js   # then open chrome://inspect → take heap snapshots
 ```
+
+> **In one line:** Small local values live in a function's stack frame and disappear when it returns; objects live on the heap, variables hold references to them, and the garbage collector frees them when nothing refers to them any more.
 
 > **Looking ahead:** Memory bugs such as use-after-free are still a leading cause of security holes in software written in C and C++. Google and Microsoft have both reported that most of their serious security bugs are memory-safety problems, and the US government has published guidance urging a move to memory-safe languages. **Rust**, which prevents these bugs at compile time without a garbage collector, is now accepted in the Linux kernel and used in Android and Windows. Expect more system tools, drivers and runtimes to be written in Rust or other memory-safe languages. What to learn now: understand ownership, the stack and the heap well, because these ideas are the heart of how Rust works.
 

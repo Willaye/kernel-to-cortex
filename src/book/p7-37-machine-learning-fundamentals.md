@@ -224,7 +224,7 @@ Notebooks are excellent for exploring, but bad for code that must run again tomo
 ```text
 scamshield-ml/
 ├── pyproject.toml            # dependencies (uv) or requirements.txt (pip)
-├── .gitignore                # .venv/, data/raw/, models/*.joblib, .ipynb_checkpoints
+├── .gitignore                # .venv/, data/raw/, models/*.joblib, ...
 ├── data/
 │   ├── raw/                  # original exports, never edited by hand
 │   └── processed/            # cleaned data written by scripts
@@ -716,7 +716,7 @@ With 10,000 messages the vocabulary might have 30,000 words, but each message us
 ```text
 tf-idf(word, message) = tf(word, message) × idf(word)
 
-idf(word) = log( (1 + N) / (1 + df(word)) ) + 1     ← scikit-learn's smoothed form
+idf(word) = log( (1 + N) / (1 + df(word)) ) + 1   ← scikit-learn's form
 
 N        = number of messages
 df(word) = number of messages that contain the word
@@ -1280,7 +1280,7 @@ scikit-learn puts actual classes in rows and predicted classes in columns, in so
 
 ```text
 precision = TP / (TP + FP)    Of everything I flagged, how much was right?
-recall    = TP / (TP + FN)    Of everything I should have found, how much did I find?
+recall    = TP / (TP + FN)    Of everything I should find, how much did I find?
 F1        = 2 · precision · recall / (precision + recall)    (harmonic mean)
 ```
 
@@ -2508,7 +2508,7 @@ shared pieces: " a", "ac", "co", "ou", "un", "nt", "t ", " ac", "cou",
 
 A spelling the model has never seen still shares most of its pieces with spellings it has seen, so it still gets most of their weight. Character n-grams also help with Urdu script, where the spaces between word parts are often typed inconsistently, because a missing or extra space changes only a few character pieces but turns one whole word into a different one.
 
-> **Difference:** **`analyzer="word"` vs `"char"` vs `"char_wb"`.** **`word`** (the default) splits on word boundaries and counts whole words and word pairs; it captures phrases like "share otp". **`char`** takes character n-grams across the whole text, including across spaces, so "otp now" gives "p n"; it produces many more features. **`char_wb`** takes character n-grams only inside words, padded with spaces; it is usually the best choice for misspellings. Combining **word** and **char_wb** features in a `FeatureUnion` gives you phrases *and* robustness to spelling.
+> **Difference:** **`analyzer="word"` vs `"char"` vs `"char_wb"`.** **`word`** (the default) splits on word boundaries and counts whole words and word pairs; it captures phrases like "share otp". **`char`** takes character n-grams across the whole text, including across spaces, so "otp now" gives "p n"; it produces many more features. **`char_wb`** takes character n-grams only inside words, padded with spaces; it is usually the best choice for misspellings. Combining **word** and **char_wb** features in a `FeatureUnion` gives you phrases *and* tolerance of spelling mistakes.
 
 ### Comparing candidate models with cross-validation
 
@@ -3305,7 +3305,7 @@ Chapter 43 (Fine-Tuning, Evaluation and Deploying AI Systems) turns these habits
 | Standardisation | Rescaling a column to mean 0 and standard deviation 1 |
 | Bag of words | Representing text by counts of the words it contains |
 | TF-IDF | Word weights that are high for words frequent in one text but rare overall |
-| Character n-gram | A sequence of n characters, robust to misspellings |
+| Character n-gram | A sequence of n characters; still matches when a word is misspelled |
 | Training set | Data the model learns from |
 | Validation set | Data used to choose models and settings |
 | Test set | Data used once, at the end, for an honest score |

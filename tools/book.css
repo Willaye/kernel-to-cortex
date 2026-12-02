@@ -63,7 +63,7 @@ th { background: #e5dbff; color: #2d2342; }
 tr:nth-child(even) td { background: #faf8ff; }
 
 /* Sticky-note boxes */
-.box { position: relative; border: none; border-radius: 3px 3px 16px 3px; padding: 12pt 14pt 9pt; margin: 18pt 4pt 14pt; box-shadow: 0 2pt 5pt rgba(60, 40, 90, 0.16); page-break-inside: avoid; background: #eef1f5; }
+.box { position: relative; border: none; border-radius: 3px 3px 16px 3px; padding: 12pt 14pt 9pt; margin: 18pt 4pt 14pt; border-right: 1.5pt solid #ddd6ea; border-bottom: 2.5pt solid #d3cbe3; page-break-inside: avoid; background: #eef1f5; }
 .box::before { content: ""; position: absolute; top: -7pt; left: 50%; width: 52pt; height: 13pt; margin-left: -26pt; background: rgba(255, 255, 255, 0.6); border: 1px solid rgba(0, 0, 0, 0.06); transform: rotate(-2deg); }
 .box p { margin: 3pt 0; text-align: left; }
 .box-title { display: inline-block; font-size: 8pt; font-weight: bold; text-transform: uppercase; letter-spacing: 1pt; color: #fff; background: #868e96; padding: 1pt 8pt; border-radius: 9pt; margin-bottom: 4pt; }
@@ -95,3 +95,10 @@ li::marker { color: #f06595; }
 /* Full-bleed cover (rendered separately with zero margins) */
 .cover { width: 210mm; height: 297mm; margin: 0; padding: 30mm; box-sizing: border-box; page-break-after: auto; }
 .cover .title { font-size: 40pt; }
+
+/* Nothing may be wider than the page: Chrome would shrink the whole print to fit it. */
+main { overflow-wrap: anywhere; }
+table { table-layout: fixed; }
+td, th, td code, th code, p code, li code { overflow-wrap: anywhere; word-break: break-word; }
+pre.code, pre.code code { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-all; }
+img, svg { max-width: 100%; }

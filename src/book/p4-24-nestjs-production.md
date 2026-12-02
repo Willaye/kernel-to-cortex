@@ -45,7 +45,7 @@ This is the BloodBridge API from Chapter 23 with the new folders this chapter ad
 ```text
 bloodbridge-api/
 ├── prisma/
-│   ├── schema.prisma          # models: User, Donor, BloodRequest, RefreshToken...
+│   ├── schema.prisma          # models: User, Donor, BloodRequest, ...
 │   └── migrations/
 ├── src/
 │   ├── main.ts                # bootstrap: helmet, CORS, pipes, shutdown hooks
@@ -208,8 +208,8 @@ After login, the server must remember who the user is on every later request. HT
 A JWT is three Base64URL-encoded pieces joined by dots: `header.payload.signature`.
 
 ```text
-eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1XzQyIiwicm9sZSI6IkRPTk9SIn0.Xb3...
-└────────────── header ─────────────┘ └──────────── payload ─────────────┘ └ sig ┘
+eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1XzQyIiwicm9sZSI6IkRPTk9SIn0.Xb3
+└────────────── header ─────────────┘ └──────────── payload ─────────────┘ └sig┘
 
 header    {"alg":"HS256","typ":"JWT"}            how it was signed
 payload   {"sub":"u_42","role":"DONOR",          the claims: who and what
@@ -285,9 +285,10 @@ model User {
 model RefreshToken {
   id         String    @id @default(uuid())
   userId     String
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  familyId   String                           // all tokens from one login share it
-  tokenHash  String    @unique                // SHA-256 of the token, never the token
+  user       User      @relation(fields: [userId], references: [id],
+                                 onDelete: Cascade)
+  familyId   String    // all tokens from one login share it
+  tokenHash  String    @unique // SHA-256 of the token, never the token
   expiresAt  DateTime
   revokedAt  DateTime?
   createdAt  DateTime  @default(now())
@@ -608,7 +609,7 @@ curl -s -i localhost:3000/api/v1/auth/me | head -n 1                      # HTTP
 ```text
 Request ──► AuthGuard('jwt') ──► JwtStrategy
                                    │ 1. extracts the token (from the header)
-                                   │ 2. verifies signature + expiry (passport-jwt)
+                                   │ 2. checks signature + expiry (passport-jwt)
                                    │ 3. calls YOUR validate(payload)
                                    ▼
                     whatever validate() returns becomes req.user
@@ -1673,15 +1674,15 @@ When a hospital posts an urgent request for O-negative blood, BloodBridge must f
 ### The moving parts
 
 ```text
- API process (producer)            Redis                Worker process (consumer)
- ┌────────────────────┐      ┌──────────────────┐      ┌─────────────────────────┐
- │ queue.add('match', │─────►│ queue "alerts"   │─────►│ @Processor('alerts')    │
- │   {requestId})     │      │  waiting  ▓▓▓▓   │      │ process(job) {...}      │
- │ return 202 at once │      │  active   ▓      │      │ concurrency: 5          │
- └────────────────────┘      │  delayed  ▓▓     │      └─────────────────────────┘
-                             │  completed ▓▓▓   │
-                             │  failed   ▓      │
-                             └──────────────────┘
+ API process (producer)           Redis            Worker process (consumer)
+ ┌────────────────────┐     ┌──────────────────┐     ┌──────────────────────┐
+ │ queue.add('match', │────►│ queue "alerts"   │────►│ @Processor('alerts') │
+ │   {requestId})     │     │  waiting  ▓▓▓▓   │     │ process(job) {...}   │
+ │ return 202 at once │     │  active   ▓      │     │ concurrency: 5       │
+ └────────────────────┘     │  delayed  ▓▓     │     └──────────────────────┘
+                            │  completed ▓▓▓   │
+                            │  failed   ▓      │
+                            └──────────────────┘
 ```
 
 | Term | Meaning |

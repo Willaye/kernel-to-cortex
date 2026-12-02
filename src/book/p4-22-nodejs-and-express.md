@@ -2167,7 +2167,7 @@ The common professional structure is **layered**, grouped **by feature** (module
 bloodbridge-express/
 ├── src/
 │   ├── server.ts               starts the HTTP server, handles shutdown
-│   ├── app.ts                  builds the Express app (no listen): used by tests
+│   ├── app.ts                  builds the Express app (no listen), for tests
 │   ├── config.ts               validated environment configuration
 │   ├── logger.ts               the pino logger
 │   ├── db.ts                   PostgreSQL connection pool
@@ -2180,7 +2180,7 @@ bloodbridge-express/
 │   └── modules/
 │       └── donors/
 │           ├── donors.routes.ts       URL + method → middleware + controller
-│           ├── donors.controller.ts   HTTP in/out: read req, call service, send res
+│           ├── donors.controller.ts   HTTP in/out: read req, call service
 │           ├── donors.service.ts      business rules (90-day cooldown, ...)
 │           ├── donors.repository.ts   SQL queries only
 │           └── donors.schemas.ts      Zod schemas and inferred types

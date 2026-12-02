@@ -114,7 +114,7 @@ bloodbridge_rules/
 ├── analysis_options.yaml        lint rules for the analyser
 ├── pubspec.yaml                 name, SDK version, dependencies
 ├── pubspec.lock                 exact resolved versions (generated)
-├── .dart_tool/                  cache and generated config (never edit, never commit)
+├── .dart_tool/                  generated cache (never edit, never commit)
 ├── .gitignore
 ├── CHANGELOG.md
 └── README.md
@@ -1316,7 +1316,7 @@ Dart gives you three ways to reuse or share behaviour between classes, and each 
 ```text
 class Ambulance extends Vehicle with Trackable, Lockable implements Reportable
                 │                 │                     │
-                │                 │                     └─ promise: I provide these members
+                │                 │                     └─ promise to provide
                 │                 └─ copy in these mixins' code
                 └─ inherit from ONE parent class
 ```
@@ -2459,7 +2459,7 @@ Future<void> main() async {
 
 ```text
 lib/
-├── bloodbridge_rules.dart     the public entry point: exports what users may use
+├── bloodbridge_rules.dart     the public entry point: exports the public API
 └── src/                       implementation details (private by convention)
     ├── eligibility.dart
     ├── compatibility.dart

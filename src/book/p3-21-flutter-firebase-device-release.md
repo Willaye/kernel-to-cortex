@@ -1600,7 +1600,8 @@ The manifest needs the foreground service permissions. Since Android 14, every f
 
 ```text
 <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-<uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+<uses-permission
+    android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
 <uses-permission android:name="android.permission.WAKE_LOCK" />
 <!-- Only if you truly need location with NO visible service: -->
 <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />

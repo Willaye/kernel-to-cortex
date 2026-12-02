@@ -173,6 +173,8 @@ The handshake costs one full round trip before any real data moves, which is why
 
 > **Difference:** **TCP vs UDP.** TCP is connection-based, reliable and ordered, but slower to start. UDP is connectionless, unreliable and unordered, but has very low delay. Choose TCP when every byte matters (web pages, payments, files); choose UDP when speed matters more than perfection (calls, games, live video).
 
+> **Real-world example:** A ride-hailing app like Careem could use both protocols. The fare, the booking and the payment travel over TCP inside HTTPS, because a missing byte would mean a wrong price. An in-app voice call between rider and driver could use a UDP-based protocol such as WebRTC, because a sound packet that arrives half a second late is useless; it is better to skip it and play the next one.
+
 The newest version of HTTP, **HTTP/3**, runs over **QUIC**, a protocol built on top of UDP. QUIC adds its own reliability but avoids some of TCP's delays, especially on mobile networks that switch between Wi-Fi and 4G.
 
 ## 2.6 Layers: how all of this fits together
@@ -191,8 +193,8 @@ The practical model, used by the internet itself, is the **TCP/IP model**:
 When your app sends a request, each layer wraps the data from the layer above in its own envelope with its own label. This is called **encapsulation**:
 
 ```text
-[ Wi-Fi frame header [ IP header [ TCP header [ HTTP request: GET /donors ] ] ] ]
-   link layer          internet    transport    application
+[ Wi-Fi frame [ IP header [ TCP header [ HTTP request: GET /donors ] ] ] ]
+   link layer   internet    transport    application
 ```
 
 The receiving computer unwraps the envelopes in reverse order.
@@ -257,6 +259,8 @@ cat /etc/hosts              # local overrides, checked before DNS
 
 > **Common mistake:** `getaddrinfo ENOTFOUND api.example.com` in Node.js means the **DNS lookup failed**: the name does not exist, is misspelled, or there is no internet connection. It is not a problem with your server. Check the spelling and run `dig +short api.example.com`.
 
+> **In one line:** DNS turns a name that people remember, such as `bloodbridge.com.pk`, into the IP address that computers need, and caches the answer so the next lookup is fast.
+
 > **From the past:** On 4 October 2021 **Facebook**, Instagram and WhatsApp disappeared from the internet for about six hours. During routine maintenance, a command accidentally cut the connections between Facebook's data centres. Facebook's DNS servers were designed to stop announcing their routes if they could not reach the data centres, so they did exactly that, and the rest of the world could no longer find Facebook's names. Many of the company's internal tools depended on the same systems, so engineers had to reach the servers physically to fix them. The lesson for you: when DNS fails, everything that depends on names fails with it, so keep a way to reach your systems that does not depend on the systems you are trying to repair.
 
 ## 2.8 URLs: the full address of a resource
@@ -265,8 +269,8 @@ A **URL** (Uniform Resource Locator) tells a program exactly where a resource is
 
 ```text
 https://api.bloodbridge.com.pk:443/v1/donors/search?group=O%2B&radius=10#results
-└─┬─┘   └─────────┬──────────┘ └┬┘ └──────┬───────┘ └─────────┬─────────┘ └──┬──┘
-scheme          host           port      path               query          fragment
+└─┬─┘   └─────────┬──────────┘ └┬┘└───────┬───────┘ └────────┬─────────┘ └──┬──┘
+scheme           host         port      path               query        fragment
 ```
 
 | Part | Meaning |
@@ -339,20 +343,20 @@ The meaning of requests and responses (methods, status codes, headers) has staye
 An HTTP/1.1 request is plain text. Here is a real one:
 
 ```text
-POST /v1/donors HTTP/1.1                         ← request line: method, path, version
-Host: api.bloodbridge.com.pk                     ← headers start here
+POST /v1/donors HTTP/1.1       ← request line: method, path, version
+Host: api.bloodbridge.com.pk   ← headers start here
 Content-Type: application/json
 Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
 User-Agent: Dart/3.5 (dart:io)
 Content-Length: 58
-                                                 ← an empty line ends the headers
+                               ← an empty line ends the headers
 {"name":"Ayesha","bloodGroup":"O+","city":"Gujrat"}   ← the body
 ```
 
 ### The structure of a response
 
 ```text
-HTTP/1.1 201 Created                             ← status line: version, code, reason
+HTTP/1.1 201 Created           ← status line: version, code, reason
 Content-Type: application/json; charset=utf-8
 Location: /v1/donors/482
 Cache-Control: no-store
@@ -729,8 +733,10 @@ A **cookie** is a small piece of text that a server asks the browser to store. T
 1. POST /login  {email, password}
 2. Server checks the password, creates a session in its database or Redis:
      session "s_8f3k2" → user 17, expires in 7 days
-3. Response:  Set-Cookie: sid=s_8f3k2; HttpOnly; Secure; SameSite=Lax; Max-Age=604800
-4. Every later request from the browser automatically includes:  Cookie: sid=s_8f3k2
+3. Response header:
+     Set-Cookie: sid=s_8f3k2; HttpOnly; Secure; SameSite=Lax; Max-Age=604800
+4. Every later request from the browser automatically includes:
+     Cookie: sid=s_8f3k2
 5. The server looks up "s_8f3k2" and knows it is user 17.
 ```
 
@@ -748,9 +754,13 @@ Important cookie flags:
 A **token** is a string the server gives the client after login. The client stores it and sends it with each request, usually in the header `Authorization: Bearer <token>`. The most common format is **JWT** (JSON Web Token), which has three Base64URL-encoded parts separated by dots:
 
 ```text
-eyJhbGciOiJIUzI1NiJ9 . eyJzdWIiOjE3LCJyb2xlIjoiZG9ub3IiLCJleHAiOjE3OTk5OTk5OTl9 . 3kq9...signature
-      header                         payload (the "claims")                          signature
-   {"alg":"HS256"}           {"sub":17,"role":"donor","exp":1799999999}
+Shape:  header.payload.signature
+
+part 1, header:     eyJhbGciOiJIUzI1NiJ9
+                    decodes to {"alg":"HS256"}
+part 2, payload:    eyJzdWIiOjE3LCJyb2xlIjoiZG9ub3IiLCJleHAiOjE3OTk5OTk5OTl9
+(the "claims")      decodes to {"sub":17,"role":"donor","exp":1799999999}
+part 3, signature:  3kq9...
 ```
 
 The server signs the token with a secret key. Later, it checks the signature: if anyone changed even one character of the payload, the signature no longer matches. So the server can trust the payload **without looking anything up in a database**.
@@ -768,9 +778,9 @@ The server signs the token with a secret key. Later, it checks the signature: if
 Sooner or later every web developer sees this red error in the browser console:
 
 ```text
-Access to fetch at 'http://localhost:3000/v1/donors' from origin 'http://localhost:5173'
-has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present
-on the requested resource.
+Access to fetch at 'http://localhost:3000/v1/donors' from origin
+'http://localhost:5173' has been blocked by CORS policy: No
+'Access-Control-Allow-Origin' header is present on the requested resource.
 ```
 
 ### The same-origin policy
@@ -817,6 +827,8 @@ app.add_middleware(
 
 > **Common mistake:** Using `origin: "*"` (allow everyone) together with `credentials: true`. Browsers refuse this combination. List your real frontend origins instead. Also remember that CORS is not a security wall for your API; it protects users' browsers. Your API must still check authentication on every request.
 
+> **In one line:** CORS is the browser asking the server, through response headers, whether a page from another origin may read its responses; only the server can say yes.
+
 ## 2.15 Getting live data: polling, WebSockets and SSE
 
 Normal HTTP is request–response: the client must ask, then the server answers. But some apps need the **server** to send data the moment something happens: a new blood request nearby, a chat message, a vehicle's position in NOX.
@@ -858,10 +870,14 @@ The fastest request is the one you never send. **Caching** means keeping a copy 
 ### Browser caching with headers
 
 ```text
-Cache-Control: public, max-age=31536000, immutable    ← logo-a8f3c.png: keep for a year
-Cache-Control: no-store                               ← /v1/me: never store, private data
-Cache-Control: no-cache                               ← store, but check with the server every time
-ETag: "33a64df5"                                       ← a version fingerprint of the response
+Cache-Control: public, max-age=31536000, immutable
+    ← logo-a8f3c.png: keep for a year
+Cache-Control: no-store
+    ← /v1/me: never store, private data
+Cache-Control: no-cache
+    ← store, but check with the server every time
+ETag: "33a64df5"
+    ← a version fingerprint of the response
 ```
 
 When the browser has a copy with an `ETag`, it can ask: "I have version `33a64df5`, has it changed?" (`If-None-Match: "33a64df5"`). If not, the server replies **304 Not Modified** with no body, saving the download.
@@ -873,6 +889,8 @@ When the browser has a copy with an `ETag`, it can ask: "I have version `33a64df
 A **CDN** (Content Delivery Network) is a large set of servers around the world that keep copies of your files close to your users. When someone in Karachi opens a site whose server is in the United States, a CDN can serve the images and scripts from a nearby city instead, cutting latency from about 250 ms to perhaps 20 ms. Vercel, Cloudflare, AWS CloudFront and Netlify all run CDNs. When you deploy a Next.js site to Vercel, its static files are automatically served from Vercel's edge network.
 
 > **Difference:** **caching vs CDN.** **Caching** is the general idea of reusing a stored copy; it happens in browsers, phones, servers, databases (Redis) and CDNs. A **CDN** is one specific kind of cache: a worldwide network of servers that stores copies close to users.
+
+> **Real-world example:** An online store like Daraz could serve product photos, JavaScript and CSS from a CDN with hashed file names and `Cache-Control: public, max-age=31536000, immutable`, so a shopper in Multan loads them from a nearby edge server. The cart and checkout API would send `Cache-Control: no-store`, because each shopper's cart is private and changes every few seconds.
 
 > **From the past:** On 8 June 2021 many big websites, including Amazon, Reddit, the New York Times and the UK government's gov.uk, showed error pages at the same time for about an hour. They all used the CDN **Fastly**. A single customer had made a normal, valid change to its settings, and that change triggered a hidden bug Fastly had shipped weeks earlier, which made most of its network return errors. Fastly found the cause quickly and rolled out a fix. The lesson for you: a CDN makes your site faster, but it also becomes a part your whole site depends on, so know what happens to your users if it fails.
 

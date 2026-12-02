@@ -54,7 +54,7 @@ When the shell is ready, it shows a **prompt**:
 ```text
 willaye@laptop:~/Desktop/Portfolio$ _
    │       │          │            │
- user   computer   current folder  $ = normal user  (# = root, the administrator)
+ user   computer   current folder  $ = normal user (# = root, the admin)
 ```
 
 You type after the prompt and press Enter. In this book, lines starting with `$` show a command; you type only what comes after the `$`.
@@ -355,6 +355,8 @@ echo $?          # 2 → the last command failed
 
 > **Analogy:** A pipe is a factory assembly line. One worker cuts the metal and passes it straight to the next worker, who bends it, and passes it to the next, who paints it. Nobody needs to store half-finished parts in between.
 
+> **Real-world example:** Imagine a food delivery app like foodpanda writes a line such as `ORDER_FAILED restaurant=482 reason=timeout` to its log each time an order fails. One pipeline lists the five restaurants with the most failures today: `grep ORDER_FAILED app.log | grep -o 'restaurant=[0-9]*' | sort | uniq -c | sort -rn | head -5`. Each command does one small job, and together they answer the question in a second, without writing a program.
+
 ## 3.8 Users, sudo and permissions
 
 ### Users and root
@@ -424,6 +426,8 @@ chown willaye:willaye file.txt # change owner and group (usually needs sudo)
 > **Common mistake:** Running `sudo npm install -g <package>`. It installs files owned by root inside your Node folder, and later normal `npm` commands fail with `EACCES` permission errors. Install Node with **nvm** (section 3.11), which keeps everything inside your home folder, so you never need `sudo` for npm.
 
 > **Real-world example:** SSH refuses to use a private key that other users can read, with the error `WARNING: UNPROTECTED PRIVATE KEY FILE!`. The fix is `chmod 600 ~/.ssh/id_ed25519`. Here, a strict permission is a deliberate safety feature.
+
+> **In one line:** Every file has read, write and execute permissions for its owner, its group and everyone else; give each user and program only the access it needs, and use `sudo` only for the commands that need it.
 
 > **Looking ahead:** Many core Linux tools, including sudo and the basic commands such as `ls` and `cp`, are written in C, where memory bugs like Baron Samedit are easy to make. Projects have rewritten them in Rust, a memory-safe language: **sudo-rs** replaces sudo, and **uutils** replaces the core commands. Ubuntu has announced a move to both. Expect more distributions to follow, while the commands you type stay the same. What to learn now: learn the standard options well, and when something behaves slightly differently on a new system, check which version of the tool you are running.
 
@@ -517,6 +521,8 @@ PORT=3000
 > **Warning:** Add `.env` to `.gitignore` before your first commit. Bots scan GitHub constantly for leaked database passwords and API keys, and leaked cloud keys are often abused within minutes. Commit a `.env.example` file that has the variable names with no real values, so other developers know what to set.
 
 > **Common mistake:** In Next.js, only variables starting with `NEXT_PUBLIC_` are available in browser code, and their values become **visible to anyone** who opens your site. Never put secrets in a `NEXT_PUBLIC_` variable. In Flutter, any value compiled into the app (`--dart-define`) can also be extracted from the APK. Real secrets belong only on the server.
+
+> **Real-world example:** A hospital system could keep its database password and the API key for its lab-results service in environment variables on each server, never in Git. The test server points `DATABASE_URL` at a database of fake patients, and the production server points it at the real one. The code is identical on both; only the environment changes, so a developer's laptop can never touch real patient records by accident.
 
 > **From the past:** In September 2014 the researcher **Stéphane Chazelas** found a bug in Bash that became known as **Shellshock**. Bash allowed functions to be passed to child shells inside environment variables, and it would also run any extra commands written after such a function. Many web servers passed parts of an HTTP request, such as the User-Agent header, into environment variables before running a script, so an attacker anywhere on the internet could run commands on the server. The flaw had been in Bash for decades, and attackers began scanning for it within hours of the announcement. The lesson for you: environment variables are input like any other, and values from users should never reach a shell without being checked.
 
@@ -729,6 +735,8 @@ rsync -avz --exclude node_modules ./ bb-prod:~/app/   # sync a folder, sending o
 
 > **Warning:** On a public server, disable password logins and root login in `/etc/ssh/sshd_config` (`PasswordAuthentication no`, `PermitRootLogin no`) once your key works. Bots try thousands of passwords against every public SSH server every day.
 
+> **In one line:** SSH gives you an encrypted terminal on another computer, and key-based login makes it both easier and safer than typing a password.
+
 > **Looking ahead:** A private key stored as a file can be copied by malware or leaked in a backup. Since 2020 OpenSSH has supported keys kept on hardware security keys, such as a YubiKey, with types like `ed25519-sk`, where the secret never leaves the device and you touch it to log in. GitHub accepts these keys, and many companies now use short-lived SSH certificates instead of long-lived keys. Expect hardware-backed and short-lived credentials to become the normal way to reach production servers. What to learn now: master ordinary SSH keys first, then try generating an `-sk` key or reading how your cloud provider issues temporary SSH access.
 
 ## 3.13 Archives and disk space
@@ -859,6 +867,8 @@ This runs the backup every day at 02:00. `crontab -l` lists your scheduled jobs.
 
 > **Difference:** **shell script vs npm script.** A shell script is a standalone file run by Bash. An **npm script** is a short command stored in the `scripts` section of `package.json` and run with `npm run <name>`. npm scripts are perfect for project tasks (`dev`, `build`, `test`, `lint`) because they run with `node_modules/.bin` already in `PATH` and work the same for every developer. Longer, system-level tasks such as backups and server setup belong in shell scripts.
 
+> **Real-world example:** A school or university LMS keeps students, courses and exam results in its database. A script like `backup-db.sh` above, scheduled by cron for 02:00 when nobody is using the system, could dump that database every night and keep a week of copies. If a bad update deletes a semester's results on Thursday, the admin restores Wednesday night's file instead of asking teachers to enter every mark again.
+
 ## 3.15 Linux, macOS and Windows
 
 Most developer tooling is built for Unix-like systems. Linux and macOS are both Unix-like and share almost every command in this chapter. Windows is different.
@@ -919,6 +929,30 @@ docker compose up -d                              # start PostgreSQL, Redis and 
 docker compose logs -f api
 ```
 
+## Terminal cheat sheet
+
+| Goal | Command |
+|---|---|
+| Where am I? | `pwd` |
+| What is here, including hidden files? | `ls -lah` |
+| Go to my project | `cd ~/Desktop/Portfolio` |
+| Make nested folders | `mkdir -p src/users/dto` |
+| Copy / move / rename | `cp -r a b` · `mv a b` |
+| Delete safely | `ls path` first, then `rm -r path` (or `gio trash path`) |
+| Follow a log | `tail -f app.log` |
+| Find a file | `find . -name "*.module.ts"` |
+| Find text in code | `grep -rn "PrismaService" src/` or `rg PrismaService` |
+| What uses port 3000? | `lsof -i :3000` or `ss -tulpn` |
+| Stop a process | `kill <PID>` (last resort `kill -9 <PID>`) |
+| Save output and errors | `cmd > out.log 2>&1` |
+| Is a service running? | `systemctl status postgresql` |
+| Service logs | `journalctl -u postgresql -f` |
+| Which program will run? | `which node` |
+| Check a version | `node -v` · `python3 --version` · `flutter --version` |
+| Folder sizes | `du -sh * \| sort -h` |
+| Log in to a server | `ssh user@host` |
+| Make a script runnable | `chmod +x script.sh` |
+
 ## Chapter summary
 
 - The **terminal** is the window; the **shell** (Bash, Zsh) is the program that runs your commands.
@@ -965,30 +999,6 @@ docker compose logs -f api
 | Key pair | A private key you keep and a public key you share |
 | Shebang | The `#!` first line of a script naming its interpreter |
 | cron | The Linux scheduler for running commands at set times |
-
-## Terminal cheat sheet
-
-| Goal | Command |
-|---|---|
-| Where am I? | `pwd` |
-| What is here, including hidden files? | `ls -lah` |
-| Go to my project | `cd ~/Desktop/Portfolio` |
-| Make nested folders | `mkdir -p src/users/dto` |
-| Copy / move / rename | `cp -r a b` · `mv a b` |
-| Delete safely | `ls path` first, then `rm -r path` (or `gio trash path`) |
-| Follow a log | `tail -f app.log` |
-| Find a file | `find . -name "*.module.ts"` |
-| Find text in code | `grep -rn "PrismaService" src/` or `rg PrismaService` |
-| What uses port 3000? | `lsof -i :3000` or `ss -tulpn` |
-| Stop a process | `kill <PID>` (last resort `kill -9 <PID>`) |
-| Save output and errors | `cmd > out.log 2>&1` |
-| Is a service running? | `systemctl status postgresql` |
-| Service logs | `journalctl -u postgresql -f` |
-| Which program will run? | `which node` |
-| Check a version | `node -v` · `python3 --version` · `flutter --version` |
-| Folder sizes | `du -sh * \| sort -h` |
-| Log in to a server | `ssh user@host` |
-| Make a script runnable | `chmod +x script.sh` |
 
 ## Exercises
 

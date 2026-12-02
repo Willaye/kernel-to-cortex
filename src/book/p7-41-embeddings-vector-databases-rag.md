@@ -852,6 +852,8 @@ Store each chunk with **metadata**: where it came from, what it is about and who
 | `embedding_model` | `text-embedding-3-small` | Safe re-embedding |
 | `updated_at` | `2026-11-20` | Freshness, showing dates to users |
 
+> **Real-world example:** A university LMS could add an assistant that answers questions from course handbooks and lecture notes. Splitting by heading keeps a whole rule, such as the late-submission policy, inside one chunk. Storing `course_id` as metadata lets the query filter to the courses the student is enrolled in, so a first-year student never gets an answer built from a final-year course's private notes.
+
 > **In one line:** Ingestion loads, cleans and splits documents into self-contained chunks with metadata, and the quality of that work sets the ceiling for every answer the system gives.
 
 ## 41.10 Hybrid search: keywords plus vectors

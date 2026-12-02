@@ -1801,6 +1801,8 @@ Chapter 24 uses exactly this pattern for `@Public()` and `@Roles()` with a JWT g
 
 > **Common mistake:** Returning `false` from an authentication guard. Nest then answers `403 Forbidden`, but the right answer for a missing or invalid credential is `401 Unauthorized`, which tells the Flutter app to refresh its token or show the login screen. Throw `UnauthorizedException` for "who are you?" failures and return `false` (or throw `ForbiddenException`) for "you may not" failures.
 
+> **Real-world example:** A hospital system could mark each route with the roles allowed to call it, using the metadata pattern from this section, and let one guard check them. `GET /api/v1/patients/:id/records` allows only doctors, while `GET /api/v1/appointments` also allows receptionists. Because the guard runs before every handler, a new route cannot forget the check, and a receptionist's token gets `403 Forbidden` before any patient data is loaded.
+
 > **In one line:** A guard runs before the handler, can see which route is targeted and read its metadata through `ExecutionContext` and `Reflector`, and returns `true` to continue or throws to stop the request.
 
 ## 23.14 Interceptors

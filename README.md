@@ -10,9 +10,10 @@
 
 *The Willaye Haider Engineering Handbook · Edition 1.0 · 2026*
 
-![Parts](https://img.shields.io/badge/parts-7-8a5a35)
-![Chapters](https://img.shields.io/badge/chapters-44-8a5a35)
-![Languages](https://img.shields.io/badge/examples-TypeScript%20%7C%20Dart%20%7C%20Python%20%7C%20SQL-14110e)
+![Parts](https://img.shields.io/badge/parts-13-8a5a35)
+![Chapters](https://img.shields.io/badge/chapters-71-8a5a35)
+![Appendices](https://img.shields.io/badge/appendices-2-8a5a35)
+![Languages](https://img.shields.io/badge/examples-TypeScript%20%7C%20Dart%20%7C%20Python%20%7C%20SQL%20%7C%20Java%20%7C%20Kotlin%20%7C%20Swift%20%7C%20C%23%20%7C%20Go%20%7C%20Rust%20%7C%20C%2B%2B%20%7C%20PHP-14110e)
 ![Status](https://img.shields.io/badge/status-complete-2e7d32)
 
 [📖 Read the PDF](Kernel_to_Cortex_Syeda_Willaye_Haider.pdf) · [🗺️ Chapter plan](src/book/PLAN.md) · [✍️ Style guide](src/book/STYLE.md)
@@ -39,12 +40,12 @@ The name describes the journey. It starts at the **kernel**: how a computer, an 
 | # | Feature | What it gives you |
 |---|---|---|
 | 1 | **First-principles approach** | Every topic starts with *"The problem it solved"*: the history and the pain that led to the technology. |
-| 2 | **Complete modern stack in one place** | 7 parts and 44 chapters, from how a CPU runs code to fine-tuning and deploying LLMs. |
+| 2 | **Complete modern stack in one place** | 13 parts, 71 chapters and 2 appendices, from how a CPU runs code to fine-tuning LLMs, testing, modern databases and eleven more languages and frameworks. |
 | 3 | **Side-by-side multi-language examples** | Core ideas shown in **TypeScript, Dart and Python** together, so you learn concepts, not just syntax. |
 | 4 | **Real projects as running examples** | Concepts applied to real apps: **BloodBridge** (blood donor matching), **NOX** (live location monitoring), **Pillpoint** and **ScamShield AI**. |
-| 5 | **Eight kinds of learning boxes** | *Analogy, Difference, Key idea, Common mistake, Real-world example, Try it, In one line* and *The problem it solved* break every idea into easy steps. |
-| 6 | **Interview preparation built in** | Each chapter ends with interview questions and model answers, plus 12+ classic coding problems fully solved. |
-| 7 | **Exercises and key-term tables** | Every chapter closes with a summary, a key-terms table and hands-on exercises. |
+| 5 | **Learning boxes** | *The problem it solved, Analogy, Difference, Common mistake, Real-world example, In one line, From the past, Looking ahead* and more break every idea into easy steps. |
+| 6 | **Interview preparation built in** | Each chapter ends with interview questions and model answers, and Part XI has 11 short revision chapters for quick review before interviews. |
+| 7 | **Exercises, key terms and a dictionary** | Every chapter closes with a summary, a key-terms table and hands-on exercises. Appendix A is an A–Z dictionary of 1,300+ terms, and Appendix B lists 350 websites and books. |
 | 8 | **Production-grade practice** | Authentication, security (OWASP), testing, Docker, CI/CD with GitHub Actions, VPS and cloud deployment, monitoring and backups. |
 | 9 | **A full AI engineering track** | Maths with NumPy, machine learning, deep learning with PyTorch, transformers, LLM APIs, RAG with pgvector, agents and fine-tuning. |
 | 10 | **Career roadmap** | Professional practices, freelancing guidance, portfolio ideas and a month-by-month plan from full-stack developer to AI engineer. |
@@ -59,7 +60,14 @@ The name describes the journey. It starts at the **kernel**: how a computer, an 
 | IV | **Backend Engineering** | 22–26 | Node.js, Express, NestJS, auth & security, WebSockets & Socket.IO, Python & FastAPI |
 | V | **Database Engineering** | 27–31 | Database design, SQL, PostgreSQL in production, MySQL, MongoDB, Prisma |
 | VI | **Tools and DevOps** | 32–35 | Git & GitHub, Docker, CI/CD with GitHub Actions, deployment & cloud |
-| VII | **AI Engineering** | 36–44 | AI maths, machine learning, deep learning, LLMs, prompt engineering, RAG, agents, fine-tuning, AI tools & career |
+| VII | **AI Engineering** | 36–43 | AI maths, machine learning, deep learning, LLMs, prompt engineering, RAG, agents, fine-tuning |
+| VIII | **Data Science and AI from A to Z** | 44–45 | pandas, Polars, DuckDB, charts, statistics, A/B testing, and every major ML and deep learning technique |
+| IX | **Modern Databases** | 46–47 | Redis, SQLite, Firestore, DynamoDB, Cassandra, Elasticsearch, ClickHouse, Neo4j, TimescaleDB, CockroachDB, vector databases |
+| X | **Testing and Quality** | 48 | Unit, integration, end-to-end and load testing with Vitest, Playwright, pytest, Flutter test, Testcontainers and k6 |
+| XI | **Revision Notes** | 49–59 | JavaScript, TypeScript, Python, Dart, SQL, databases, data structures, algorithms, Node.js & Express, NestJS, React & Next.js |
+| XII | **Modern Languages and Frameworks** | 60–70 | Vue, Nuxt, Angular, Svelte, Astro, Bun, Deno, Hono, GraphQL, tRPC, Django, Flask, Java & Spring Boot, Kotlin, Swift, C# & .NET, Go, Rust, C++, PHP & Laravel |
+| XIII | **Your Next Steps** | 71 | AI tools for engineers, freelancing and a learning roadmap |
+| — | **Appendices** | A–B | A–Z dictionary, websites and references |
 
 The detailed outline of every chapter is in [`src/book/PLAN.md`](src/book/PLAN.md).
 
@@ -82,11 +90,14 @@ The detailed outline of every chapter is in [`src/book/PLAN.md`](src/book/PLAN.m
 │   ├── 00-preface.md    # Preface
 │   ├── pN-00-part.md    # Part openers
 │   ├── pN-XX-*.md       # Chapters (Markdown)
+│   ├── a-0N-*.md        # Appendices
 │   ├── PLAN.md          # Full chapter plan
 │   └── STYLE.md         # Writing style guide
 └── tools/
     ├── build-book.js    # Markdown → HTML → PDF builder
-    └── book.css         # Book typography and layout
+    ├── book.css         # Book typography and layout
+    ├── check-chapter.py # Checks a chapter against STYLE.md
+    └── update-book-json.py # Rebuilds the chapter list in book.json
 ```
 
 ## Building the PDF
@@ -99,7 +110,14 @@ npm install
 node build-book.js ../src/book ../Kernel_to_Cortex_Syeda_Willaye_Haider.pdf
 ```
 
-Requires Node.js 18+ and Google Chrome at `/usr/bin/google-chrome`. Chapters included in the PDF are listed in `src/book/book.json`.
+Requires Node.js 18+ and Google Chrome at `/usr/bin/google-chrome`. The builder prints each chapter separately and then joins them, adds page numbers, a contents list with page numbers and PDF bookmarks. A full build takes about 8 minutes.
+
+Chapters included in the PDF are listed in `src/book/book.json`. After adding a chapter file, rebuild that list and check the chapter:
+
+```bash
+python3 tools/update-book-json.py
+python3 tools/check-chapter.py src/book/p12-67-go.md
+```
 
 ## Author
 

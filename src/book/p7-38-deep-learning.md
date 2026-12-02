@@ -834,8 +834,8 @@ As earlier layers change during training, the inputs to later layers keep shifti
 
 ```text
              for each feature (column), across the batch (rows):
- x ──► x_hat = (x - batch_mean) / sqrt(batch_var + eps) ──► y = gamma*x_hat + beta
-                                                         (gamma, beta are learned)
+ x ──► x_hat = (x - batch_mean) / sqrt(batch_var + eps)
+                      ──► y = gamma * x_hat + beta   (gamma, beta are learned)
 ```
 
 Batch norm lets you use higher learning rates and made very deep CNNs (such as ResNet) practical. It has one quirk: it behaves differently in training and evaluation. During training it uses the current batch's statistics; during evaluation it uses running averages collected during training. That is one reason `model.eval()` matters (section 38.14).

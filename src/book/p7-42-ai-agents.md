@@ -1082,6 +1082,8 @@ The model never holds the "approve" button. Even a fully manipulated model can o
 
 > **Common mistake:** Asking for approval in the chat text ("Shall I create the request? Reply yes"). The "yes" is just another user message that a prompt injection can imitate, and the model decides what "yes" applies to. Approval must be a separate, authenticated action on a specific stored proposal, such as a button that calls `POST /assistant/actions/{id}/approve`.
 
+> **Real-world example:** A food delivery app like foodpanda could give its support agent tools to look up an order, check the rider's last location and propose a refund. The agent can explain a late order on its own. A refund above Rs 1,000 is only stored as a proposal, and a support worker approves or rejects it in the admin panel before any money moves.
+
 > **In one line:** For consequential actions, the agent only proposes; a person approves a stored proposal through a normal authenticated endpoint, and only then does the server act.
 
 ## 42.15 Safety: prompt injection, permissions and sandboxing

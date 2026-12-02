@@ -2120,7 +2120,7 @@ export function Dashboard() {
 
 You can nest boundaries to reveal a page progressively: the header appears first, then the list, then the chart. Next.js builds on this for **streaming** (Chapter 17), where `loading.tsx` is an automatic Suspense boundary.
 
-> **Difference:** **Suspense vs error boundary.** Suspense handles the **waiting** state ("not ready yet, show a skeleton"). An error boundary handles the **failed** state ("this broke, show a message"). A robust section of UI usually has both: `<ErrorBoundary><Suspense>...</Suspense></ErrorBoundary>`.
+> **Difference:** **Suspense vs error boundary.** Suspense handles the **waiting** state ("not ready yet, show a skeleton"). An error boundary handles the **failed** state ("this broke, show a message"). A well-built section of UI usually has both: `<ErrorBoundary><Suspense>...</Suspense></ErrorBoundary>`.
 
 > **In one line:** Error boundaries catch render errors and show a fallback instead of a blank page, and Suspense shows a fallback while code or data is still loading.
 

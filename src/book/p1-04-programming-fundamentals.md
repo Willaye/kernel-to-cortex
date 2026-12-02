@@ -1210,6 +1210,8 @@ finally:
 
 > **Tip:** Throw errors close to where the problem is detected, catch them close to where you can **do** something about it. In a NestJS service, throw `NotFoundException`; NestJS's exception filter turns it into a `404` response (Chapter 23). In Flutter, catch at the repository or provider layer and show a friendly message in the UI.
 
+> **Real-world example:** A payments app like JazzCash could handle two errors in a money transfer differently. If the balance check fails with "insufficient funds", the app knows nothing happened and shows a clear message. If the transfer request **times out**, the money may or may not have moved, so the app must not show "failed" and let the user pay again. It shows "checking status", asks the server what happened to that transfer ID, and only then tells the user the result.
+
 > **In one line:** Throw when you cannot continue, catch only where you can handle it, and never swallow an error silently.
 
 > **From the past:** On 21 September 1997 the US Navy cruiser **USS Yorktown** was testing a "Smart Ship" system that ran much of the ship from networked Windows NT computers. A crew member entered a zero into a field of a database application. The program then divided by that zero, and the error was not contained: it crashed the application, spread across the network, and the ship lost propulsion. The Yorktown sat dead in the water for a few hours until the systems were restarted. The lesson for you: validate input where it enters the program, and handle errors at a boundary that stops one bad value from bringing down everything else.
