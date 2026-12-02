@@ -16,7 +16,7 @@
 ![Languages](https://img.shields.io/badge/examples-TypeScript%20%7C%20Dart%20%7C%20Python%20%7C%20SQL%20%7C%20Java%20%7C%20Kotlin%20%7C%20Swift%20%7C%20C%23%20%7C%20Go%20%7C%20Rust%20%7C%20C%2B%2B%20%7C%20PHP-14110e)
 ![Status](https://img.shields.io/badge/status-complete-2e7d32)
 
-[📖 Read the PDF](Kernel_to_Cortex_Syeda_Willaye_Haider.pdf) · [🗺️ Chapter plan](src/book/PLAN.md) · [✍️ Style guide](src/book/STYLE.md)
+[📖 Download the PDF](https://github.com/Willaye/kernel-to-cortex/releases/latest/download/Kernel_to_Cortex_Syeda_Willaye_Haider.pdf) · [🗺️ Chapter plan](src/book/PLAN.md) · [✍️ Style guide](src/book/STYLE.md)
 
 </div>
 
@@ -83,7 +83,6 @@ The detailed outline of every chapter is in [`src/book/PLAN.md`](src/book/PLAN.m
 
 ```text
 .
-├── Kernel_to_Cortex_Syeda_Willaye_Haider.pdf   # Built book
 ├── assets/cover.png                             # Cover image
 ├── src/book/
 │   ├── book.json        # Title, author and chapter order
@@ -110,7 +109,11 @@ npm install
 node build-book.js ../src/book ../Kernel_to_Cortex_Syeda_Willaye_Haider.pdf
 ```
 
-Requires Node.js 18+ and Google Chrome at `/usr/bin/google-chrome`. The builder prints each chapter separately and then joins them, adds page numbers, a contents list with page numbers and PDF bookmarks. A full build takes about 8 minutes.
+Requires Node.js 18+ and Google Chrome at `/usr/bin/google-chrome`. The builder prints each chapter separately and then joins them, adds page numbers, a contents list with page numbers and PDF bookmarks. A full build takes about 8 minutes. The built PDF is not stored in Git; upload it to a GitHub Release instead:
+
+```bash
+gh release create v1.1 Kernel_to_Cortex_Syeda_Willaye_Haider.pdf --title "Edition 1.1"
+```
 
 Chapters included in the PDF are listed in `src/book/book.json`. After adding a chapter file, rebuild that list and check the chapter:
 

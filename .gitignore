@@ -11,3 +11,6 @@ backups/
 
 # Extra PDFs built from selected chapters
 extracts/
+
+# Built PDF is published on GitHub Releases
+Kernel_to_Cortex_Syeda_Willaye_Haider.pdf
