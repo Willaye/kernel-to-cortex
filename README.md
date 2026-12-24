@@ -11,7 +11,7 @@
 *The Willaye Haider Engineering Handbook · Edition 1.0 · 2026*
 
 ![Volumes](https://img.shields.io/badge/volumes-2-8a5a35)
-![Chapters](https://img.shields.io/badge/chapters-61%20%2B%2012-8a5a35)
+![Chapters](https://img.shields.io/badge/chapters-61%20%2B%2017-8a5a35)
 ![Appendices](https://img.shields.io/badge/appendices-2%20per%20volume-8a5a35)
 ![Languages](https://img.shields.io/badge/examples-TypeScript%20%7C%20Dart%20%7C%20Python%20%7C%20SQL%20%7C%20Java%20%7C%20Kotlin%20%7C%20Swift%20%7C%20C%23%20%7C%20Go%20%7C%20Rust%20%7C%20C%2B%2B%20%7C%20PHP-14110e)
 ![Status](https://img.shields.io/badge/status-complete-2e7d32)
@@ -29,7 +29,7 @@ Most programming material teaches you *how* to type something. **Kernel to Corte
 The name describes the journey. It starts at the **kernel**: how a computer, an operating system and the internet actually work. It ends at the **cortex**: neural networks, large language models and AI agents. The journey is split into two volumes:
 
 - **Volume 1: Full-Stack Engineering** (61 chapters): foundations, frontend, mobile, backend, databases, DevOps, testing, revision notes and modern languages.
-- **Volume 2: AI Engineering** (12 chapters): Python for AI, the maths, machine learning, deep learning, LLMs, RAG, agents, fine-tuning, data science and the history of AI. It can be read on its own; Part I teaches the Python you need.
+- **Volume 2: AI Engineering** (17 chapters): Python for AI, the maths, machine learning, deep learning, LLMs, RAG, agents, fine-tuning, data science, the history of AI, and the real brain behind artificial neural networks. It can be read on its own; Part I teaches the Python you need.
 
 ## Why this book matters
 
@@ -43,7 +43,7 @@ The name describes the journey. It starts at the **kernel**: how a computer, an 
 | # | Feature | What it gives you |
 |---|---|---|
 | 1 | **First-principles approach** | Every topic starts with *"The problem it solved"*: the history and the pain that led to the technology. |
-| 2 | **Complete modern stack in two volumes** | 73 chapters, from how a CPU runs code to fine-tuning LLMs, testing, modern databases and eleven more languages and frameworks. |
+| 2 | **Complete modern stack in two volumes** | 78 chapters, from how a CPU runs code to fine-tuning LLMs, testing, modern databases and eleven more languages and frameworks. |
 | 3 | **Side-by-side multi-language examples** | Core ideas shown in **TypeScript, Dart and Python** together, so you learn concepts, not just syntax. |
 | 4 | **Real projects as running examples** | Concepts applied to real apps: **BloodBridge** (blood donor matching), **NOX** (live location monitoring), **Pillpoint** and **ScamShield AI**. |
 | 5 | **Learning boxes** | *The problem it solved, Analogy, Difference, Common mistake, Real-world example, In one line, From the past, Looking ahead* and more break every idea into easy steps. |
@@ -80,6 +80,7 @@ The name describes the journey. It starts at the **kernel**: how a computer, an 
 | II | **AI Engineering** | 2–9 | AI maths, machine learning, deep learning, LLMs, prompt engineering, RAG, agents, fine-tuning |
 | III | **Data Science and AI from A to Z** | 10–11 | pandas, Polars, DuckDB, charts, statistics, A/B testing, and every major ML and deep learning technique |
 | IV | **The Story of AI** | 12 | The history of AI from the 1943 artificial neuron to 2026 AI agents: winters, expert systems, deep learning, transformers, ChatGPT, reasoning models, with Python rebuilds of famous systems |
+| V | **From the Real Brain to the Artificial Brain** | 13–17 | Brain anatomy, neurons and spikes (Nernst, Hodgkin–Huxley), learning and memory (Hebb, STDP, dopamine), how the cortex computes, spiking networks, neuromorphic chips and brain–computer interfaces |
 | — | **Appendices** | A–B | A–Z dictionary of AI terms, websites, papers and books |
 
 The detailed outlines are in [`src/book/PLAN.md`](src/book/PLAN.md) and [`src/ai-book/PLAN.md`](src/ai-book/PLAN.md).

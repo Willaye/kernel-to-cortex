@@ -18,6 +18,7 @@ Some chapters connect AI code to a backend, a database or a deployment. When the
 | II | AI Engineering | The maths with NumPy, machine learning, deep learning with PyTorch, transformers and LLMs, LLM APIs, embeddings and RAG, agents, fine-tuning, evaluation and deployment |
 | III | Data Science and AI from A to Z | pandas, Polars, DuckDB, charts, statistics and A/B tests, then every major family of ML and deep learning techniques in one map |
 | IV | The Story of AI | The history of AI from the first artificial neuron in 1943 to the AI agents of 2026, with the lessons each era teaches |
+| V | From the Real Brain to the Artificial Brain | How the brain is built, how neurons fire, learn and compute, and which brain ideas AI copied, changed or still lacks |
 | Appendices | Dictionary and references | An A–Z dictionary of AI terms, and websites, papers and books for further study |
 
 ## How each chapter is organised

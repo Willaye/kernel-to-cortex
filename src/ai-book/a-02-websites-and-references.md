@@ -90,6 +90,27 @@ These are the original sources for Chapter 12. All are free to read online at th
 
 > **Note:** Many AI papers are also shared on ResearchGate and Academia.edu. Prefer the publisher's page or arXiv when you cite a paper, because those addresses are stable and show the official version. Read papers to learn the ideas, and always explain them in your own words with a citation; do not copy text or figures into your own teaching material without permission.
 
+## The brain and neuroscience: sources for Part V
+
+The original papers and trusted sites behind Chapters 13 to 17. Papers are given by their DOI address, which always points to the official version.
+
+| Website | Address | What it is good for |
+|---|---|---|
+| Neuronal Dynamics, by Wulfram Gerstner and colleagues | https://neuronaldynamics.epfl.ch/online/ | Free online book on neuron models, from integrate-and-fire to networks, with Python exercises. |
+| BrainFacts.org | https://www.brainfacts.org | Plain-language articles on the brain from the Society for Neuroscience. |
+| Nobel Prize 1906: Golgi and Cajal | https://www.nobelprize.org/prizes/medicine/1906/summary/ | The structure of the nervous system and the neuron doctrine debate. |
+| Hodgkin and Huxley, "A quantitative description of membrane current" (1952) | https://doi.org/10.1113/jphysiol.1952.sp004764 | The equations of the action potential simulated in Chapter 14. |
+| Nobel Prize 1963: Eccles, Hodgkin and Huxley | https://www.nobelprize.org/prizes/medicine/1963/summary/ | How nerve cells fire and pass signals on. |
+| Nobel Prize 1981: Sperry, Hubel and Wiesel | https://www.nobelprize.org/prizes/medicine/1981/press-release/ | Split-brain research and how the visual cortex processes images. |
+| Nobel Prize 2000: Carlsson, Greengard and Kandel | https://www.nobelprize.org/prizes/medicine/2000/summary/ | Signal transmission and the molecular basis of memory. |
+| Rao and Ballard, predictive coding in the visual cortex (1999) | https://doi.org/10.1038/nn0199_79 | The model behind the predictive-coding section of Chapter 16. |
+| Beggs and Plenz, "Neuronal avalanches in neocortical circuits" (2003) | https://doi.org/10.1523/JNEUROSCI.23-35-11167.2003 | The first evidence for criticality in cortex. |
+| Quiroga and colleagues, invariant visual representation by single neurons (2005) | https://doi.org/10.1038/nature03687 | The "Jennifer Aniston neuron" study. |
+| Hochberg and colleagues, BrainGate (2006) | https://doi.org/10.1038/nature04970 | The first BrainGate participant controlling a cursor by thought. |
+| Hinton, "The Forward-Forward Algorithm" (2022) | https://arxiv.org/abs/2212.13345 | Training a network without backpropagation, as in Chapter 17. |
+| Human Brain Project: what was achieved | https://www.humanbrainproject.eu/en/follow-hbp/news/2023/09/28/human-brain-project-ends-what-has-been-achieved/ | The official summary of the EU's ten-year brain project. |
+| snnTorch documentation | https://snntorch.readthedocs.io | Training spiking neural networks in PyTorch. |
+
 ## Books for further reading
 
 For books, the first column gives the title and author. The address is the book's own website where one exists, otherwise the publisher's site.

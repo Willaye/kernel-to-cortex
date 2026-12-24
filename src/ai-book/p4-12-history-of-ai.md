@@ -772,7 +772,7 @@ The old contest from section 12.1 has partly ended in cooperation. A modern AI s
                  +----------------------------+
 ```
 
-The neural part handles messy language. The symbolic parts handle exact facts, maths and rules. Researchers call deliberate combinations of the two **neuro-symbolic AI**.
+The neural part handles messy language. The symbolic parts handle exact facts, maths and rules. Researchers call deliberate combinations of the two **neuro-symbolic AI**. Part V (Chapters 13 to 17) goes back to where the connectionist school started, the living brain, and shows which of its ideas AI copied and which it still lacks.
 
 > **Looking ahead:** Expect more systems that pair learned models with exact tools: maths solvers that check a model's proof, code that runs a model's plan in a sandbox, and databases that answer the factual parts of a question. The reason is the same one that ended expert systems, seen from the other side: neural networks are flexible but not exact, and many business tasks need exactness. Learn to design clean tool interfaces and validation layers (Chapter 8); that skill will matter whichever model you use.
 

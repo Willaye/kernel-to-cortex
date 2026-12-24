@@ -26,6 +26,16 @@ All files live in `src/ai-book/`. Chapter numbers run continuously through this 
 
 12. `p4-12-history-of-ai.md`: **The History of AI, from Logic Machines to AI Agents**. Why an engineer needs the history, the boom-and-winter cycle, symbolic vs connectionist AI, ideas before computers (Aristotle, Boole, Babbage, Lovelace, Čapek), 1943 to 1956 (McCulloch–Pitts neuron, cybernetics, Shannon, Turing 1950, Georgetown-IBM 1954, Logic Theorist, Dartmouth), 1956 to 1974 (GPS, LISP, the perceptron and the 1958 press event, Samuel, ELIZA, SHRDLU, Shakey, *Perceptrons*), the first winter (ALPAC, Lighthill), the 1980s (MYCIN, XCON, Lisp machines, Hopfield networks, Boltzmann machines, backpropagation from Linnainmaa to 1986, LeCun's CNN), the second winter and statistical ML, DARPA Grand Challenge, 2006 to 2011 (deep belief nets, CUDA, ImageNet), 2012 to 2017 (AlexNet, word2vec, seq2seq and attention, GANs, ResNet, frameworks, AlphaGo), 2017 to 2022 (transformer, GPT, BERT, scaling laws, AlphaFold, Copilot, Chinchilla, diffusion, InstructGPT, ChatGPT), 2023 to 2026 (open weights, multimodal, reasoning models, EU AI Act, 2024 Nobel Prizes, MCP, DeepSeek-R1, GPT-5, Agentic AI Foundation), recurring lessons (bitter lesson, Moravec's paradox, AI effect, narrow vs general AI, neuro-symbolic AI), a checklist for judging AI announcements, runnable Python rebuilds (McCulloch–Pitts, perceptron, ELIZA, expert system, Hopfield, backprop on XOR) and a scam-detection project solved the way each era would have.
 
+## Part V: From the Real Brain to the Artificial Brain
+
+Each chapter explains the biology in plain words, adds maths cards and runnable NumPy code, and ends every section with a "Brain → AI bridge". Detailed section tables are in `design/brain-to-ai-plan.md` (B1 to B5).
+
+13. `p5-13-tour-of-the-brain.md`: **A Tour of the Living Brain**. The brain in numbers, cerebrum, cerebellum and brainstem, the four lobes, cortex and folding, deep structures, left and right (myth vs fact), brain networks, how we know (lesions, EEG, MEG, PET, fMRI and the multiple-comparisons trap).
+14. `p5-14-the-neuron.md`: **The Neuron, the Brain's Transistor**. Parts and types of neurons, glia, ion pumps and the resting potential, Nernst and GHK equations, the membrane as an RC circuit, the action potential, leaky integrate-and-fire and Hodgkin–Huxley simulations, myelin, synapses and neurotransmitters, LIF vs ReLU.
+15. `p5-15-learning-and-memory.md`: **How the Brain Learns and Remembers**. Memory stages and kinds, hippocampus and cortex, Hebb and Oja rules, LTP and LTD, the NMDA receptor, STDP, dopamine and reward prediction error with a TD learner, three-factor rules, sleep and consolidation, forgetting and catastrophic forgetting.
+16. `p5-16-how-the-brain-computes.md`: **How the Brain Computes**. Cortical layers, columns and maps, V1 receptive fields as convolution, the visual pathway and CNNs, attention, predictive coding, dendrites, brain waves, criticality, and the brain vs GPU energy budget.
+17. `p5-17-from-brain-to-machine.md`: **From Brain to Machine**. Recap of McCulloch–Pitts, perceptron and Hopfield, Boltzmann machines and RBMs, spiking neural networks and surrogate gradients (NumPy and snnTorch), neuromorphic chips, learning without backprop (feedback alignment, Forward-Forward, equilibrium propagation, active inference), brain–computer interfaces, the honest brain vs AI list, and how Part V connects to Chapters 2 to 9.
+
 ## Appendices
 
 - `a-01-dictionary.md`: **Appendix A: A–Z Dictionary of AI Terms**. Table per letter: Term | Simple meaning | Example | Chapter. Chapters of Volume 1 are listed after "Vol. 1:".
@@ -33,4 +43,4 @@ All files live in `src/ai-book/`. Chapter numbers run continuously through this 
 
 ## Planned next
 
-The redesign and the "real brain to artificial brain" chapters (B1 to B5) are planned in `design/brain-to-ai-plan.md`. They are not written yet.
+The page redesign (KaTeX maths, SVG figures, side sticky notes) is planned in `design/brain-to-ai-plan.md` and is not done yet. Part V was written in the current style, with formulas in text blocks and ASCII diagrams.
