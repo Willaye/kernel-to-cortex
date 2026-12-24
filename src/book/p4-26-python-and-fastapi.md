@@ -59,7 +59,7 @@ In a bigger system, NestJS might own users, payments and real-time features, whi
 | You want a small, fast-to-write API service | You need Socket.IO gateways, BullMQ queues, a large team structure |
 | You serve a model or call LLMs with heavy pre/post-processing | You already have NestJS auth, Prisma schema and conventions |
 
-> **Real-world example:** ScamShield AI receives a message text or a screenshot from the Flutter app, asks a language model whether it is a scam, and returns a verdict with an explanation in Urdu or English. The logic is mostly prompt building, calling the OpenAI API and validating the model's answer. Python with FastAPI is the natural home: the OpenAI Python SDK supports structured output with Pydantic models directly, and later you can add a scikit-learn baseline classifier (Chapter 37, Machine Learning Fundamentals) in the same service.
+> **Real-world example:** ScamShield AI receives a message text or a screenshot from the Flutter app, asks a language model whether it is a scam, and returns a verdict with an explanation in Urdu or English. The logic is mostly prompt building, calling the OpenAI API and validating the model's answer. Python with FastAPI is the natural home: the OpenAI Python SDK supports structured output with Pydantic models directly, and later you can add a scikit-learn baseline classifier (Volume 2, Chapter 3, Machine Learning Fundamentals) in the same service.
 
 > **In one line:** Python is the language of AI libraries, and FastAPI is the quickest way to put that Python behind a typed, documented HTTP API.
 
@@ -1779,7 +1779,7 @@ The same rule applies to dependencies: `def` dependencies run in the thread pool
 
 > **Common mistake:** Making every endpoint `async def` because "async is faster", then calling a synchronous library inside. Performance collapses under load because one slow request blocks all others, and nothing errors. If you are not sure the libraries you call are async, use `def`; FastAPI's thread pool will keep things responsive.
 
-> **Real-world example:** ScamShield AI's `/scans` endpoint awaits `AsyncOpenAI` and an `AsyncSession`, so it is `async def`. While one user's request waits three seconds for the model, the same worker serves dozens of other requests. Later, if you add a local scikit-learn classifier (Chapter 37), its `predict()` is CPU work: a few milliseconds is fine inline, but a large transformer model should run in a thread with `asyncio.to_thread` or in a separate model-serving process.
+> **Real-world example:** ScamShield AI's `/scans` endpoint awaits `AsyncOpenAI` and an `AsyncSession`, so it is `async def`. While one user's request waits three seconds for the model, the same worker serves dozens of other requests. Later, if you add a local scikit-learn classifier (Volume 2, Chapter 3), its `predict()` is CPU work: a few milliseconds is fine inline, but a large transformer model should run in a thread with `asyncio.to_thread` or in a separate model-serving process.
 
 > **In one line:** Use `async def` when everything inside is awaited, and plain `def` when you call blocking code, which FastAPI then runs in a thread pool.
 
@@ -2548,7 +2548,7 @@ def anyio_backend() -> str:
 
 > **Difference:** **`TestClient` vs `httpx.AsyncClient`.** `TestClient` is synchronous: you write normal `def` tests and it runs your async app behind the scenes. `AsyncClient` with `ASGITransport` is asynchronous: tests are `async def` and can await other coroutines in the same event loop. Start with `TestClient`; switch to `AsyncClient` when the test needs to await something itself. Note that `ASGITransport` does not run the lifespan for you.
 
-> **Common mistake:** Tests that call the real OpenAI API. They are slow, cost money, fail when the network is down, and give different answers each run, so they cannot be strict. Override the LLM dependency with a fake in unit and endpoint tests, and keep a small, separate set of "live" evaluation tests that you run on purpose (Chapter 43 covers evaluating LLM systems).
+> **Common mistake:** Tests that call the real OpenAI API. They are slow, cost money, fail when the network is down, and give different answers each run, so they cannot be strict. Override the LLM dependency with a fake in unit and endpoint tests, and keep a small, separate set of "live" evaluation tests that you run on purpose (Volume 2, Chapter 9 covers evaluating LLM systems).
 
 > **In one line:** pytest runs plain `assert`-based tests, `TestClient` calls the app in memory, and dependency overrides replace the database and AI client with fakes.
 
@@ -2693,7 +2693,7 @@ Inside the Compose network the database host is the service name `db`, not `loca
 
 ## 26.26 Calling the OpenAI API from FastAPI
 
-This section shows the pattern for ScamShield AI's core feature. Chapter 40 (Prompt Engineering and Building with LLM APIs) goes much deeper into prompts, streaming, cost control and evaluation; here the focus is clean integration with FastAPI.
+This section shows the pattern for ScamShield AI's core feature. Volume 2, Chapter 6 (Prompt Engineering and Building with LLM APIs) goes much deeper into prompts, streaming, cost control and evaluation; here the focus is clean integration with FastAPI.
 
 ```bash
 uv add openai
@@ -2801,13 +2801,13 @@ async def classify_image(self, image: bytes, mime: str, language: str) -> LLMVer
 
 > **Common mistake:** Using the synchronous `OpenAI()` client inside an `async def` endpoint. Each call then blocks the event loop for the whole two to ten seconds the model takes, and the server can handle only one scan at a time per worker. Use `AsyncOpenAI` in async code (or `OpenAI` in a plain `def` endpoint).
 
-> **Difference:** **the Responses API vs Chat Completions.** Both are OpenAI endpoints for generating text. Chat Completions (`client.chat.completions.create`) takes a list of `messages` and has been the common interface for years; it is still supported and many OpenAI-compatible providers copy it. The Responses API (`client.responses.create` / `.parse`) is OpenAI's newer primary interface, with `instructions` and `input`, built-in tools and simpler structured outputs. Use the Responses API for new OpenAI code, and Chat Completions when you need compatibility with other providers (Chapter 40).
+> **Difference:** **the Responses API vs Chat Completions.** Both are OpenAI endpoints for generating text. Chat Completions (`client.chat.completions.create`) takes a list of `messages` and has been the common interface for years; it is still supported and many OpenAI-compatible providers copy it. The Responses API (`client.responses.create` / `.parse`) is OpenAI's newer primary interface, with `instructions` and `input`, built-in tools and simpler structured outputs. Use the Responses API for new OpenAI code, and Chat Completions when you need compatibility with other providers (Volume 2, Chapter 6).
 
 > **Real-world example:** In ScamShield AI, a user in Lahore pastes "Aap ka JazzCash account block ho gaya hai. Foran apna PIN is number par bhejein." with language `ur`. The endpoint validates the text length, checks the user's daily quota, sends the message inside `<message>` tags with the system prompt, and receives `{"verdict": "scam", "confidence": 0.96, "reasons": [...], "explanation": "..."}` with the explanation in Urdu script. Because the output is a Pydantic model, a malformed answer can never reach the Flutter app.
 
 > **In one line:** Create one `AsyncOpenAI` client in the lifespan, wrap it in a service with a Pydantic output model, and inject it with `Depends` so endpoints stay small and tests can fake it.
 
-> **Looking ahead:** Anthropic introduced the **Model Context Protocol** (MCP) in late 2024 as an open standard for letting AI models call tools and read data from outside services. OpenAI, Google and many developer tools have since added support for it, and Python libraries such as FastMCP let you build an MCP server from type-hinted functions, in a style very close to FastAPI. Expect many backends to offer an MCP interface for AI agents next to their REST API for apps. The same rules will likely apply to both: validated inputs, authentication and clear schemas. What to learn now: Pydantic models, OpenAPI schemas and dependency injection, because the agent tools in Chapter 42 are built on the same ideas.
+> **Looking ahead:** Anthropic introduced the **Model Context Protocol** (MCP) in late 2024 as an open standard for letting AI models call tools and read data from outside services. OpenAI, Google and many developer tools have since added support for it, and Python libraries such as FastMCP let you build an MCP server from type-hinted functions, in a style very close to FastAPI. Expect many backends to offer an MCP interface for AI agents next to their REST API for apps. The same rules will likely apply to both: validated inputs, authentication and clear schemas. What to learn now: Pydantic models, OpenAPI schemas and dependency injection, because the agent tools in Volume 2, Chapter 8 are built on the same ideas.
 
 ## 26.27 Putting it all together: the ScamShield AI backend
 
@@ -3248,7 +3248,7 @@ These tests use the `client` fixture from section 26.24 plus a `get_db` override
 
 > **Real-world example:** The Flutter ScamShield AI app stores the JWT in `flutter_secure_storage`, adds it in a Dio interceptor (Chapter 20), and shows the `explanation` field directly to the user in Urdu or English. A 429 response shows "You have used today's free scans"; a 503 shows a retry button. The Next.js admin dashboard reads `/scans/stats`, using TypeScript types generated from `/openapi.json`.
 
-> **Real-world example:** The same structure fits a Pillpoint feature. A small FastAPI service could expose `/medicines/search` with fuzzy matching and, later, a RAG endpoint over medicine leaflets (Chapter 41). The NestJS backend stays the main API, and calls the Python service over HTTP for AI features only.
+> **Real-world example:** The same structure fits a Pillpoint feature. A small FastAPI service could expose `/medicines/search` with fuzzy matching and, later, a RAG endpoint over medicine leaflets (Volume 2, Chapter 7). The NestJS backend stays the main API, and calls the Python service over HTTP for AI features only.
 
 > **In one line:** A production FastAPI service is settings, a database session dependency, an auth dependency, thin routers, services with the business rules, and one shared AI client, all wired together in `main.py`.
 

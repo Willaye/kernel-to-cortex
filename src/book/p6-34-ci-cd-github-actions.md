@@ -1837,7 +1837,7 @@ def test_rejects_empty_text():
 
 If you prefer plain pip, replace the uv steps with `actions/setup-python@v7` (`python-version-file: .python-version`, `cache: pip`) and `pip install -r requirements.txt -r requirements-dev.txt`.
 
-> **Common mistake:** Calling the real OpenAI API from CI tests "to make sure it works". Every pull request then costs money, tests fail when the API is slow or rate-limited, model answers change over time, and your API key has to be a secret available to the test job. Mock the model in unit tests. Check real model behaviour with a separate, scheduled **evaluation** workflow that has its own small budget (Chapter 43).
+> **Common mistake:** Calling the real OpenAI API from CI tests "to make sure it works". Every pull request then costs money, tests fail when the API is slow or rate-limited, model answers change over time, and your API key has to be a secret available to the test job. Mock the model in unit tests. Check real model behaviour with a separate, scheduled **evaluation** workflow that has its own small budget (Volume 2, Chapter 9).
 
 > **Real-world example:** ScamShield AI's prompt and Urdu/English examples live in the repository. A scheduled workflow runs every Monday: it sends 50 labelled messages from a fixed evaluation set to the real model, compares the verdicts with the labels, writes precision and recall to the step summary, and fails if recall drops below the agreed threshold. Normal pull request CI never touches the API.
 

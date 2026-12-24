@@ -71,7 +71,7 @@ Good documentation sites separate four kinds of pages, a structure described by 
 
 > **Tip:** Keep a personal **"today I learned"** file. When you finally find the answer to a confusing problem, write two lines: the symptom and the fix. Within a year it becomes your most useful reference, and it is excellent raw material for teaching content.
 
-> **Common mistake:** Trusting an AI assistant's answer about a fast-moving tool without checking it. AI tools are very useful for explanations and drafts, but they are often trained on older versions and can invent options that do not exist. Treat their output like a blog post from an unknown author: check it against the official docs and test it before relying on it (Chapter 71).
+> **Common mistake:** Trusting an AI assistant's answer about a fast-moving tool without checking it. AI tools are very useful for explanations and drafts, but they are often trained on older versions and can invent options that do not exist. Treat their output like a blog post from an unknown author: check it against the official docs and test it before relying on it (Chapter 61).
 
 > **In one line:** Check your version, go to the official source, pick the right kind of page, and confirm with a tiny experiment.
 
@@ -1722,7 +1722,7 @@ A useful career shape is the **T**: broad, working knowledge across the whole st
 
 - **Real-time and mobile systems** (NOX: Flutter, Socket.IO, GPS, background location).
 - **Location-based backends** (BloodBridge and Pillpoint: PostGIS, geospatial queries, notifications).
-- **AI engineering** (ScamShield AI: LLM APIs, prompt design, RAG and evaluation, Part VII).
+- **AI engineering** (ScamShield AI: LLM APIs, prompt design, RAG and evaluation, Volume 2).
 
 ### Paths for a full-stack developer
 
@@ -1739,7 +1739,7 @@ Many careers combine these over time: for example, a few years in a product team
 
 > **In one line:** Career levels grow by scope and influence, not by years; build broad full-stack skills and one or two deep specialities that match the work you enjoy.
 
-> **Looking ahead:** AI tools now handle a lot of the routine coding that junior developers used to learn on, and many companies are already rethinking how many entry-level roles they hire for. Expect employers to look harder for people who can own a feature end to end: understand the requirement, check generated code, test it, deploy it and explain the trade-offs. Expect "AI engineer", meaning someone who builds products on top of models, to keep growing as a path for full-stack developers, which is the path Part VII of this book follows. What to learn now: build the habits in this chapter, because judgement, testing, review and clear communication are the parts of the job that tools do not replace.
+> **Looking ahead:** AI tools now handle a lot of the routine coding that junior developers used to learn on, and many companies are already rethinking how many entry-level roles they hire for. Expect employers to look harder for people who can own a feature end to end: understand the requirement, check generated code, test it, deploy it and explain the trade-offs. Expect "AI engineer", meaning someone who builds products on top of models, to keep growing as a path for full-stack developers, which is the path Volume 2 of this series follows. What to learn now: build the habits in this chapter, because judgement, testing, review and clear communication are the parts of the job that tools do not replace.
 
 ## 10.22 Keeping learning and building a portfolio
 

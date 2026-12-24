@@ -4,6 +4,8 @@ Most programming material teaches you *how* to type something. This series also 
 
 This book covers the complete modern stack, from the smallest building blocks to professional-level practice. Every example uses the real tools of this stack: **TypeScript, Dart, Python and SQL**, with Flutter, NestJS, Next.js, FastAPI and PostgreSQL.
 
+*Kernel to Cortex* comes in two volumes. This is Volume 1, *Full-Stack Engineering*: it starts at the kernel, with how computers and the internet work, and builds up to complete, tested and deployed products. Volume 2, *AI Engineering*, continues to the cortex: Python for AI, the maths, machine learning, deep learning, large language models, RAG, agents and fine-tuning. When this book mentions an AI chapter, it writes the volume first, for example "Volume 2, Chapter 7".
+
 ## The parts of this book
 
 | Part | Title | What it covers |
@@ -14,7 +16,11 @@ This book covers the complete modern stack, from the smallest building blocks to
 | IV | Backend Engineering | Node.js, Express, NestJS, REST, authentication, WebSockets and Socket.IO, Python, FastAPI |
 | V | Database Engineering | SQL, PostgreSQL, MySQL, MongoDB, Prisma |
 | VI | Tools and DevOps | Git and GitHub, Linux, Docker, CI/CD, deployment |
-| VII | AI Engineering | Machine learning, deep learning, LLMs, RAG, agents, fine-tuning, deployment |
+| VII | Modern Databases | Redis, SQLite, Firestore, DynamoDB, Cassandra, Elasticsearch, ClickHouse, Neo4j, time-series and distributed SQL |
+| VIII | Testing and Quality | Unit, integration, end-to-end and load testing across the stack |
+| IX | Revision Notes | Short revision chapters for interviews and quick review |
+| X | Modern Languages and Frameworks | Vue, Angular, Svelte, Django, Java, Kotlin, Swift, C#, Go, Rust, C++, PHP and more |
+| XI | Your Next Steps | AI tools for engineers, freelancing and a learning roadmap |
 
 ## How each chapter is organised
 

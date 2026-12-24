@@ -1,4 +1,6 @@
-# Style guide for "Full-Stack & AI Engineering" by Syeda Willaye Haider
+# Style guide for "Kernel to Cortex" by Syeda Willaye Haider
+
+This guide is shared by both volumes: Volume 1, *Full-Stack Engineering* (`src/book/`), and Volume 2, *AI Engineering* (`src/ai-book/`). Volume 2 adds a few rules of its own in `src/ai-book/STYLE.md`.
 
 Read this whole file, then read the three finished reference chapters before writing anything:
 
@@ -87,7 +89,7 @@ Each chapter should be roughly **900–1,300 lines of Markdown** (about 25–40 
 - Be correct. Only state dates, names, version numbers and statistics you are confident about. If you are unsure of an exact year, describe the history without the year.
 - For fast-moving tools (Next.js, NestJS, Flutter, Prisma, Tailwind, OpenAI API, LangChain, etc.), use current stable APIs and syntax. If you have a web search tool, check anything version-specific. Prefer commands like `npx create-next-app@latest` over pinning versions. Do not invent API methods or flags.
 - Code must be correct and runnable as written (imports included).
-- Cross-reference other chapters by number and title when helpful, e.g. "(Chapter 31, Prisma ORM)". Use the chapter plan in `PLAN.md`.
+- Cross-reference other chapters by number and title when helpful, e.g. "(Chapter 31, Prisma ORM)". Use the chapter plan in `PLAN.md`. A chapter in the other volume is written with the volume first: "(Volume 2, Chapter 7, Embeddings, Vector Databases and RAG)".
 
 ## Writing the file
 
@@ -95,7 +97,7 @@ Each chapter should be roughly **900–1,300 lines of Markdown** (about 25–40 
 - Do not modify any other file. Do not run the PDF build.
 - When finished, reply with: the file path(s), the line count of each file (run `wc -l`), and a one-paragraph summary of what each chapter covers.
 
-## Additions for chapters 44 and later (Parts VIII to XIII)
+## Additions for later chapters (Volume 1 Chapters 36 and later, and all of Volume 2)
 
 ### Simple vocabulary
 
@@ -123,7 +125,7 @@ Describe how such an app *could* use the idea. Never claim that a named company 
 - 5 or more `Real-world example` boxes (see above)
 - the usual Difference, Common mistake and In one line boxes
 
-### Revision Notes chapters (Part XI)
+### Revision Notes chapters (Volume 1, Part IX)
 
 These are short revision chapters, about 500 to 800 lines. They do not re-teach from zero. Structure:
 
@@ -133,7 +135,7 @@ These are short revision chapters, about 500 to 800 lines. They do not re-teach 
 - The 5 + 5 + 5 boxes still apply, but keep them short (3 to 5 sentences).
 - End with a one-page cheat sheet, then the usual Chapter summary, Key terms, Exercises (8 to 10) and Interview questions (10 to 15, because revision is for interviews).
 
-### Language and framework chapters (Part XII)
+### Language and framework chapters (Volume 1, Part X)
 
 These chapters may also use the code tags `java`, `kotlin`, `swift`, `csharp`, `go`, `rust`, `cpp`, `php`, `xml`, `toml`, `graphql`, `groovy`, `cmake`, `makefile` and `scss`. Use `html` for Vue, Svelte, Astro and Blade templates.
 

@@ -113,7 +113,7 @@ One WebSocket connection, many messages in both directions
 | **NOX** | Live GPS on the admin map, device online/offline, alerts, remote lock/unlock | Socket.IO, plus FCM to wake offline devices |
 | **BloodBridge** | Tell nearby donors about an urgent request, even when the app is closed | FCM push; optionally Socket.IO for "request accepted" in an open app |
 | **Pillpoint** | Stock counts changing while a pharmacist edits them | SSE or Socket.IO on the dashboard; plain REST for customers |
-| **ScamShield AI** | Stream the AI's explanation as it is generated | SSE (streaming responses, Chapter 40) |
+| **ScamShield AI** | Stream the AI's explanation as it is generated | SSE (streaming responses, Volume 2, Chapter 6) |
 | **Portfolio** | None; the contact form hands off to WhatsApp | No real-time needed |
 
 > **Key idea:** Real-time is a cost, not a default. A long-lived connection uses server memory, battery and complexity. Use it where users must see changes within a second or two, and use plain HTTP everywhere else.
@@ -2960,7 +2960,7 @@ You now know four ways to get data to a client without it asking. They are not c
 
 ### SSE in NestJS
 
-SSE is often the simplest correct answer when data flows only from the server, such as a Pillpoint stock feed for a pharmacy dashboard or streaming an AI response in ScamShield AI (Chapter 40).
+SSE is often the simplest correct answer when data flows only from the server, such as a Pillpoint stock feed for a pharmacy dashboard or streaming an AI response in ScamShield AI (Volume 2, Chapter 6).
 
 ```typescript
 // src/stock/stock-stream.controller.ts
@@ -2998,7 +2998,7 @@ data: {"pharmacyId":"p_12","medicineId":"m_3","quantity":41}
 
 ```
 
-> **Note:** `EventSource` cannot set an `Authorization` header either. For protected SSE streams, rely on a session cookie, or use `fetch()` with a streaming body reader (which can set headers), as Chapter 40 does for AI streaming.
+> **Note:** `EventSource` cannot set an `Authorization` header either. For protected SSE streams, rely on a session cookie, or use `fetch()` with a streaming body reader (which can set headers), as Volume 2, Chapter 6 does for AI streaming.
 
 ### Choosing
 

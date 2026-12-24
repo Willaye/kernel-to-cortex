@@ -2207,7 +2207,7 @@ Every commit hash after the first affected commit changes. Teammates must re-clo
 - Add `.env*` (with `!.env.example`) to `.gitignore` before the first commit.
 - Turn on **secret scanning** and **push protection** (Settings → Code security). Push protection blocks a push that contains a recognised secret format, such as many API key and token formats.
 - Run a scanner such as gitleaks in a pre-commit hook or in CI.
-- Keep server secrets on the server: never put an OpenAI key in Flutter or in a `NEXT_PUBLIC_` variable (Chapter 40).
+- Keep server secrets on the server: never put an OpenAI key in Flutter or in a `NEXT_PUBLIC_` variable (Volume 2, Chapter 6).
 
 > **Common mistake:** Making a new commit that deletes the key from the file and thinking the problem is solved. The key is still in the previous commit, visible to anyone who runs `git log -p` or browses history on GitHub. Deleting it in a new commit hides it only from the current version.
 
@@ -2248,7 +2248,7 @@ To move files that were already committed normally into LFS (this rewrites histo
 git lfs migrate import --include="*.psd,*.onnx" --everything
 ```
 
-> **Note:** GitHub gives each account a limited free LFS storage and bandwidth quota; beyond it you pay. For large ML models and datasets, dedicated storage (object storage such as S3 or R2, or the Hugging Face Hub, Chapter 39) is often better than LFS.
+> **Note:** GitHub gives each account a limited free LFS storage and bandwidth quota; beyond it you pay. For large ML models and datasets, dedicated storage (object storage such as S3 or R2, or the Hugging Face Hub, Volume 2, Chapter 5) is often better than LFS.
 
 > **Tip:** Many "large file" problems are really "this should not be in Git at all" problems. Build output, APKs, database dumps, `node_modules` and uploaded user images belong in `.gitignore`, CI artifacts, GitHub Releases or object storage, not in the repository.
 

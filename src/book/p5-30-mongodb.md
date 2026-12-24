@@ -2804,7 +2804,7 @@ MONGODB_URI=mongodb+srv://bloodbridge-api:LONG_PASSWORD@cluster0.abcd123.mongodb
 
 ### Atlas Vector Search, briefly
 
-In Part VII you will turn text into **embeddings** (lists of numbers that capture meaning) with the OpenAI API and search for similar items, the basis of retrieval-augmented generation (RAG). Atlas can store embeddings next to normal fields and search them:
+In Volume 2 you will turn text into **embeddings** (lists of numbers that capture meaning) with the OpenAI API and search for similar items, the basis of retrieval-augmented generation (RAG). Atlas can store embeddings next to normal fields and search them:
 
 ```javascript
 // Find the 5 past scam messages most similar to a new one (needs a vector index on "embedding")
@@ -2827,7 +2827,7 @@ db.scans.aggregate([
 
 > **In one line:** Atlas is managed MongoDB with backups, monitoring, search and vector search; secure it with a least-privilege user, a strict IP access list and a secret connection string.
 
-> **Looking ahead:** MongoDB has moved search and vector search closer to the core database, and it has started to make these features available outside Atlas for self-managed servers too. Expect more AI apps to keep embeddings next to the documents they describe, so one query can filter by normal fields and search by meaning together. Dedicated vector databases will likely remain for very large or specialised workloads. What to learn now: how embeddings and similarity search work (Chapter 41), and how to design a document so that its text, metadata and vector stay in sync.
+> **Looking ahead:** MongoDB has moved search and vector search closer to the core database, and it has started to make these features available outside Atlas for self-managed servers too. Expect more AI apps to keep embeddings next to the documents they describe, so one query can filter by normal fields and search by meaning together. Dedicated vector databases will likely remain for very large or specialised workloads. What to learn now: how embeddings and similarity search work (Volume 2, Chapter 7), and how to design a document so that its text, metadata and vector stay in sync.
 
 ## 30.24 Security, operations and backups
 

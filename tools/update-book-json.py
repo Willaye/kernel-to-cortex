@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
-"""Rebuild the chapter list in src/book/book.json from the files that exist."""
-import json, re, pathlib
-book = pathlib.Path(__file__).resolve().parent.parent / "src" / "book"
+"""Rebuild the chapter list in <book dir>/book.json from the files that exist.
+
+Usage: update-book-json.py [BOOK_DIR]   (default: src/book)
+"""
+import json, re, sys, pathlib
+book = pathlib.Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else pathlib.Path(__file__).resolve().parent.parent / "src" / "book"
 cfg = json.loads((book / "book.json").read_text())
 def key(name):
     m = re.match(r"p(\d+)-(\d+)-", name)

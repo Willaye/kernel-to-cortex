@@ -1,3 +1,3 @@
-# Part XI: Revision Notes
+# Part XI: Your Next Steps
 
-Short notes for quick review and interview preparation, one chapter per language and topic.
+AI tools for engineers, your learning roadmap and the reference appendices.

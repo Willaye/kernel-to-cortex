@@ -1512,7 +1512,7 @@ console.log(g.shortestHops("Sara", "Nobody"));   // null
 | Build systems and CI pipelines | Tasks | "must run before" (a DAG) | What can run in parallel? |
 | Git history | Commits | Parent links (a DAG) | Merge base of two branches |
 | Database foreign keys | Tables | References | Order to create or delete tables |
-| Knowledge graphs, GraphRAG | Entities | Relationships | Multi-step questions (Chapter 41) |
+| Knowledge graphs, GraphRAG | Entities | Relationships | Multi-step questions (Volume 2, Chapter 7) |
 
 > **Real-world example:** In **NOX**, an organisation has regions, regions have teams, and teams have devices, which is a tree. But supervisors can watch several teams, and devices can be shared between teams, which turns it into a graph. Answering "which supervisors must receive this device's alert?" is a traversal from the device vertex along "watched by" edges, with a visited set so that a supervisor reachable two ways is alerted once.
 
@@ -1520,7 +1520,7 @@ console.log(g.shortestHops("Sara", "Nobody"));   // null
 
 > **In one line:** A graph is vertices joined by edges, usually stored as adjacency lists, and it models anything defined by relationships: roads, friendships, dependencies and routes.
 
-> **Looking ahead:** Graphs are becoming central to AI search. The **HNSW** index (Hierarchical Navigable Small World), described by Yury Malkov and Dmitry Yashunin around 2016, stores vectors as points in a layered graph where each point links to its near neighbours, and a search hops from point to point toward the query. pgvector, which you will use for RAG in Part VII, supports HNSW indexes, as do most vector databases. Expect graph-based indexes like this to become as ordinary as B-tree indexes for apps that search by meaning. What to learn now: adjacency lists and graph traversal from this section, because they explain why these indexes are fast and why their answers are approximate.
+> **Looking ahead:** Graphs are becoming central to AI search. The **HNSW** index (Hierarchical Navigable Small World), described by Yury Malkov and Dmitry Yashunin around 2016, stores vectors as points in a layered graph where each point links to its near neighbours, and a search hops from point to point toward the query. pgvector, which you will use for RAG in Volume 2 (AI Engineering), supports HNSW indexes, as do most vector databases. Expect graph-based indexes like this to become as ordinary as B-tree indexes for apps that search by meaning. What to learn now: adjacency lists and graph traversal from this section, because they explain why these indexes are fast and why their answers are approximate.
 
 ## 6.16 Spatial structures for location apps
 

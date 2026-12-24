@@ -1,3 +1,3 @@
-# Part IX: Modern Databases
+# Part IX: Revision Notes
 
-Key-value, embedded, document, wide-column, search, analytics, graph, time-series and distributed databases, and how to choose between them.
+Short notes for quick review and interview preparation, one chapter per language and topic.

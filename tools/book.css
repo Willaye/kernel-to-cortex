@@ -15,6 +15,7 @@ h1, h2, h3, h4, .cover, .toc, th, .box-title, .chap-label, .part-label { font-fa
 .cover .series { text-transform: uppercase; letter-spacing: 4pt; font-size: 10pt; color: #ffd43b; }
 .cover .rule { width: 70mm; height: 5px; border-radius: 3px; background: var(--rainbow); margin: 10mm 0; }
 .cover .title { font-size: 36pt; font-weight: bold; line-height: 1.15; margin: 6mm 0; }
+.cover .volume { font-size: 17pt; font-weight: bold; color: #ffd43b; margin: 0 0 6mm; }
 .cover .sub { font-size: 12.5pt; max-width: 130mm; color: #e5dbff; line-height: 1.5; }
 .cover .author { font-size: 15pt; letter-spacing: 1pt; color: #ffdeeb; }
 .cover .byline { margin-top: 12mm; font-size: 11pt; font-style: italic; letter-spacing: 1pt; color: #ffd43b; }

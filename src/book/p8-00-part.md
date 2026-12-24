@@ -1,3 +1,3 @@
-# Part VIII: Data Science and AI from A to Z
+# Part VIII: Testing and Quality
 
-Working with data, statistics and every major family of AI, machine learning and deep learning techniques in one place.
+Every kind of software test, the tools for each stack, and how to keep a test suite fast and trustworthy.

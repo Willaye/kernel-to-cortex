@@ -261,7 +261,7 @@ Optimised for **timestamped measurements** that arrive in order and are queried 
 They store **embeddings**: lists of numbers (vectors) produced by AI models that capture the meaning of a text or image. The main query is "find the vectors most similar to this one" (nearest-neighbour search).
 
 - **Examples:** pgvector (PostgreSQL extension), Pinecone, Qdrant, Weaviate, Chroma, Milvus.
-- **Best for:** semantic search and Retrieval-Augmented Generation (Chapter 41), recommendations, finding duplicate images or messages.
+- **Best for:** semantic search and Retrieval-Augmented Generation (Volume 2, Chapter 7), recommendations, finding duplicate images or messages.
 
 ### Search engines
 
@@ -289,7 +289,7 @@ Built around an **inverted index**: for each word, the list of documents contain
 
 > **Real-world example:** **NOX** uses more than one store, each for what it does best. PostgreSQL holds users, organisations, devices and alerts, because those need relationships and correctness. GPS points arrive every few seconds from every device, so they suit a time-series layout (a partitioned PostgreSQL table or TimescaleDB). Redis holds each device's *latest* position and online status for the live map, and Socket.IO uses Redis to share events between API instances. If Redis is wiped, NOX rebuilds the latest positions from PostgreSQL within seconds.
 
-> **Real-world example:** **ScamShield AI** stores users and scan history in PostgreSQL. To find "messages similar to this new one" it stores an embedding for each known scam message in a `vector` column using pgvector, so the same database answers both normal queries and similarity searches. You will build this in Chapter 41.
+> **Real-world example:** **ScamShield AI** stores users and scan history in PostgreSQL. To find "messages similar to this new one" it stores an embedding for each known scam message in a `vector` column using pgvector, so the same database answers both normal queries and similarity searches. You will build this in Volume 2, Chapter 7.
 
 > **Tip:** The professional default is "**PostgreSQL first**". It is relational, strongly consistent, free, runs everywhere, and with `jsonb`, PostGIS, full-text search, TimescaleDB and pgvector it covers document, geospatial, search, time-series and vector needs well enough for most products. Add a specialised store only when you have measured a real need.
 

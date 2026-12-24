@@ -337,7 +337,7 @@ Remember how Next.js treats variables (Chapter 17, Next.js):
 
 > **Common mistake:** Changing an environment variable in the Vercel dashboard and expecting the live site to use it. Environment variables are read when a deployment is **built** (and `NEXT_PUBLIC_` values are baked into the bundle). The fix is to **redeploy** after changing a variable: open the latest deployment and choose **Redeploy**, or push a new commit.
 
-> **Warning:** Never put a secret in a `NEXT_PUBLIC_` variable. `NEXT_PUBLIC_OPENAI_API_KEY` ends up in every visitor's browser, and someone will find it and spend your money. Keep secret keys in normal variables and call the external API from a Route Handler or Server Action, as Chapter 40 (Prompt Engineering and Building with LLM APIs) shows for ScamShield AI.
+> **Warning:** Never put a secret in a `NEXT_PUBLIC_` variable. `NEXT_PUBLIC_OPENAI_API_KEY` ends up in every visitor's browser, and someone will find it and spend your money. Keep secret keys in normal variables and call the external API from a Route Handler or Server Action, as Volume 2, Chapter 6 (Prompt Engineering and Building with LLM APIs) shows for ScamShield AI.
 
 ### Preview deployments
 
@@ -639,7 +639,7 @@ A **managed database** is a database server that a provider runs for you. You ge
 - **Connection limits**: small plans allow only a limited number of simultaneous connections.
 - **Connection pooling**: is a pooler such as PgBouncer included?
 - **High availability**: is there a standby copy that takes over automatically if the main server fails?
-- **Extensions**: does it support PostGIS (for BloodBridge's 10 km radius search) and pgvector (Chapter 41)?
+- **Extensions**: does it support PostGIS (for BloodBridge's 10 km radius search) and pgvector (Volume 2, Chapter 7)?
 - **Data location**: some clients and laws require data to stay in a particular country or region.
 
 ### Connection strings and SSL
@@ -2392,7 +2392,7 @@ Cloud bills grow quietly. A forgotten test database, a log level left on `debug`
 | **Logs and metrics** | Billed per GB stored and ingested | Log at `info` in production, sample traces, set retention periods |
 | **Serverless at scale** | Cheap per call, expensive at millions of calls | Cache responses; watch invocation counts |
 | **NAT gateways and load balancers** (big clouds) | Hourly fees plus per-GB data processing | Learn the pricing before you add them |
-| **Third-party APIs** | OpenAI, Google Maps and SMS are billed per use | Set hard usage limits and budget alerts in each dashboard (Chapter 40) |
+| **Third-party APIs** | OpenAI, Google Maps and SMS are billed per use | Set hard usage limits and budget alerts in each dashboard (Volume 2, Chapter 6) |
 
 ### Habits that save money
 

@@ -2039,7 +2039,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
 }
 ```
 
-> **Real-world example:** **ScamShield AI** lets users screenshot a suspicious WhatsApp message and pick it with `image_picker` from the gallery. The Flutter app resizes it to a maximum width of 1280 px and uploads it to the FastAPI backend, which sends the image to the OpenAI API for a verdict in Urdu or English (Chapter 40). No camera permission is needed at all.
+> **Real-world example:** **ScamShield AI** lets users screenshot a suspicious WhatsApp message and pick it with `image_picker` from the gallery. The Flutter app resizes it to a maximum width of 1280 px and uploads it to the FastAPI backend, which sends the image to the OpenAI API for a verdict in Urdu or English (Volume 2, Chapter 6). No camera permission is needed at all.
 
 > **In one line:** Use `image_picker` to get photos from the system camera or picker with resizing, and the `camera` package only when you need a live preview in your own UI.
 
@@ -2723,7 +2723,7 @@ Future<void> initFirebase() => Firebase.initializeApp(
     );
 ```
 
-> **Warning:** `--dart-define` values are compiled into the app and can be read by anyone who unpacks it. Use them for URLs, flavor names and public keys only. Never put a server secret, a database password or an OpenAI API key in a mobile app in any form; call your own backend instead (Chapter 40).
+> **Warning:** `--dart-define` values are compiled into the app and can be read by anyone who unpacks it. Use them for URLs, flavor names and public keys only. Never put a server secret, a database password or an OpenAI API key in a mobile app in any form; call your own backend instead (Volume 2, Chapter 6).
 
 > **Real-world example:** **NOX** has three flavors. `dev` points at a local NestJS server, uses the `nox-dev` Firebase project and shows an orange icon. `staging` points at the staging API and goes to testers through Firebase App Distribution. `prod` is the only flavor uploaded to Google Play. Because the application IDs differ, a tester can keep the real NOX app and the staging build on the same phone without mixing data.
 

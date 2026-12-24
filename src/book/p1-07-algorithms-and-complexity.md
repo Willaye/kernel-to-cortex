@@ -1619,7 +1619,7 @@ LIMIT 20;
 
 > **In one line:** Use Haversine for distance on a sphere, filter with a cheap bounding box first, and let a spatial index in the database do the searching.
 
-> **Looking ahead:** The "find the nearest" problem you just solved for donors is now everywhere in AI. Search with embeddings (Chapter 41) asks for the nearest vectors among millions, each with hundreds of dimensions instead of two. Exact search is too slow at that size, so tools such as pgvector use **approximate** nearest neighbour indexes like HNSW, which accept a small chance of missing the true nearest item in exchange for huge speed-ups. Expect more applications to mix both kinds of search, for example "nearest donors within 10 km whose notes match this request". What to learn now: understand the trade-off between exact and approximate answers, and learn how a bounding-box filter and an index work together, because the same ideas carry over.
+> **Looking ahead:** The "find the nearest" problem you just solved for donors is now everywhere in AI. Search with embeddings (Volume 2, Chapter 7) asks for the nearest vectors among millions, each with hundreds of dimensions instead of two. Exact search is too slow at that size, so tools such as pgvector use **approximate** nearest neighbour indexes like HNSW, which accept a small chance of missing the true nearest item in exchange for huge speed-ups. Expect more applications to mix both kinds of search, for example "nearest donors within 10 km whose notes match this request". What to learn now: understand the trade-off between exact and approximate answers, and learn how a bounding-box filter and an index work together, because the same ideas carry over.
 
 ## 7.15 String algorithms: the basics
 

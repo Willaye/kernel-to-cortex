@@ -2195,7 +2195,7 @@ The older `uuid-ossp` extension (`uuid_generate_v4()`) is no longer needed for r
 
 ### pgvector: a preview
 
-`pgvector` adds a `vector` type and nearest-neighbour search over **embeddings**, lists of numbers that represent meaning (Chapter 41, Embeddings, Vector Databases and RAG).
+`pgvector` adds a `vector` type and nearest-neighbour search over **embeddings**, lists of numbers that represent meaning (Volume 2, Chapter 7, Embeddings, Vector Databases and RAG).
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS vector;
@@ -2218,7 +2218,7 @@ FROM scam_examples ORDER BY embedding <=> $1 LIMIT 5;
 
 > **In one line:** Extensions turn PostgreSQL into a geospatial, fuzzy-search and vector database, so many apps never need a second database.
 
-> **Looking ahead:** pgvector has become one of the most widely offered PostgreSQL extensions, and most managed PostgreSQL services now include it. Its index types and filtering have improved quickly, and other extensions compete with it on speed. Expect PostgreSQL to stay the default choice for vector search in small and medium AI apps, with dedicated vector databases kept for very large collections. What to learn now: how embeddings, distance operators and approximate indexes work, which Chapter 41 covers, and how to combine a vector search with normal `WHERE` filters in one query.
+> **Looking ahead:** pgvector has become one of the most widely offered PostgreSQL extensions, and most managed PostgreSQL services now include it. Its index types and filtering have improved quickly, and other extensions compete with it on speed. Expect PostgreSQL to stay the default choice for vector search in small and medium AI apps, with dedicated vector databases kept for very large collections. What to learn now: how embeddings, distance operators and approximate indexes work, which Volume 2, Chapter 7 covers, and how to combine a vector search with normal `WHERE` filters in one query.
 
 ## 29.15 Full-text search
 

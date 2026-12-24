@@ -2033,7 +2033,7 @@ export const env = parsed.data;   // env.PORT: number, env.DATABASE_URL: string
 
 > **Difference:** **A TypeScript type vs a Zod schema.** A type exists only at compile time, costs nothing at runtime, and checks your own code. A schema exists at runtime, costs a little CPU, and checks data that comes from outside. You need both; with Zod you write the schema and get the type for free.
 
-> **Tip:** The OpenAI SDKs accept Zod schemas for **structured outputs**, so the model's JSON reply is validated and typed with the same tool (Chapter 40). ScamShield AI can describe its verdict as `z.object({ verdict: z.enum(["scam", "safe", "unsure"]), reasons: z.array(z.string()) })` and get a typed object back.
+> **Tip:** The OpenAI SDKs accept Zod schemas for **structured outputs**, so the model's JSON reply is validated and typed with the same tool (Volume 2, Chapter 6). ScamShield AI can describe its verdict as `z.object({ verdict: z.enum(["scam", "safe", "unsure"]), reasons: z.array(z.string()) })` and get a typed object back.
 
 > **In one line:** Zod is the runtime guard at the door: write one schema, validate untrusted data with `parse` or `safeParse`, and get the TypeScript type with `z.infer`.
 

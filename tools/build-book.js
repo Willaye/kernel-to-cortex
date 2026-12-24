@@ -1,5 +1,5 @@
 // Usage: node build-book.js <bookDir> <outputPdf>
-// bookDir contains book.json { series, number, title, subtitle, author, year, chapters: [...] }
+// bookDir contains book.json { series, volume?, title, subtitle, author, year, chapters: [...] }
 const fs = require("fs");
 const path = require("path");
 const { Marked } = require("marked");
@@ -9,6 +9,8 @@ const puppeteer = require("puppeteer-core");
 const [bookDir, outPdf] = process.argv.slice(2);
 const meta = JSON.parse(fs.readFileSync(path.join(bookDir, "book.json"), "utf8"));
 
+// "Kernel to Cortex, Volume 2: AI Engineering" when book.json has a volume
+const fullTitle = meta.volume ? `${meta.title}, ${meta.volume}` : meta.title;
 const slug = (s) => s.toLowerCase().replace(/<[^>]+>/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const toc = [];
 
@@ -63,7 +65,7 @@ const marked = new Marked({
 // One huge HTML page is too big for Chrome to print, so the book is built in pieces.
 const css = fs.readFileSync(path.join(__dirname, "book.css"), "utf8");
 const hlcss = fs.readFileSync(require.resolve("highlight.js/styles/github.css"), "utf8");
-const doc = (body) => `<!doctype html><html><head><meta charset="utf-8"><title>${meta.title}</title>
+const doc = (body) => `<!doctype html><html><head><meta charset="utf-8"><title>${fullTitle}</title>
 <style>${hlcss}\n${css}</style></head><body>${body}</body></html>`;
 const esc = (s) => s.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
 
@@ -74,7 +76,7 @@ const parts = meta.chapters.map((f) => {
 });
 
 const copyrightHtml = `<section class="copyright">
-  <p><strong>${meta.title}</strong><br>${meta.series}</p>
+  <p><strong>${fullTitle}</strong><br>${meta.series}</p>
   <p>Written and published by ${meta.author}.</p>
   <p>© ${meta.year} ${meta.author}. All rights reserved. No part of this book may be reproduced without the written permission of the author.</p>
   <p>Edition 1.0, ${meta.year}</p>
@@ -94,6 +96,7 @@ const coverHtml = `<!doctype html><html><head><meta charset="utf-8"><style>${css
   <div class="series">${meta.series}</div>
   <div class="rule"></div>
   <div class="title">${meta.title}</div>
+  ${meta.volume ? `<div class="volume">${meta.volume}</div>` : ""}
   <div class="sub">${meta.subtitle}</div>
   <div class="byline">by</div>
   <div class="author">${meta.author}</div>
@@ -188,7 +191,7 @@ const TOC_CSS = `<style>.toc li { display: flex; gap: 6pt; } .toc li a { flex: 1
   const font = await out.embedFont(StandardFonts.Helvetica);
   const grey = rgb(0x77 / 255, 0x77 / 255, 0x77 / 255);
   const mm = 72 / 25.4;
-  const left = `${meta.author} · ${meta.title}`;
+  const left = `${meta.author} · ${fullTitle}`;
   out.getPages().forEach((pg, k) => {
     if (k === 0) return;
     const { width } = pg.getSize();
@@ -217,7 +220,7 @@ const TOC_CSS = `<style>.toc li { display: flex; gap: 6pt; } .toc li a { flex: 1
   out.catalog.set(PDFName.of("Outlines"), outlineRef);
   out.catalog.set(PDFName.of("PageMode"), PDFName.of("UseOutlines"));
 
-  out.setTitle(`${meta.title} | ${meta.author}`);
+  out.setTitle(`${fullTitle} | ${meta.author}`);
   out.setAuthor(meta.author);
   fs.writeFileSync(outPdf, await out.save());
   await browser.close();

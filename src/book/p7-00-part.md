@@ -1,3 +1,3 @@
-# Part VII: AI Engineering
+# Part VII: Modern Databases
 
-From the maths and machine learning basics to deep learning, large language models, RAG, agents, fine-tuning and shipping AI to production.
+Key-value, embedded, document, wide-column, search, analytics, graph, time-series and distributed databases, and how to choose between them.

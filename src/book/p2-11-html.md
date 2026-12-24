@@ -1351,7 +1351,7 @@ JavaScript can read and extend the built-in validation:
 
 `accept` only **filters the file picker**; users can still choose any file. On phones, `accept="image/*"` offers the camera and gallery, and adding `capture="environment"` opens the rear camera directly. The server must check the real file type and size: with `FileInterceptor` and file validators in NestJS (Chapter 24) or `UploadFile` in FastAPI (Chapter 26).
 
-> **Real-world example:** ScamShield AI's web version accepts a screenshot of a WhatsApp or SMS message. The form uses `multipart/form-data`, the FastAPI endpoint receives it as `UploadFile`, checks that it really is an image under a size limit, and sends it to the OpenAI API as an image input (Chapter 40). The HTML `accept="image/*"` is only there to make the phone show the gallery.
+> **Real-world example:** ScamShield AI's web version accepts a screenshot of a WhatsApp or SMS message. The form uses `multipart/form-data`, the FastAPI endpoint receives it as `UploadFile`, checks that it really is an image under a size limit, and sends it to the OpenAI API as an image input (Volume 2, Chapter 6). The HTML `accept="image/*"` is only there to make the phone show the gallery.
 
 ### Progress, meter and output
 

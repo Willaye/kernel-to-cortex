@@ -1,0 +1,27 @@
+{
+  "series": "The Willaye Haider Engineering Handbook",
+  "title": "Kernel to Cortex",
+  "volume": "Volume 2: AI Engineering",
+  "subtitle": "AI Engineering from First Principles: Python, maths, machine learning, deep learning, LLMs, RAG, agents, fine-tuning and data science, from zero to professional",
+  "author": "Syeda Willaye Haider",
+  "year": 2026,
+  "chapters": [
+    "00-preface.md",
+    "p1-00-part.md",
+    "p1-01-python-for-ai.md",
+    "p2-00-part.md",
+    "p2-02-ai-landscape-and-maths.md",
+    "p2-03-machine-learning-fundamentals.md",
+    "p2-04-deep-learning.md",
+    "p2-05-nlp-transformers-llms.md",
+    "p2-06-prompt-engineering-and-llm-apis.md",
+    "p2-07-embeddings-vector-databases-rag.md",
+    "p2-08-ai-agents.md",
+    "p2-09-fine-tuning-evaluation-and-deployment.md",
+    "p3-00-part.md",
+    "p3-10-data-science-and-statistics.md",
+    "p3-11-ai-ml-dl-a-to-z.md",
+    "a-01-dictionary.md",
+    "a-02-websites-and-references.md"
+  ]
+}

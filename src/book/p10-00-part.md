@@ -1,3 +1,3 @@
-# Part X: Testing and Quality
+# Part X: Modern Languages and Frameworks
 
-Every kind of software test, the tools for each stack, and how to keep a test suite fast and trustworthy.
+The other languages and frameworks used in industry today, each from the first program to a working project.
