@@ -1,6 +1,6 @@
 # Appendix A: A–Z Dictionary of AI Terms
 
-This dictionary collects the main terms from all 11 chapters in one place. Use it when you meet a word you have forgotten, when you revise for an interview, or when you prepare a lesson. Each row gives the term, a one-sentence meaning in plain English, a tiny example and the chapter numbers where the term is taught. Chapters after "Vol. 1:" are in Volume 1, *Full-Stack Engineering*. Read the meaning first, then go to the first chapter listed for the full story. Inside each letter, terms are sorted alphabetically and capital letters are ignored.
+This dictionary collects the main terms from all 12 chapters in one place. Use it when you meet a word you have forgotten, when you revise for an interview, or when you prepare a lesson. Each row gives the term, a one-sentence meaning in plain English, a tiny example and the chapter numbers where the term is taught. Chapters after "Vol. 1:" are in Volume 1, *Full-Stack Engineering*. Read the meaning first, then go to the first chapter listed for the full story. Inside each letter, terms are sorted alphabetically and capital letters are ignored.
 
 ## A
 
@@ -12,7 +12,7 @@ This dictionary collects the main terms from all 11 chapters in one place. Use i
 | Adapter | A small part that connects one interface to another, such as a Socket.IO Redis adapter or a LoRA adapter. | `io.adapter(createAdapter(pub, sub))` | 9; Vol. 1: 25, 50 |
 | Agent | An LLM program that decides which tools to call, in a loop, until it reaches a goal. | A support agent that looks up an order, then issues a refund | 8 |
 | Agent loop | The cycle of think, call a tool, read the result and repeat that every agent runs. | `while not done: step()` | 8 |
-| AI winter | A period when interest and funding in AI dropped after big promises failed. | The late 1970s and late 1980s | 2 |
+| AI winter | A period when interest and funding in AI dropped after big promises failed. | The late 1970s and late 1980s | 2, 12 |
 | ANN search | Approximate nearest neighbour search: finding similar vectors fast by giving up a little accuracy. | An HNSW index in pgvector | 7 |
 | Artificial intelligence | The field of making computers do tasks that normally need human thinking. | Scam message detection in ScamShield AI | 2 |
 | Attention | A mechanism that lets each token look at other tokens and decide which matter most. | Self-attention in a transformer | 4, 5 |
@@ -24,6 +24,7 @@ This dictionary collects the main terms from all 11 chapters in one place. Use i
 | Term | Simple meaning | Example | Chapter |
 |---|---|---|---|
 | Backpropagation | The method that sends the error backwards through a network to work out each weight's gradient. | `loss.backward()` | 2, 4 |
+| Backpropagation history | The story of backprop: Linnainmaa 1970, Werbos 1974, Rumelhart, Hinton and Williams 1986. | Solving XOR with a hidden layer | 12 |
 | Bag of words | Turning text into word counts and ignoring word order. | `CountVectorizer()` | 3 |
 | Base model | An LLM trained only to predict the next token, before instruction tuning. | `Llama-3-8B` without `-Instruct` | 5 |
 | Baseline | A simple first result that better models must beat. | Always predict "not scam" | 3; Vol. 1: 61 |
@@ -32,6 +33,7 @@ This dictionary collects the main terms from all 11 chapters in one place. Use i
 | Bayes' theorem | A rule for updating a probability when you see new evidence. | P(scam given "prize") | 2 |
 | Bias (neuron) | A learned number added to a neuron's sum before activation. | `y = w * x + b` | 4 |
 | Bias (statistical) | A model or sample that is wrong in the same direction again and again. | A survey that only asks app users | 3, 10 |
+| Bitter lesson | Sutton's 2019 essay: general search and learning beat built-in human knowledge over time. | AlphaGo beating hand-tuned Go programs | 12 |
 | BM25 | A classic ranking formula for keyword search. | Elasticsearch default scoring | 7; Vol. 1: 37 |
 | BPE | Byte pair encoding: a tokeniser that merges common character pairs into tokens. | "unhappy" becomes "un" + "happy" | 5 |
 | Broadcasting | NumPy stretching a smaller array to match a bigger one in maths. | `matrix + 1` | 2 |
@@ -53,9 +55,11 @@ This dictionary collects the main terms from all 11 chapters in one place. Use i
 | Classification | Predicting which category an input belongs to. | Scam or not scam | 3 |
 | Clustering | Grouping similar items without labels. | K-means on customer spending | 3 |
 | Collaborative filtering | Recommending items that similar users liked. | "People who ordered this also ordered" | 11 |
+| Combinatorial explosion | The very fast growth in possibilities as a problem gets bigger. | Search that works on puzzles but not on real problems | 12 |
 | Conditional probability | The chance of A given that B is known to be true. | P(fraud given new device) | 2 |
 | Confidence interval | A range that likely holds the true value. | 95% CI: 4.1 to 4.7 minutes | 10 |
 | Confusion matrix | A table of true and false positives and negatives. | 90 TP, 5 FP, 3 FN, 102 TN | 3 |
+| Connectionist AI | AI built from networks of simple units that learn their weights from data. | Perceptrons, neural networks, transformers | 12 |
 | Context window | The most tokens a model can read and write in one request. | 128k tokens | 5, 6 |
 | Continuous batching | An inference trick that adds new requests to a running batch at every step. | Used by vLLM | 9 |
 | Convolution | Sliding a small filter over an image to find patterns. | `nn.Conv2d(3, 16, 3)` | 4 |
@@ -70,6 +74,7 @@ This dictionary collects the main terms from all 11 chapters in one place. Use i
 
 | Term | Simple meaning | Example | Chapter |
 |---|---|---|---|
+| Dartmouth workshop | The 1956 summer meeting that named and started the field of AI. | McCarthy, Minsky, Rochester and Shannon's proposal | 12 |
 | Data augmentation | Making extra training examples by changing existing ones a little. | Flipping and cropping images | 4 |
 | Data drift | Real input data slowly changing away from the training data. | New scam wording appears | 3, 9 |
 | Data leakage | Information from the test set or the future sneaking into training. | Scaling before the split | 3 |
@@ -94,10 +99,12 @@ This dictionary collects the main terms from all 11 chapters in one place. Use i
 |---|---|---|---|
 | Early stopping | Stopping training when validation loss stops getting better. | `patience=3` | 4 |
 | EDA | Exploratory data analysis: looking at data with stats and charts before modelling. | `df.describe()` | 3, 10 |
+| ELIZA effect | Believing a program understands you because it reuses your own words. | Users confiding in the 1966 ELIZA chatbot | 12 |
 | Embedding | A list of numbers that captures the meaning of text, images or items. | `text-embedding-3-small` | 2, 4, 6, 7 |
 | Encoder-only model | A transformer that reads the whole input at once, like BERT. | Text classification | 5 |
 | Epoch | One full pass over the training data. | `for epoch in range(10):` | 2, 4 |
 | Eval | A test set and score used to check an AI system's answers. | 200 labelled scam messages | 6, 9; Vol. 1: 38 |
+| Expert system | A program that applies hand-written IF-THEN rules from specialists to a case. | MYCIN for blood infections, XCON for computer orders | 12 |
 
 ## F
 
@@ -108,6 +115,7 @@ This dictionary collects the main terms from all 11 chapters in one place. Use i
 | Feature | One input column a model learns from. | `distance_km` | 2, 3 |
 | Feature engineering | Creating useful input columns from raw data. | Hour of day from a timestamp | 3 |
 | Fine-tuning | Training an existing model further on your own data. | Tuning a model on Urdu scam texts | 9 |
+| Forward chaining | Firing every rule whose conditions are met until nothing new is added. | fever + stiff neck -> suspect meningitis | 12 |
 | Forward pass | Running input through a network to get a prediction. | `out = model(x)` | 4 |
 | Frontier model | One of the newest, most capable AI models. | Top models from OpenAI, Anthropic, Google | 2 |
 | Function calling | Letting an LLM ask your code to run a named function with JSON arguments. | `tools: [{ type: "function", ... }]` | 6, 8 |
@@ -138,6 +146,7 @@ This dictionary collects the main terms from all 11 chapters in one place. Use i
 | Handoff | One agent passing the conversation to another agent. | Triage agent to billing agent | 8 |
 | Hidden layer | A layer between a network's input and output. | `nn.Linear(128, 64)` | 4 |
 | HNSW | A graph-based index for fast nearest-neighbour vector search. | `USING hnsw (embedding vector_cosine_ops)` | 7 |
+| Hopfield network | A network that stores patterns as low-energy states and rebuilds them from parts. | Repairing a damaged letter T | 12 |
 | Human-in-the-loop | A person approves or checks an AI's action before it happens. | Approve refunds over Rs 5,000 | 8; Vol. 1: 61 |
 | Hybrid search | Combining keyword search and vector search. | BM25 + pgvector with RRF | 7 |
 | HyDE | Writing a fake answer first and searching with its embedding. | Better recall for short questions | 7 |
@@ -216,6 +225,7 @@ This dictionary collects the main terms from all 11 chapters in one place. Use i
 | Model card | A document that describes what a model does, its data and its limits. | Hugging Face `README.md` | 3, 9; Vol. 1: 61 |
 | Model registry | A store of model versions and their stage. | MLflow registry | 3, 9 |
 | Momentum | Keeping part of the last update to smooth gradient descent. | `SGD(momentum=0.9)` | 4 |
+| Moravec's paradox | Seeing and moving are harder for machines than abstract skills like chess. | Chess programs beat champions long before robots could fold laundry | 12 |
 | MRR | Mean reciprocal rank: scores how high the first right result appears. | 1st place = 1, 2nd = 0.5 | 7 |
 | Multi-head attention | Several attention heads looking at different patterns at once. | 8 heads | 5 |
 | Multimodal model | A model that handles more than one input type, such as text and images. | Reading a photo of a pill box | 5, 6 |
@@ -224,12 +234,13 @@ This dictionary collects the main terms from all 11 chapters in one place. Use i
 
 | Term | Simple meaning | Example | Chapter |
 |---|---|---|---|
+| `nn.Module` | The base class for PyTorch models and layers. | `class Net(nn.Module)` | 4 |
 | Naive Bayes | A simple probability classifier that treats features as independent. | Early spam filters | 3 |
 | ndarray | NumPy's fast multi-dimensional array. | `np.zeros((3, 3))` | 2 |
 | Neural network | Layers of connected neurons that learn from data. | `nn.Sequential(...)` | 4 |
+| Neuro-symbolic AI | Systems that combine neural networks with exact symbolic tools and rules. | An LLM that calls a SQL tool with a JSON schema | 12 |
 | Neuron | One unit that adds weighted inputs and applies an activation. | `relu(w·x + b)` | 4 |
 | NLP | Natural language processing: computers working with human language. | Translation, sentiment | 5 |
-| `nn.Module` | The base class for PyTorch models and layers. | `class Net(nn.Module)` | 4 |
 | Normal distribution | The bell-shaped curve many measurements follow. | Heights of adults | 10 |
 | Normalised vector | A vector scaled to length 1. | Needed for dot-product similarity | 7 |
 | Null hypothesis | The default claim that there is no effect. | "The new button changes nothing" | 10 |
@@ -242,7 +253,7 @@ This dictionary collects the main terms from all 11 chapters in one place. Use i
 | OCR | Optical character recognition: reading text from images. | Reading a prescription | 11 |
 | Ollama | A tool for running open LLMs on your own computer. | `ollama run llama3.2` | 5; Vol. 1: 61 |
 | One-hot encoding | Turning a category into columns of 0s and one 1. | `pd.get_dummies(df.city)` | 3 |
-| Open-weight model | A model whose weights you can download and run. | Llama, Mistral | 2, 5 |
+| Open-weight model | A model whose weights you can download and run. | Llama, Mistral | 2, 5, 12 |
 | OpenAI-compatible API | An API that copies OpenAI's request format so the same SDK works. | Ollama, Groq | 6; Vol. 1: 61 |
 | Optimiser | The algorithm that updates weights from gradients. | `torch.optim.Adam` | 4 |
 | Overfitting | A model that learns the training data too closely and fails on new data. | 99% train, 70% test | 3 |
@@ -261,7 +272,7 @@ This dictionary collects the main terms from all 11 chapters in one place. Use i
 | PCA | Principal component analysis: reducing many columns to a few main directions. | `PCA(n_components=2)` | 3 |
 | Peeking | Checking A/B results early and stopping when they look good. | Inflates false positives | 10 |
 | PEFT | Parameter-efficient fine-tuning: training only a small part of a model. | LoRA | 9 |
-| Perceptron | The simplest neural unit: weighted sum then a step function. | 1958 Rosenblatt model | 4 |
+| Perceptron | The simplest neural unit: weighted sum then a step function. | 1958 Rosenblatt model | 4, 12 |
 | pgvector | A PostgreSQL extension for storing and searching vectors. | `embedding vector(1536)` | 7 |
 | Pipeline | A chain of steps where each output feeds the next. | scikit-learn `Pipeline`, CI pipeline | 3; Vol. 1: 22, 34 |
 | Plan-and-execute | An agent writes a plan first, then runs each step. | Research agent | 8 |
@@ -297,7 +308,7 @@ This dictionary collects the main terms from all 11 chapters in one place. Use i
 | Rate limiting | Capping how many requests a client can make in a time window. | 100 requests per minute | 6; Vol. 1: 9, 22, 24 |
 | Re-ranking | Ordering search results again with a better, slower model. | Cohere Rerank | 7 |
 | ReAct | An agent pattern that mixes reasoning steps and tool actions. | Thought, Action, Observation | 8 |
-| Reasoning model | An LLM that thinks through steps before answering. | `reasoning: { effort: "high" }` | 6 |
+| Reasoning model | An LLM that thinks through steps before answering. | `reasoning: { effort: "high" }` | 6, 12 |
 | Recall | Of the real positives, how many the model found. | Caught 95 of 100 scams | 3 |
 | Recall@k | How often the right document is in the top k results. | Recall@5 = 0.9 | 7 |
 | Redaction | Removing private data before logging or sending it. | Mask phone numbers | 9 |
@@ -345,6 +356,7 @@ This dictionary collects the main terms from all 11 chapters in one place. Use i
 | Subword tokenisation | Splitting words into common pieces. | BPE, WordPiece | 5 |
 | Supervised learning | Learning from examples that have correct labels. | Scam or not scam | 2, 3 |
 | SVM | Support vector machine: a classifier that finds the widest gap between classes. | `SVC()` | 3 |
+| Symbolic AI | AI built from rules and symbols that people write; also called GOFAI. | A logic program that proves theorems | 12 |
 
 ## T
 
@@ -366,6 +378,7 @@ This dictionary collects the main terms from all 11 chapters in one place. Use i
 | Training set | The data a model learns from. | 70% of rows | 3 |
 | Transfer learning | Starting from a model trained on one task to learn another. | Fine-tune ResNet for X-rays | 4 |
 | Transformer | The neural network design built on attention used by modern LLMs. | GPT, BERT | 2, 5 |
+| Turing test | Turing's 1950 imitation game: can a judge tell a machine from a human by text? | A five-minute text chat with a hidden partner | 2, 12 |
 | Type I / Type II error | A false positive versus a false negative. | Flagging a real message as scam | 10 |
 
 ## U

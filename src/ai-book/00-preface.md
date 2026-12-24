@@ -8,7 +8,7 @@ Like Volume 1, this book teaches *why* each idea exists, *what problem* it was c
 
 You do not need any AI or machine learning experience. You need to be comfortable using a computer and willing to type code. Part I teaches the Python you need, so you can start here even if you have never written Python before.
 
-Some chapters connect AI code to a backend, a database or a deployment. When they do, they point to the full explanation in Volume 1, for example "(Volume 1, Chapter 26)" for FastAPI or "(Volume 1, Chapter 33)" for Docker. You can read this book on its own and open Volume 1 only when you want the detail.
+Some chapters connect AI code to a backend, a database or a deployment. When they do, they point to the full explanation in Volume 1, for example "(Volume 1, Chapter 26)" for FastAPI or "(Volume 1, Chapter 33)" for Docker. You can read this book on its own and open Volume 1 only when you want the detail. Part IV, the history of AI, can be read first as an introduction or last as a way to tie the other chapters together.
 
 ## The parts of this book
 
@@ -17,6 +17,7 @@ Some chapters connect AI code to a backend, a database or a deployment. When the
 | I | Python for AI | Installing Python, uv and virtual environments, JupyterLab, and the Python language for AI work |
 | II | AI Engineering | The maths with NumPy, machine learning, deep learning with PyTorch, transformers and LLMs, LLM APIs, embeddings and RAG, agents, fine-tuning, evaluation and deployment |
 | III | Data Science and AI from A to Z | pandas, Polars, DuckDB, charts, statistics and A/B tests, then every major family of ML and deep learning techniques in one map |
+| IV | The Story of AI | The history of AI from the first artificial neuron in 1943 to the AI agents of 2026, with the lessons each era teaches |
 | Appendices | Dictionary and references | An A–Z dictionary of AI terms, and websites, papers and books for further study |
 
 ## How each chapter is organised

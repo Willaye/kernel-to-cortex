@@ -115,7 +115,7 @@ Three words appear on every page from here on.
 
 ## 2.2 A short history of AI
 
-You do not need to memorise dates to build AI systems. You do need the story, because the same pattern repeats: big promises, a hard limit, disappointment, then a new idea plus more data and computing power that breaks through. Knowing the story keeps you calm when the next hype wave arrives.
+You do not need to memorise dates to build AI systems. You do need the story, because the same pattern repeats: big promises, a hard limit, disappointment, then a new idea plus more data and computing power that breaks through. Knowing the story keeps you calm when the next hype wave arrives. This section is the short version. Chapter 12 (The History of AI, from Logic Machines to AI Agents) tells the full story, with the people, the papers and Python rebuilds of famous systems.
 
 ### The timeline at a glance
 

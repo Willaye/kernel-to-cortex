@@ -65,6 +65,31 @@ Addresses change over time. If a link no longer works, search for the site's nam
 | Prompt Engineering Guide | https://www.promptingguide.ai | Prompting techniques explained with examples. |
 | Langfuse | https://langfuse.com/docs | Tracing, evaluation and prompt management for LLM apps. |
 
+## History of AI: original papers and reports
+
+These are the original sources for Chapter 12. All are free to read online at the address given. They are listed in date order. Reading the first pages of a few of them is the best way to see how the people who built AI thought about it at the time.
+
+| Website | Address | What it is good for |
+|---|---|---|
+| Turing, "Computing Machinery and Intelligence" (1950) | https://doi.org/10.1093/mind/LIX.236.433 | The imitation game, Lady Lovelace's objection and the "child machine". |
+| IBM press release on the Georgetown-IBM demo (1954) | https://aclanthology.org/www.mt-archive.info/IBM-1954.pdf | How the first machine translation demo was announced. |
+| Hutchins, "The first public demonstration of machine translation" (2004) | https://open.unive.it/hitrade/books/HutchinsFirst.pdf | A historian's account of what the 1954 system could really do. |
+| The Dartmouth proposal (1955) | http://jmc.stanford.edu/articles/dartmouth/dartmouth.pdf | The document that introduced the term "artificial intelligence". |
+| Rosenblatt's perceptron at Cornell | https://news.cornell.edu/stories/2019/09/professors-perceptron-paved-way-ai-60-years-too-soon | The story of the Mark I Perceptron and the 1958 press reaction. |
+| The Lighthill report (1973) | https://www.aiai.ed.ac.uk/events/lighthill1973/ | The report behind the UK's first AI winter, with the televised debate. |
+| Hopfield, "Neural networks and physical systems with emergent collective computational abilities" (1982) | https://doi.org/10.1073/pnas.79.8.2554 | The associative memory network of section 12.6. |
+| Krizhevsky, Sutskever and Hinton, AlexNet (2012) | https://papers.nips.cc/paper/4824-imagenet-classification-with-deep-convolutional-neural-networks | The paper that started the deep learning era. |
+| Bahdanau, Cho and Bengio, attention for translation (2014) | https://arxiv.org/abs/1409.0473 | The first attention mechanism, three years before the transformer. |
+| Kaplan and colleagues, "Scaling Laws for Neural Language Models" (2020) | https://arxiv.org/abs/2001.08361 | How loss falls predictably with size, data and compute. |
+| Sutton, "The Bitter Lesson" (2019) | http://www.incompleteideas.net/IncIdeas/BitterLesson.html | A one-page essay on why general methods that scale win. |
+| Nobel Prize in Physics 2024 | https://www.nobelprize.org/prizes/physics/2024/press-release/ | Why Hopfield and Hinton were honoured, with free background papers. |
+| ACM Turing Award 2024 (Barto and Sutton) | https://www.acm.org/media-center/2025/march/turing-award-2024 | The history of reinforcement learning in one press release. |
+| DeepSeek-R1 paper (2025) | https://arxiv.org/abs/2501.12948 | How an open reasoning model was trained with reinforcement learning. |
+| EU AI Act implementation timeline | https://ai-act-service-desk.ec.europa.eu/en/ai-act/eu-ai-act-implementation-timeline | The official dates when each part of the law applies. |
+| Stanford AI Index | https://hai.stanford.edu/ai-index | A yearly report with data on research, cost, adoption and policy. |
+
+> **Note:** Many AI papers are also shared on ResearchGate and Academia.edu. Prefer the publisher's page or arXiv when you cite a paper, because those addresses are stable and show the official version. Read papers to learn the ideas, and always explain them in your own words with a citation; do not copy text or figures into your own teaching material without permission.
+
 ## Books for further reading
 
 For books, the first column gives the title and author. The address is the book's own website where one exists, otherwise the publisher's site.
@@ -80,3 +105,6 @@ For books, the first column gives the title and author. The address is the book'
 | AI Engineering, by Chip Huyen | https://www.oreilly.com | Building real applications on top of foundation models. |
 | Hands-On Large Language Models, by Jay Alammar and Maarten Grootendorst | https://www.oreilly.com | Visual, practical guide to how LLMs work and how to use them. |
 | Artificial Intelligence: A Modern Approach, by Stuart Russell and Peter Norvig | https://aima.cs.berkeley.edu | The standard broad textbook on AI. |
+| Machines Who Think, by Pamela McCorduck | https://www.routledge.com | A classic history of AI, based on interviews with its founders. |
+| Genius Makers, by Cade Metz | https://www.penguinrandomhouse.com | The story of the deep learning pioneers and the companies that hired them. |
+| Architects of Intelligence, by Martin Ford | https://www.packtpub.com | Interviews with leading AI researchers about the past and future of the field. |
